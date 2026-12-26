@@ -1595,8 +1595,10 @@
  "Send to farmer for approval": "ஒப்புதலுக்காக விவசாயிக்கு அனுப்பவும்",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "விவசாய இணையதளத்தில் இந்த பணிக்கு ஒப்புதல் அளிக்க {0} மணி வரை காத்திருக்க வேண்டும். அவர்கள் ஒப்புதல் அளித்தவுடன் அது முடிக்கப்பட்டதாக குறிக்கப்படும்.",
  "Bill status": "பில் நிலை",
- "The farmer enters and pays the amount from the farmer portal.": "விவசாயி நுழைந்து விவசாயி இணையதளத்திலிருந்து தொகையை செலுத்துகிறார்.",
  "Where the money goes": "பணம் எங்கே போகிறது?",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "பணி அங்கீகரிக்கப்பட்டு முடிவடைந்ததாக குறிக்கப்பட்டுள்ளது. {0} க்கு நீங்கள் செலுத்த விரும்பும் தொகையை கீழே உள்ளிடவும்.",
- "Work approved and marked finished. Bill {0} is ready.": "பணி அங்கீகரிக்கப்பட்டு முடிவடைந்தது. பில் {0} தயாராக உள்ளது."
+ "Work approved and marked finished. Bill {0} is ready.": "பணி அங்கீகரிக்கப்பட்டு முடிவடைந்தது. பில் {0} தயாராக உள்ளது.",
+ "Save cash received": "பதிவு செய்யப்பட்ட பணம் பெறப்பட்டது",
+ "Cash received from the farmer (₹)": "விவசாயிகளிடமிருந்து பெறப்பட்ட பணம் (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "உங்கள் கையில் உள்ள பணத்திற்கு மட்டுமே. விவசாயி ஆன்லைனில், அலுவலகத்தில் அல்லது அதற்குப் பிறகு பணம் செலுத்தினால் இதை விட்டுவிடுங்கள்."
 }

@@ -1594,8 +1594,10 @@
  "Send to farmer for approval": "അംഗീകാരത്തിനായി കർഷകന് അയയ്ക്കുക",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "കർഷക പോർട്ടലിൽ ഈ പ്രവൃത്തിക്ക് അംഗീകാരം നൽകാൻ {0} വരെ കാത്തിരിക്കുന്നു. അവർ അംഗീകാരം നൽകിക്കഴിഞ്ഞാൽ ഇത് പൂർത്തിയായി എന്ന് അടയാളപ്പെടുത്തും.",
  "Bill status": "ബില്ലിന്റെ അവസ്ഥ",
- "The farmer enters and pays the amount from the farmer portal.": "കർഷകൻ കർഷക പോർട്ടലിൽ പ്രവേശിക്കുകയും തുക അടയ്ക്കുകയും ചെയ്യുന്നു.",
  "Where the money goes": "പണം എവിടെ പോകുന്നു?",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "പണി അംഗീകരിക്കപ്പെടുകയും പൂർത്തിയായി എന്ന് അടയാളപ്പെടുത്തുകയും ചെയ്തു. {0} ന് നിങ്ങൾ അടയ്ക്കാൻ ആഗ്രഹിക്കുന്ന തുക താഴെ നൽകുക.",
- "Work approved and marked finished. Bill {0} is ready.": "പണി അംഗീകരിക്കപ്പെടുകയും അടയാളപ്പെടുത്തുകയും ചെയ്തു. ബിൽ {0} തയ്യാറാണ്."
+ "Work approved and marked finished. Bill {0} is ready.": "പണി അംഗീകരിക്കപ്പെടുകയും അടയാളപ്പെടുത്തുകയും ചെയ്തു. ബിൽ {0} തയ്യാറാണ്.",
+ "Save cash received": "റെക്കോർഡ് പണം ലഭിച്ചു",
+ "Cash received from the farmer (₹)": "കർഷകനിൽ നിന്ന് ലഭിച്ച പണം (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "നിങ്ങളുടെ കയ്യിലുള്ള പണത്തിന് മാത്രം. കർഷകൻ ഓൺലൈനിലോ ഓഫീസിലോ പിന്നീട് പണമടയ്ക്കുകയാണെങ്കിൽ ഇത് ഉപേക്ഷിക്കുക."
 }

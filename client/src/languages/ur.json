@@ -1592,8 +1592,10 @@
  "Send to farmer for approval": "منظوری کے لیے کسان کو بھیجیں",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "کسانوں کے پورٹل پر اس کام کی منظوری کے لیے {0} کا انتظار ہے۔ ان کی منظوری کے بعد اسے مکمل نشان زد کیا جائے گا۔",
  "Bill status": "بل کی حیثیت",
- "The farmer enters and pays the amount from the farmer portal.": "کسان داخل ہوتا ہے اور کسان پورٹل سے رقم ادا کرتا ہے۔",
  "Where the money goes": "پیسہ کہاں جاتا ہے؟",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "کام منظور شدہ اور نشان زدہ ختم۔ ذیل میں وہ رقم درج کریں جو آپ {0} کے لیے ادا کرنا چاہتے ہیں۔",
- "Work approved and marked finished. Bill {0} is ready.": "کام کی منظوری دی گئی اور نشان زد کیا گیا۔ بل {0} تیار ہے۔"
+ "Work approved and marked finished. Bill {0} is ready.": "کام کی منظوری دی گئی اور نشان زد کیا گیا۔ بل {0} تیار ہے۔",
+ "Save cash received": "موصول نقد محفوظ کریں",
+ "Cash received from the farmer (₹)": "کسان سے موصول ہونے والی نقد رقم (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "صرف اپنے ہاتھ میں نقد رقم کے لیے۔ اگر کسان آن لائن، دفتر میں یا بعد میں ادائیگی کرتا ہے تو اسے چھوڑ دیں۔"
 }

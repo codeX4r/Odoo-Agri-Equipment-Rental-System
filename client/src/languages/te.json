@@ -1595,8 +1595,10 @@
  "Send to farmer for approval": "ఆమోదం కోసం రైతుకు పంపండి",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "రైతు పోర్టల్లో ఈ పనిని ఆమోదించడానికి {0} వరకు వేచి ఉంది. వారు ఆమోదించిన తర్వాత ఇది పూర్తయిందని గుర్తించబడుతుంది.",
  "Bill status": "బిల్లు స్థితి",
- "The farmer enters and pays the amount from the farmer portal.": "రైతు ప్రవేశించి రైతు పోర్టల్ నుండి మొత్తాన్ని చెల్లిస్తాడు.",
  "Where the money goes": "డబ్బు ఎక్కడికి పోతుంది?",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "పని ఆమోదించబడింది మరియు పూర్తయింది అని గుర్తించబడింది. {0} కోసం మీరు చెల్లించాలనుకుంటున్న మొత్తాన్ని క్రింద నమోదు చేయండి.",
- "Work approved and marked finished. Bill {0} is ready.": "పని ఆమోదించబడింది మరియు పూర్తయింది. బిల్లు {0} సిద్ధంగా ఉంది."
+ "Work approved and marked finished. Bill {0} is ready.": "పని ఆమోదించబడింది మరియు పూర్తయింది. బిల్లు {0} సిద్ధంగా ఉంది.",
+ "Save cash received": "రికార్డు స్థాయిలో నగదు అందుకుంది",
+ "Cash received from the farmer (₹)": "రైతు నుండి అందుకున్న నగదు (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "మీ చేతిలో ఉన్న నగదు కోసం మాత్రమే. రైతు ఆన్లైన్లో, ఆఫీసులో లేదా తరువాత చెల్లించినట్లయితే దీన్ని వదిలివేయండి."
 }

@@ -193,7 +193,7 @@ describe("doing the work", () => {
       expect((await staff.post(`${job.path}/approve`, { farmer_confirmed: true }, 3)).code).toBe("NOT_ALLOWED");
       expect((await staff.post(`${job.path}/dispute`, { reason: "x" }, 3)).code).toBe("NOT_ALLOWED");
     }
-    expect((await op.post(`${job.path}/collect`, { amount: "1000", method: "cash" })).code).toBe("NOT_ALLOWED");
+    expect((await op.post(`${job.path}/collect`, { amount: "1000", method: "cash" })).code).toBe("WRONG_STATUS");
     expect((await farmer.post(`${job.path}/approve`, { farmer_confirmed: false }, 3)).code).toBe("INVALID_INPUT");
     expect((await farmer.post(`${job.path}/approve`, { farmer_confirmed: true }, 3)).body).toMatchObject({
       status: "invoiced", version: 5, approval_basis: "farmer", farmer_confirmed: true, approved_by: farmer.id, approved_at: expect.any(String), invoice_id: expect.any(Number),

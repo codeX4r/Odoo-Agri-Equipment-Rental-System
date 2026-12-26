@@ -1578,8 +1578,10 @@
  "Send to farmer for approval": "منظوٗری خٲطرٕ سوز کاشتکارس",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "فارمر پورٹلس منٛز چھےٚ اتھ کامہ ہٕنٛز منظوٗری خٲطرٕ {0} ہن ہنٛد انتظار کران۔ ییلہٕ تم منظوٗری دوان آسن یہ گژھ پوٗرٕ کرنہٕ خٲطرٕ نشان زد کرنہٕ ین۔",
  "Bill status": "بل کی حیثیت",
- "The farmer enters and pays the amount from the farmer portal.": "کاشتکار چھ فارمر پورٹل پٮ۪ٹھ رقم دٲخل کران تہٕ ادا کران۔",
  "Where the money goes": "رقم کتہ چھ گژھان",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "کٲم چھےٚ منظوٗری حٲصل گٔمٕژ تہٕ پوٗرٕ کرنہٕ خٲطرٕ نشان زد کرنہٕ آمٕژ۔ سہٕ رقم کریو درج یتھ تہۍ {0} خٲطرٕ ادا کرن یژھان چھو۔",
- "Work approved and marked finished. Bill {0} is ready.": "کٲم چھےٚ منظوٗری تہٕ نشان زد کرنہٕ آمٕژ پوٗرٕ۔ بل {0} چھ تیار۔"
+ "Work approved and marked finished. Bill {0} is ready.": "کٲم چھےٚ منظوٗری تہٕ نشان زد کرنہٕ آمٕژ پوٗرٕ۔ بل {0} چھ تیار۔",
+ "Save cash received": "رکارڈ نقد موصول",
+ "Cash received from the farmer (₹)": "کٔملکہٕ طرفہٕ موصول رقم (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "صرف پننس اتھس منٛز نقد رقم۔ یہ ترٛاو اگر کسان آن لائن ادائیگی کران چھ، دفترس منٛز یا پتہٕ۔"
 }

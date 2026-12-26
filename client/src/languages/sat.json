@@ -1580,8 +1580,10 @@
  "Send to farmer for approval": "ᱯᱚᱨᱤᱢᱟᱱ ᱧᱟᱢ ᱞᱟᱹᱜᱤᱫ ᱵᱤᱨᱤᱭᱟᱹ ᱴᱷᱮᱱᱮᱢ ᱵᱷᱮᱡᱟ ᱢᱮ",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "ᱪᱟᱥᱤᱭᱟᱹ ᱠᱚᱣᱟᱜ ᱯᱳᱨᱴᱮᱞ ᱨᱮ ᱱᱚᱣᱟ ᱠᱟᱹᱢᱤ ᱵᱟᱛᱟᱣᱟᱜ ᱞᱟᱹᱜᱤᱫ {0} ᱥᱮᱨᱢᱟ ᱞᱟᱹᱜᱤᱫ ᱛᱮ ᱚᱱᱢᱟᱱ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ ᱾ ᱩᱱᱠᱩ ᱵᱟᱛᱟᱣᱟᱜ ᱯᱚᱨᱤᱢᱟᱱ ᱧᱟᱢ ᱛᱟᱭᱚᱢ ᱱᱚᱶᱟ ᱫᱚ ᱢᱩᱪᱟᱹᱫ ᱢᱮᱱᱛᱮ ᱪᱤᱱᱦᱟᱹ ᱦᱳᱭᱳᱜᱼᱟ ᱾",
  "Bill status": "ᱵᱤᱞ ᱨᱮᱭᱟᱜ ᱴᱷᱟᱶ",
- "The farmer enters and pays the amount from the farmer portal.": "ᱪᱟᱥᱤᱭᱟᱹ ᱯᱟᱥᱱᱟᱶ ᱠᱷᱚᱱ ᱪᱟᱥᱤᱭᱟᱹ ᱠᱚ ᱥᱮᱞᱮᱫᱚᱜᱼᱟ ᱟᱨ ᱯᱚᱨᱤᱢᱟᱱ ᱠᱚ ᱮᱢᱼᱟ ᱾",
  "Where the money goes": "ᱠᱟᱣᱰᱤ ᱫᱚ ᱪᱮᱫ ᱨᱮ ᱪᱟᱞᱟᱣᱚᱜᱼᱟ",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "ᱠᱟᱹᱢᱤ ᱵᱟᱛᱟᱣᱟᱜ ᱟᱨ ᱪᱤᱱᱦᱟᱹ ᱟᱠᱟᱱ ᱠᱟᱹᱢᱤ ᱢᱩᱪᱟᱹᱫ ᱦᱩᱭ ᱟᱠᱟᱱᱟ ᱾ ᱞᱟᱛᱟᱨ ᱨᱮ {0} ᱞᱟᱹᱜᱤᱫ ᱟᱢ ᱡᱟᱦᱟᱸ ᱯᱚᱨᱤᱢᱟᱱ ᱮᱢ ᱮᱢᱚᱜ ᱠᱟᱱᱟ ᱚᱱᱟ ᱚᱞ ᱢᱮ ᱾",
- "Work approved and marked finished. Bill {0} is ready.": "ᱠᱟᱹᱢᱤ ᱵᱟᱛᱟᱣᱟᱜ ᱟᱨ ᱪᱤᱱᱦᱟᱹᱣᱟᱱ ᱠᱟᱹᱢᱤ ᱢᱩᱪᱟᱹᱫ ᱟᱠᱟᱱᱟ ᱾ ᱵᱤᱞ {0} ᱵᱮᱱᱟᱣ ᱟᱠᱟᱱᱟ ᱾"
+ "Work approved and marked finished. Bill {0} is ready.": "ᱠᱟᱹᱢᱤ ᱵᱟᱛᱟᱣᱟᱜ ᱟᱨ ᱪᱤᱱᱦᱟᱹᱣᱟᱱ ᱠᱟᱹᱢᱤ ᱢᱩᱪᱟᱹᱫ ᱟᱠᱟᱱᱟ ᱾ ᱵᱤᱞ {0} ᱵᱮᱱᱟᱣ ᱟᱠᱟᱱᱟ ᱾",
+ "Save cash received": "ᱧᱟᱢ ᱞᱮᱱᱫᱮᱱ ᱨᱩᱠᱮᱴ ᱢᱮ",
+ "Cash received from the farmer (₹)": "ᱪᱟᱥᱤᱭᱟᱹ ᱴᱷᱮᱱ ᱠᱷᱚᱱ ᱧᱟᱢ ᱞᱮᱱᱫᱮᱱ (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "ᱥᱩᱢᱩᱝ ᱟᱢᱟᱜ ᱛᱤ ᱨᱮ ᱠᱟᱹᱣᱰᱤ ᱞᱟᱹᱜᱤᱫ ᱱᱚᱶᱟ ᱫᱚᱦᱚ ᱢᱮ ᱡᱩᱫᱤ ᱪᱟᱥᱤᱭᱟᱹ ᱫᱚ ᱚᱱᱞᱟᱭᱤᱱ ᱛᱮ, ᱚᱯᱷᱤᱥ ᱨᱮ ᱥᱮ ᱛᱟᱭᱚᱢ ᱛᱮ ᱠᱟᱹᱣᱰᱤ ᱮᱢ ᱞᱮᱫᱟᱭ ᱾"
 }

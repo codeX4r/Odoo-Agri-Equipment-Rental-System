@@ -253,11 +253,12 @@ jobsRouter.post("/:id/correct", requireRole(...OFFICE), jobAction("correct", res
   return settle(job, body, user);
 }));
 
-/** Office settlement for approved work. Operators never collect or enter farmer payments. */
-jobsRouter.post("/:id/collect", requireRole(...OFFICE), async (req, res) => {
+/** Money for approved work. Operators note only the cash a farmer hands them, for their own jobs. The rest is for the office. */
+jobsRouter.post("/:id/collect", requireRole(...FIELD_WORK), async (req, res) => {
   const id = recordId.parse(req.params.id);
   const body = payBody.parse(req.body);
   const { user } = currentAuth(req);
+  if (user.role === "OPERATOR" && body.method !== "CASH") throw new ApiError(403, "NOT_ALLOWED", "Operators only record cash.");
   const reply = await db.$transaction(async (tx) => {
     const job = await lockJob(tx, user, id);
     return once(tx, req, `jobs/${id}/collect`, body, 201, async () => {

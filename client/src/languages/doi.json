@@ -1593,8 +1593,10 @@
  "Send to farmer for approval": "मंजूरी आस्तै किसाना गी भेजो",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "किसान पोर्टल च इस कम्म गी मंजूर करने आस्तै {0} दा इंतजार ऐ। उंʼदी मंजूरी दे परैंत्त एह् पूरा होई गेआ ऐ।",
  "Bill status": "बिल दी स्थिति",
- "The farmer enters and pays the amount from the farmer portal.": "किसाना पोर्टल थमां किसाना दाखल होंदा ऐ ते रकम दा भुगतान करदा ऐ।",
  "Where the money goes": "पैसा कुʼन्नै जंदा ऐ",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "कम्म मंजूर ते चि 'न्नत कीता गेआ ऐ। ओह् रकम दर्ज करो जेह्ड़ी तुस खʼल्ल {0} आस्तै भुगतान करना चाह्न्नां।",
- "Work approved and marked finished. Bill {0} is ready.": "कम्म मंजूर कीता गेआ ते चि 'न्नत कीता गेआ पूरा। बिल {0} त्यार ऐ।"
+ "Work approved and marked finished. Bill {0} is ready.": "कम्म मंजूर कीता गेआ ते चि 'न्नत कीता गेआ पूरा। बिल {0} त्यार ऐ।",
+ "Save cash received": "रिकार्ड नगद प्राप्त होआ",
+ "Cash received from the farmer (₹)": "किसाना कोला हासल नगद (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "छड़ा तुंʼदे हथ च नगदी आस्तै। जेकर किसान ऑनलाइन भुगतान करदा ऐ, दफतर च जां बाद च तां इʼनें गी छोड़ी देओ।"
 }

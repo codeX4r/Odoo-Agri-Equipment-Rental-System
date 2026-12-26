@@ -8,6 +8,7 @@ import { Problem, Waiting } from '../liveUi'
 import { PauseList } from '../PauseList'
 import { useStaff } from '../staff'
 import { Button, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, TextLink } from '../ui'
+import { CollectCash } from './CollectCash'
 import { DieselForm } from './DieselForm'
 import { StopPanel } from './StopPanel'
 import { isHire, machinesOf, meterText, openPause, pauseText, photoUrl, quantityText, smallJpeg, type Job, type Work } from './work'
@@ -229,7 +230,7 @@ export function WorkPage() {
           {Number(bill.balance) === 0 ? (
             <Note>{t('This work is fully paid.', 'इस काम का पूरा पैसा मिल गया।')}</Note>
           ) : (
-            <Note>{t('The farmer enters and pays the amount from the farmer portal.', 'किसान अपने पोर्टल से रकम भरकर भुगतान करेंगे।')}</Note>
+            <CollectCash jobId={job.id} balance={bill.balance} onSaved={reload} />
           )}
         </Panel>
       )}

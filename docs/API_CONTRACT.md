@@ -177,7 +177,7 @@ Owners and managers can use all of these for every record. Operators can use the
 | POST /jobs/{id}/resolve-dispute | No | idle_hours, actual_acres?, reason | Approved job with `approval_basis` `dispute_resolution`. `farmer_confirmed` stays false. |
 | GET /leave | Yes | status?, operator_id?, cursor?, limit? | Leave requests, newest first, with `operator_id` and the `operator` name. Operators see only their own. |
 | POST /jobs/{id}/correct | No | idle_hours, actual_acres?, reason | Approved job with new numbers, before it is billed. It no longer counts as the farmer's consent, so `approval_basis` becomes `dispute_resolution`. |
-| POST /jobs/{id}/collect | No | amount, method, reference? | Office only (operators get 403). Returns the bill's id, total, paid and balance (201). Takes money for approved work and makes a bill for this job first when there is none. |
+| POST /jobs/{id}/collect | No | amount, method, reference? | Office, and the assigned operator for `cash` only (UPI gives 403). Cash stays on the operator's name until `POST /cash`. Returns the bill's id, total, paid and balance (201). Takes money for approved work and makes a bill for this job first when there is none. |
 | POST /leave | Yes | from_date, to_date, reason, operator_id? | Pending request. Both days are included. Owners and managers must send `operator_id`. For an operator it is ignored. |
 | POST /leave/{id}/approve | No | None | Approved leave, refused while the operator has booked work on those days |
 | POST /leave/{id}/cancel | Yes | None | Leave taken back. Leave that has begun ends yesterday. |

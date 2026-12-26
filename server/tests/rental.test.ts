@@ -788,20 +788,20 @@ test("diesel far above normal is pointed out", async () => {
 });
 
 describe("money in the field", () => {
-  test("operators cannot collect payments, and the office settles approved work once", async () => {
+  test("an operator records only cash, for approved work, and a retry counts once", async () => {
     const s = await setup();
     const job = await approved(s, (await s.farmer("Ramesh")).field_id, 1);
     const path = `/jobs/${job.id}/collect`;
-    expect((await post(s.operator, path, { amount: "1000", method: "cash" })).status).toBe(403);
-    expect((await post(s.manager, path, { amount: "1000", method: "cash" })).code).toBe("WRONG_STATUS");
+    expect((await post(s.operator, path, { amount: "1000", method: "cash" })).code).toBe("WRONG_STATUS");
     await job.approve();
-    expect((await post(s.operator, path, { amount: "1000", method: "cash" })).status).toBe(403);
-    expect((await post(s.manager, path, { amount: "2700.01", method: "cash" })).code).toBe("TOO_MUCH");
+    expect((await post(s.operator, path, { amount: "1000", method: "upi", reference: "F-0" })).status).toBe(403);
+    expect((await post(await signedIn("OPERATOR", "other@x.example"), path, { amount: "1000", method: "cash" })).status).toBe(404);
+    expect((await post(s.operator, path, { amount: "2700.01", method: "cash" })).code).toBe("TOO_MUCH");
     const key = { "Idempotency-Key": "cash-1" };
-    for (let i = 0; i < 2; i++) expect((await post(s.manager, path, { amount: "1000", method: "cash" }, key)).body).toMatchObject({ total: "2700.00", balance: "1700.00" });
+    for (let i = 0; i < 2; i++) expect((await post(s.operator, path, { amount: "1000", method: "cash" }, key)).body).toMatchObject({ total: "2700.00", balance: "1700.00" });
     expect((await post(s.manager, path, { amount: "700", method: "upi", reference: "F-1" })).body.balance).toBe("1000.00");
     expect((await get(s.operator, `/bookings/${job.booking_id}/work`)).bill).toMatchObject({ balance: "1000.00" });
-    expect((await get(s.manager, "/invoices")).items).toEqual([expect.objectContaining({ balance: "1000.00", payments: [expect.objectContaining({ received_by: "MANAGER" }), expect.objectContaining({ method: "upi" })] })]);
+    expect((await get(s.manager, "/invoices")).items).toEqual([expect.objectContaining({ balance: "1000.00", payments: [expect.objectContaining({ method: "cash", received_by: "OPERATOR" }), expect.objectContaining({ method: "upi", received_by: "MANAGER" })] })]);
   });
 });
 
@@ -909,9 +909,7 @@ describe("when the day goes wrong", () => {
     const s = await setup();
     const job = await approved(s, (await s.farmer("Ramesh")).field_id, 1);
     const doneJob = (await job.approve()).body;
-    // Legacy cash already held by the operator before field collection moved to the farmer portal.
-    await db.payment.create({ data: { invoiceId: doneJob.invoice_id, amount: "1000", method: "CASH", receivedById: s.operator.id } });
-    await db.invoice.update({ where: { id: doneJob.invoice_id }, data: { paid: "1000" } });
+    expect((await post(s.operator, `/jobs/${job.id}/collect`, { amount: "1000", method: "cash" })).status).toBe(201);
     await post(s.manager, `/invoices/${doneJob.invoice_id}/payments`, { amount: "500", method: "upi", reference: "C-1" }); // UPI is in the bank already
     await post(s.manager, `/invoices/${doneJob.invoice_id}/payments`, { amount: "100", method: "cash" }); // paid at the office
     expect((await get(s.operator, "/cash")).items).toEqual([expect.objectContaining({ amount: "1000.00", payments: [expect.objectContaining({ farmer: "Ramesh" })] })]);

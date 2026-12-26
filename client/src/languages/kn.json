@@ -1595,8 +1595,10 @@
  "Send to farmer for approval": "ಅನುಮೋದನೆಗಾಗಿ ರೈತನಿಗೆ ಕಳುಹಿಸಿ",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "ರೈತ ಪೋರ್ಟಲ್ನಲ್ಲಿ ಈ ಕೆಲಸವನ್ನು ಅನುಮೋದಿಸಲು {0} ರವರೆಗೆ ಕಾಯಲಾಗುತ್ತಿದೆ. ಅವರು ಅನುಮೋದಿಸಿದ ನಂತರ ಅದನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತದೆ.",
  "Bill status": "ಬಿಲ್ ಸ್ಥಿತಿ",
- "The farmer enters and pays the amount from the farmer portal.": "ರೈತನು ಪ್ರವೇಶಿಸುತ್ತಾನೆ ಮತ್ತು ರೈತರ ಪೋರ್ಟಲ್ನಿಂದ ಮೊತ್ತವನ್ನು ಪಾವತಿಸುತ್ತಾನೆ.",
  "Where the money goes": "ಹಣ ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತದೆ?",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "ಕೆಲಸವು ಅನುಮೋದನೆಗೊಂಡಿದೆ ಮತ್ತು ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ. {0}ಕ್ಕೆ ನೀವು ಪಾವತಿಸಲು ಬಯಸುವ ಮೊತ್ತವನ್ನು ಕೆಳಗೆ ನಮೂದಿಸಿ.",
- "Work approved and marked finished. Bill {0} is ready.": "ಕಾಮಗಾರಿಗೆ ಅನುಮೋದನೆ ದೊರೆತಿದೆ ಮತ್ತು ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ. ಬಿಲ್ {0} ಸಿದ್ಧವಾಗಿದೆ."
+ "Work approved and marked finished. Bill {0} is ready.": "ಕಾಮಗಾರಿಗೆ ಅನುಮೋದನೆ ದೊರೆತಿದೆ ಮತ್ತು ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ. ಬಿಲ್ {0} ಸಿದ್ಧವಾಗಿದೆ.",
+ "Save cash received": "ಸ್ವೀಕರಿಸಿದ ದಾಖಲೆಯ ನಗದು",
+ "Cash received from the farmer (₹)": "ರೈತನಿಂದ ಪಡೆದ ನಗದು (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "ನಿಮ್ಮ ಕೈಯಲ್ಲಿ ನಗದು ಮಾತ್ರ. ರೈತನು ಆನ್ಲೈನ್ನಲ್ಲಿ, ಕಚೇರಿಯಲ್ಲಿ ಅಥವಾ ನಂತರ ಪಾವತಿಸಿದರೆ ಇದನ್ನು ಬಿಟ್ಟುಬಿಡಿ."
 }

@@ -1595,8 +1595,10 @@
  "Send to farmer for approval": "મંજૂરી માટે ખેડૂતને મોકલો",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "ખેડૂત પોર્ટલ પર આ કામને મંજૂરી આપવા માટે {0}ની રાહ જોવાઈ રહી છે. એકવાર તેઓ મંજૂરી આપે તે પછી તેને પૂર્ણ તરીકે ચિહ્નિત કરવામાં આવશે.",
  "Bill status": "બિલની સ્થિતિ",
- "The farmer enters and pays the amount from the farmer portal.": "ખેડૂત પ્રવેશ કરે છે અને ખેડૂત પોર્ટલ પરથી રકમ ચૂકવે છે.",
  "Where the money goes": "પૈસા ક્યાં જાય છે?",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "કામ મંજૂર અને માર્ક કરેલું સમાપ્ત. {0} માટે તમે જે રકમ ચૂકવવા માંગો છો તે નીચે દાખલ કરો.",
- "Work approved and marked finished. Bill {0} is ready.": "કામ મંજૂર થયું અને પૂર્ણ થયું. બિલ {0} તૈયાર છે."
+ "Work approved and marked finished. Bill {0} is ready.": "કામ મંજૂર થયું અને પૂર્ણ થયું. બિલ {0} તૈયાર છે.",
+ "Save cash received": "રેકોર્ડ રોકડ પ્રાપ્ત થઈ",
+ "Cash received from the farmer (₹)": "ખેડૂત પાસેથી મળેલી રોકડ (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "માત્ર તમારા હાથમાં રોકડ માટે. જો ખેડૂત ઓનલાઈન, ઓફિસમાં અથવા પછીથી ચૂકવણી કરે તો આ છોડી દો."
 }

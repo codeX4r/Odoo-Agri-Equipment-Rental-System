@@ -1595,8 +1595,10 @@
  "Send to farmer for approval": "मंजूरी लेल किसानकेँ पठाउ",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "किसान पोर्टल पर एहि काजकेँ मंजूरी देबाक लेल {0} क प्रतीक्षा कऽ रहल छी। मंजूरी भेटलाक बाद एकरा पूरा कऽ लेल जायत।",
  "Bill status": "बिलक स्थिति",
- "The farmer enters and pays the amount from the farmer portal.": "किसान पोर्टलसँ प्रवेश करैत अछि आ राशिक भुगतान करैत अछि।",
  "Where the money goes": "पैसा कतऽ जाइत अछि",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "काज स्वीकृत आ चिह्नित समाप्त भेल। नीचाँ ओ राशि दर्ज करू जकर भुगतान अहाँ {0} क लेल करय चाहैत छी।",
- "Work approved and marked finished. Bill {0} is ready.": "काज स्वीकृत आ चिह्नित समाप्त भऽ गेल। बिल {0} तैयार अछि।"
+ "Work approved and marked finished. Bill {0} is ready.": "काज स्वीकृत आ चिह्नित समाप्त भऽ गेल। बिल {0} तैयार अछि।",
+ "Save cash received": "रिकॉर्ड नगद प्राप्त भेल",
+ "Cash received from the farmer (₹)": "किसानसँ प्राप्त नगद (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "केवल हाथ मे नगद लेल। अगर किसान ऑनलाइन, ऑफिस मे या बाद मे भुगतान करैत अछि तऽ एकरा छोड़ि दियौक।"
 }

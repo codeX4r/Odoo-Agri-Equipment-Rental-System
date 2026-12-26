@@ -1594,8 +1594,10 @@
  "Send to farmer for approval": "शेतकाराक मान्यताये खातीर धाड",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "शेतकारांच्या पोर्टलांत ह्या कामाक मान्यताय दिवपा खातीर {0} वर्साची वाट पळयता. तांणी मान्यताय दिल्या उपरांत तें पुराय जाल्लें अशें चिन्ह दितले.",
  "Bill status": "बिलाची स्थिती",
- "The farmer enters and pays the amount from the farmer portal.": "शेतकार पोर्टलांतल्यान शेतकार प्रवेश करता आनी रक्कम फारीक करता.",
  "Where the money goes": "पयशे खंय वतात?",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "काम मान्य आनी मार्क केल्लें. {0} खातीर फारीक करपाक जाय आशिल्ली रक्कम सकयल नोंद करात.",
- "Work approved and marked finished. Bill {0} is ready.": "कामाक मान्यताय मेळ्ळी आनी मार्क केल्लें काम सोंपलें. बिल {0} तयार आसा."
+ "Work approved and marked finished. Bill {0} is ready.": "कामाक मान्यताय मेळ्ळी आनी मार्क केल्लें काम सोंपलें. बिल {0} तयार आसा.",
+ "Save cash received": "मेळिल्ली रोख रक्कम नोंद करात",
+ "Cash received from the farmer (₹)": "शेतकाराकडल्यान मेळिल्ली रोख रक्कम (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "फकत हातांतल्या रोख रकमे खातीर. शेतकार ऑनलायन, कार्यालयांत वा उपरांत फारीक करता जाल्यार हें सोडून दिवचें."
 }

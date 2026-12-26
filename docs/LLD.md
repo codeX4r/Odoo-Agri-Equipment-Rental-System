@@ -159,7 +159,7 @@ Each trip to Neon took about 0.14 seconds when measured from the development com
 - The hours on the meter of a job cannot be more than the hours since it started. Up to 24 are always accepted, because work may be entered later the same day.
 - A job that moved to another machine gives each machine its own hours, and income by its share of the hours.
 - Online payment runs in test mode only ([gateway.ts](../server/src/lib/gateway.ts)). A payment counts when Razorpay's signature over the order made here is right, and once for each order. Without Razorpay keys the test page of the website confirms the order. Live keys are refused.
-- Operators cannot approve, dispute or collect payment on jobs. Legacy cash payments already held by an operator stay on their name until handed over to the office. UPI goes straight to the bank.
+- Operators cannot approve or dispute jobs. They record only cash the farmer hands them for their own approved jobs. It stays on their name until the office counts it. UPI and other payments are recorded by the office or made by the farmer.
 - An instalment is due on the same day each month, or the last day of a shorter month. Only the last one can be taken back.
 - Money collected in the field goes on the bill that holds the job. Without one, the server bills that job alone, so other approved work of the farmer gets its own bill.
 - Approving a harvest adds a follow-up in the same transaction. Cancelling its straw reaper booking opens it again.

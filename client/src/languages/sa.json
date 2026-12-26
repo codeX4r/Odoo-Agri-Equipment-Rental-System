@@ -1594,8 +1594,10 @@
  "Send to farmer for approval": "कृषकाणां कृते अनुमोदनार्थं प्रेषयतु",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "कृषकाणां जालपुटे एतत् कार्यं अनुमोदयितुं {0} दिनाङ्कपर्यन्तं प्रतीक्षते। यदा ते अनुमोदन्ति तदा एतत् समाप्तम् इति अङ्कितं भविष्यति।",
  "Bill status": "बिल्-स्थितिः",
- "The farmer enters and pays the amount from the farmer portal.": "कृषकः कृषक-जालपुटात् धनं प्रविशति, शोधयति च।",
  "Where the money goes": "धनं कुत्र गच्छति?",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "कार्यम् अनुमोदितं समाप्तं च अङ्कितम्। अधः {0} कृते कियत् धनं दातुम् इच्छति तत् प्रविशतु।",
- "Work approved and marked finished. Bill {0} is ready.": "कार्यम् अनुमोदितं चिह्नितं च समाप्तम्। बिल् {0} सिद्धम् अस्ति।"
+ "Work approved and marked finished. Bill {0} is ready.": "कार्यम् अनुमोदितं चिह्नितं च समाप्तम्। बिल् {0} सिद्धम् अस्ति।",
+ "Save cash received": "प्राप्तस्य धनस्य अभिलेखनम्",
+ "Cash received from the farmer (₹)": "कृषकाभ्यां प्राप्तं धनम् (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "केवलं भवतः हस्ते नगदस्य कृते एव। यदि कृषकः आन्लैन्-माध्यमेन, कार्यालये वा पश्चात् वा शोधनं करोति तर्हि एतत् वदतु।"
 }

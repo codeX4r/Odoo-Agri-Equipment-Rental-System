@@ -1592,8 +1592,10 @@
  "Send to farmer for approval": "मंजूरी लाइ किरिदारु वटि भेजो",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "हुन कम खे मंज़ूरी डियण लाइ किसान पोर्टल ते {0} जो इंतेज़ार आहे। उन्हनि जी मंज़ूरी खां पोइ इन खे मार्क कयो वेंदो।",
  "Bill status": "बिल जी हालति",
- "The farmer enters and pays the amount from the farmer portal.": "किरिदारु पोर्टल मां किरिदारु दाख़िला करे थो ऐं रकम अदा करे थो",
  "Where the money goes": "पैसा किथे हलंदो आहे?",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "कमु मंजूर कयो व्यो ऐं मार्क कयो वियो पूरो। हुन रक़म खे दाखल कर्यो जेको तवहां {0} जे लाइ अदा करणु चाहियो था",
- "Work approved and marked finished. Bill {0} is ready.": "कमु मंजूर कयो व्यो ऐं मार्क कयो वियो पूरो। बिल {0} तैयार आहे।"
+ "Work approved and marked finished. Bill {0} is ready.": "कमु मंजूर कयो व्यो ऐं मार्क कयो वियो पूरो। बिल {0} तैयार आहे।",
+ "Save cash received": "रिकाॅर्ड रक़म मिली",
+ "Cash received from the farmer (₹)": "किसान खां मिली नगदी (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "सिर्फ़ तव्हां जे हथ में नगदी लाइ। इहो छोडियो जेकॾहिं किरिदारु आन लाइअन अदा करे थो, दफ़्तरु में या पोइ"
 }

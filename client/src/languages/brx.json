@@ -1594,8 +1594,10 @@
  "Send to farmer for approval": "गनायथिनि थाखाय आबादारिफोरनो हर",
  "Waiting for {0} to approve this work in the farmer portal. It will be marked finished once they approve.": "आबादारि पर्टेलाव बे खामानिखौ गनायथि होनो थाखाय {0} खौ नेगासिनो। बिसोर गनायथि होखांनायनि उनाव बेखौ फोजोबनाय महरै सिन होनाय जागोन।",
  "Bill status": "बिलनि थाथाइ",
- "The farmer enters and pays the amount from the farmer portal.": "आबादारिया आबादारि पर्टेलनिफ्राय बिबाङाव हाबलाङो आरो रां होयो।",
  "Where the money goes": "रांआ बबेहाय थाङो?",
  "Work approved and marked finished. Enter the amount you want to pay for {0} below.": "हाबाया गनायथि होजानाय आरो मार्क खालामजानाय जोबबाय। {0} नि थाखाय नोंथाङा होनोगोनां रांखौ गाहायाव हो।",
- "Work approved and marked finished. Bill {0} is ready.": "खामानिखौ गनायथि होनाय जायो आरो फोजोबनाय जायो। बिल {0} आ थियारि।"
+ "Work approved and marked finished. Bill {0} is ready.": "खामानिखौ गनायथि होनाय जायो आरो फोजोबनाय जायो। बिल {0} आ थियारि।",
+ "Save cash received": "मोन्नाय नगद रांखौ रेबगान्थि खालाम",
+ "Cash received from the farmer (₹)": "आबादारिनिफ्राय मोन्नाय रां (₹)",
+ "Only for cash in your hand. Leave this if the farmer pays online, at the office or later.": "खालि नोंनि आखाइनि रांनि थाखायल '। जुदि आबादारिफोरा अनलाइन, मावख' आव एबा उनाव रां होयो अब्ला बेखौ दोन।"
 }
