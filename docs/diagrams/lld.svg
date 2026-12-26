@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 864" width="960" height="864" role="img" aria-label="LLD · From seed drill request to payment" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+<title>LLD · From seed drill request to payment</title>
+<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#547682"/></marker></defs>
+<rect width="960" height="864" rx="18" fill="#f4f8f8"/>
+<text x="480" y="34" font-size="17" fill="#086555" font-weight="700">LLD    /    SEED DRILL BOOKING</text>
+<rect x="24" y="54" width="270" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="159" y="86" font-size="22" fill="#153344" font-weight="700">Farmer</text>
+<text x="159" y="114" font-size="18" fill="#425e6c" font-weight="400">Contact and village</text>
+<path d="M294 94h44" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="342" y="54" width="276" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="480" y="86" font-size="22" fill="#153344" font-weight="700">Field</text>
+<text x="480" y="114" font-size="18" fill="#425e6c" font-weight="400">Crop and area in acres</text>
+<rect x="666" y="54" width="270" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="801" y="86" font-size="22" fill="#153344" font-weight="700">Request</text>
+<text x="801" y="114" font-size="18" fill="#425e6c" font-weight="400">Call or WhatsApp</text>
+<path d="M480 134v40" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M801 134v84H682" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="282" y="178" width="396" height="80" rx="13" fill="#def4eb" stroke="#c5d5d7"/>
+<text x="480" y="210" font-size="22" fill="#086555" font-weight="700">1   Queue booking</text>
+<text x="480" y="238" font-size="18" fill="#425e6c" font-weight="400">Field ID  ·  Date  ·  ₹900 per acre</text>
+<path d="M480 258v34" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="24" y="296" width="912" height="140" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="480" y="329" font-size="23" fill="#153344" font-weight="700">2   Are all three free, including travel time?</text>
+<rect x="48" y="349" width="276" height="44" rx="13" fill="#def4eb" stroke="#c5d5d7"/>
+<text x="186" y="378" font-size="20" fill="#086555" font-weight="700">Tractor  #8</text>
+<rect x="342" y="349" width="276" height="44" rx="13" fill="#def4eb" stroke="#c5d5d7"/>
+<text x="480" y="378" font-size="20" fill="#086555" font-weight="700">Seed drill  #14</text>
+<rect x="636" y="349" width="276" height="44" rx="13" fill="#def4eb" stroke="#c5d5d7"/>
+<text x="774" y="378" font-size="20" fill="#086555" font-weight="700">Operator  #23</text>
+<text x="480" y="421" font-size="18" fill="#425e6c" font-weight="400">Check existing slots, operator leave and maintenance blocks.</text>
+<path d="M236 436v36" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M724 436v36" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="24" y="476" width="424" height="80" rx="13" fill="#fff0d9" stroke="#c5d5d7"/>
+<text x="236" y="508" font-size="22" fill="#914811" font-weight="700">No  ·  Keep queue position</text>
+<text x="236" y="536" font-size="18" fill="#425e6c" font-weight="400">Reserve nothing. Try another time.</text>
+<rect x="512" y="476" width="424" height="80" rx="13" fill="#def4eb" stroke="#c5d5d7"/>
+<text x="724" y="508" font-size="22" fill="#086555" font-weight="700">Yes  ·  Confirm booking</text>
+<text x="724" y="536" font-size="18" fill="#425e6c" font-weight="400">Save all three slots in one transaction.</text>
+<path d="M724 556v38" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="512" y="598" width="424" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="724" y="630" font-size="22" fill="#153344" font-weight="700">3   Record job</text>
+<text x="724" y="658" font-size="18" fill="#425e6c" font-weight="400">Meters, actual acres and field photo</text>
+<path d="M512 638H452" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="24" y="598" width="424" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="236" y="630" font-size="22" fill="#153344" font-weight="700">4   Farmer approves</text>
+<text x="236" y="658" font-size="18" fill="#425e6c" font-weight="400">Lock verified area at 3 acres</text>
+<path d="M236 678v38" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="24" y="720" width="424" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="236" y="752" font-size="22" fill="#153344" font-weight="700">5   Issue invoice</text>
+<text x="236" y="780" font-size="18" fill="#425e6c" font-weight="400">3 acres × ₹900 = ₹2,700</text>
+<path d="M448 760h60" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="512" y="720" width="424" height="80" rx="13" fill="#def4eb" stroke="#c5d5d7"/>
+<text x="724" y="752" font-size="22" fill="#086555" font-weight="700">6   Record ₹1,000 payment</text>
+<text x="724" y="780" font-size="18" fill="#425e6c" font-weight="400">₹1,700 still due</text>
+<text x="480" y="839" font-size="18" fill="#425e6c" font-weight="400">Each job can have one invoice. Further payments reduce the balance to zero.</text>
+</svg>

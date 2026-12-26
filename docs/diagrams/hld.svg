@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 624" width="960" height="624" role="img" aria-label="HLD · How Dharti Agri Rentals works" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+<title>HLD · How Dharti Agri Rentals works</title>
+<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#547682"/></marker></defs>
+<rect width="960" height="624" rx="18" fill="#f4f8f8"/>
+<text x="480" y="34" font-size="17" fill="#086555" font-weight="700">HLD    /    PROPOSED SYSTEM</text>
+<rect x="28" y="54" width="440" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="248" y="86" font-size="22" fill="#153344" font-weight="700">Managers and owners</text>
+<text x="248" y="114" font-size="18" fill="#425e6c" font-weight="400">Plan bookings and review finances</text>
+<rect x="492" y="54" width="440" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="712" y="86" font-size="22" fill="#153344" font-weight="700">Operators and mechanics</text>
+<text x="712" y="114" font-size="18" fill="#425e6c" font-weight="400">Record jobs and manage repairs</text>
+<path d="M248 134v30" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M712 134v30" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="28" y="168" width="904" height="298" rx="13" fill="#def4eb" stroke="#99cabc"/>
+<text x="480" y="205" font-size="27" fill="#086555" font-weight="700">One Odoo application</text>
+<text x="480" y="234" font-size="19" fill="#425e6c" font-weight="400">Web and mobile screens  ·  Role-based access  ·  Shared business rules</text>
+<rect x="48" y="254" width="276" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="186" y="286" font-size="22" fill="#153344" font-weight="700">Intake</text>
+<text x="186" y="314" font-size="18" fill="#425e6c" font-weight="400">Farmers and fields</text>
+<rect x="342" y="254" width="276" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="480" y="286" font-size="22" fill="#153344" font-weight="700">Dispatch</text>
+<text x="480" y="314" font-size="18" fill="#425e6c" font-weight="400">Queue and reservations</text>
+<rect x="636" y="254" width="276" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="774" y="286" font-size="22" fill="#153344" font-weight="700">Field work</text>
+<text x="774" y="314" font-size="18" fill="#425e6c" font-weight="400">Job records and approval</text>
+<rect x="48" y="348" width="276" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="186" y="380" font-size="22" fill="#153344" font-weight="700">Fleet</text>
+<text x="186" y="408" font-size="18" fill="#425e6c" font-weight="400">Tools, fuel and repairs</text>
+<rect x="342" y="348" width="276" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="480" y="380" font-size="22" fill="#153344" font-weight="700">Finance</text>
+<text x="480" y="408" font-size="18" fill="#425e6c" font-weight="400">Invoices and payments</text>
+<rect x="636" y="348" width="276" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="774" y="380" font-size="22" fill="#153344" font-weight="700">Reports</text>
+<text x="774" y="408" font-size="18" fill="#425e6c" font-weight="400">Usage, profit and dues</text>
+<path d="M248 466v42" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M712 466v42" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="28" y="512" width="440" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
+<text x="248" y="544" font-size="22" fill="#153344" font-weight="700">PostgreSQL and attachments</text>
+<text x="248" y="572" font-size="18" fill="#425e6c" font-weight="400">Store records and field photos</text>
+<rect x="492" y="512" width="440" height="80" rx="13" fill="#fff0d9" stroke="#c5d5d7"/>
+<text x="712" y="544" font-size="22" fill="#914811" font-weight="700">Optional SMS and WhatsApp</text>
+<text x="712" y="572" font-size="18" fill="#425e6c" font-weight="400">Send farmers updates and reminders</text>
+</svg>

@@ -1,0 +1,34 @@
+# Product requirements | Agri equipment rentals
+
+**Goal** — Give Dharti staff a shared schedule and farmers a bill they can verify. Preserve the history of each request, job and payment.
+
+## Users
+
+Managers handle intake, dispatch and collections. Operators record assigned work on phones. Farmers confirm measurements and receive messages and bills. Mechanics maintain the fleet. Owners control access, pricing and financial reporting.
+
+## Delivery priorities
+
+| Release | Required capability | Acceptance check |
+|---|---|---|
+| P0 · Intake | Staff sign-in, role permissions, farmer and field records, phone, missed call, WhatsApp and group requests | A missed call stays visible until resolved. A returning farmer can reuse a field saved in acres using its district conversion. |
+| P0 · Dispatch | Equipment register, availability, queue order, group pricing, travel, operator leave and rain rescheduling | Two simultaneous requests for one tractor yield one reservation. Staff see the conflict and retain the other request in the queue. |
+| P0 · Confirmation | Prepare a simple Hindi message with service, date, time and agreed rate | Staff can share the message manually and regenerate it after a schedule change. |
+| P0 · Field work | Record meter start/end, excluded downtime, actual acres, completion photo and farmer approval | Unconfirmed work cannot be billed. A 4-hour meter difference with 1 approved idle hour bills 3 hours. |
+| P0 · Collections | Itemized GST-exempt farm hire, cash, UPI, partial payments, credit and reminders | Three seed-drilled acres cost ₹2,700. Collecting ₹1,000 leaves ₹1,700 due. A retried payment counts once. |
+| P1 · Tools | Track custody, checkout and return condition, overdue days, damage and refunds | Three days late appear separately. ₹250 damage against ₹1,000 leaves ₹750 refundable. |
+| P1 · Fleet | Log diesel per job and machine, service by engine hours, stock spares and report breakdowns | A breakdown alerts the mechanic, blocks new assignments and identifies affected farmers for notification. |
+| P1 · Operations | Operator hours and pay, straw reaper follow-ups and owner reports | Each harvest creates a follow-up request. Owners can export daily, weekly and seasonal machine income, costs, utilization and village dues. |
+| P2 · Integrations and finance | Automated Hindi SMS/WhatsApp reminders, farmer self-service, loan EMIs and subsidy claims | Paid bills stop generating reminders. The owner can track the new harvester's 40% claim through receipt. |
+
+## Business defaults from the brief
+
+| Rental | Standard rate |
+|---|---:|
+| Tractor and rotavator including operator and diesel | ₹1,000/hour |
+| Seed drill with tractor and operator | ₹900/acre |
+| Combine harvester | ₹2,000/acre |
+| Small tool | ₹300/day plus ₹1,000 refundable deposit |
+
+**Decisions to confirm** — District conversion factors, travel times, late-day rates and who approves disputed downtime. Keep these configurable. The MVP records payments manually and requires no payment gateway or farmer account.
+
+[Summary](SUMMARY.md) · [Architecture](HLD.md)
