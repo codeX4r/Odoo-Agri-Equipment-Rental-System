@@ -2,6 +2,10 @@
 
 Planned screens for every Dharti portal. Nothing here is built yet.
 
+**Agreed behavior** — Owner manages all roles; Manager manages all operational actions except Owner-only administration. Manager decides and approves downtime disputes. Mechanics see only assigned tickets and necessary supporting records. Operator work saves on the phone and uploads automatically when connectivity returns (or the app resumes where background execution is unavailable). Automatic missed-call capture through a telephony integration and offline work are P0 requirements. See [permissions](../PRD.md#role-permissions) and [sync/integration design](../HLD.md#required-p0-integrations).
+
+Portal navigation shows each role's usual workspace; Owner and Manager permissions also include the inherited actions above. The overview PNG is an older visual export; use the rebuilt Excalidraw file and these requirements for the current behavior.
+
 **To open** — Go to [excalidraw.com](https://excalidraw.com), choose **Open** and select [dharti-wireframes.excalidraw](dharti-wireframes.excalidraw).
 
 ![Overview of all wireframes](overview.png)
