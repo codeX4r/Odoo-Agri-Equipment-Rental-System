@@ -6,7 +6,7 @@ import { Input, Note, PageHead, Panel, StaffForm } from '../ui'
 import { districtOptions, useMyFarmer, type District } from './farmer'
 import { NewProfile } from './NewProfile'
 
-export function FarmerProfilePage() {
+export function FarmerProfilePage({ onSaved }: { onSaved: () => void }) {
   const { t } = useStaff()
   const { farmer, isNew, error, reload } = useMyFarmer()
   const districts = useLoad<{ items: District[] }>('/districts')
@@ -27,6 +27,7 @@ export function FarmerProfilePage() {
             if (!(await send('/me/farmer', { name, village, district_id: Number(district) }, { method: 'PATCH' }))) return
             setSaved(true)
             reload()
+            onSaved()
           }}
         >
           <Input name="name" label={t('Name', 'नाम')} defaultValue={farmer.name} maxLength={100} />

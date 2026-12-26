@@ -48,3 +48,11 @@ Offline work is planned. Missed calls have a signed endpoint that waits for a pr
 **Repository layout** — The API lives in `server/`. The website lives in `client/`, a static React, Vite, Tailwind and Motion app. It has the public pages, sign-in and one portal per role. The browser calls `/api/v1` on its own address, so the session cookie stays on one site. In development Vite forwards `/api` to the server. A host must do the same. Queue order, conflicts and billing run on the server. See the [design decisions](DESIGN.md). The P0 offline support will be added to the operator portal.
 
 [Requirements](PRD.md) · [Implementation details](LLD.md) · [API](API_CONTRACT.md)
+
+## In-app planning (implemented)
+
+The read-only alerts route uses existing sessions and field relationships. [Calendar configuration](../server/src/alerts/calendar.ts) covers Indore, Dewas and Ujjain in Madhya Pradesh. No GPS or new storage. [OpenWeather 5-day forecast](https://openweathermap.org/forecast5) uses fixed city points and metric units. Free access uses the standard API key, without One Call. Per server process, concurrent calls share results for 30 minutes, capped at 3 calls/minute with a 3.5 second timeout. Failed calls cache unavailability for 5 minutes.
+
+Optional [Gemini](https://ai.google.dev/gemini-api/docs/pricing) generateContent receives only a precipitation category and reviewed language choices. Only exact approved text is displayed. The first choice is the fallback. The cache lasts 12 hours per language/category, with 2 calls/minute and a 3 second timeout. Use free-tier projects and check account quotas. Limits reset on restart and multiply across replicas. Configure only on the server as described in [the example](../server/.env.example).
+
+The manager menu reads a separate seasonal summary on opening the portal and hourly while open. It uses the same district and crop calendar without weather or AI calls. Only season and work categories reach the menu.

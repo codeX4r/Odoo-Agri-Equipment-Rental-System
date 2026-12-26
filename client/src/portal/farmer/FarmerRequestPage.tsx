@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { addDays, todayInIndia, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { useStaff } from '../staff'
@@ -13,8 +14,12 @@ export function FarmerRequestPage() {
   const { farmer, isNew, error, reload } = useMyFarmer()
   const { send, busy, failure } = useSend()
   const [sent, setSent] = useState<number | null>(null)
+  const [params] = useSearchParams()
   if (isNew) return <NewProfile onSaved={reload} />
   if (!farmer) return <Waiting error={error} reload={reload} />
+  const selected = farmer.fields.find(field => String(field.id) === params.get('field'))
+  const pump = selected && params.get('machine') === 'water_pump'
+  const suggestion = pump ? 'tool' : selected && machines.find(value => value === params.get('machine'))
 
   return (
     <>
@@ -45,10 +50,10 @@ export function FarmerRequestPage() {
               if (saved) setSent(saved.id)
             }}
           >
-            <Input name="machine" label={t('What do you need?', 'क्या चाहिए?')} options={machines.map((value) => ({ value, label: label(value) }))} />
-            <Input name="field" label={t('For which field?', 'किस खेत के लिए?')} options={farmer.fields.map((field) => ({ value: String(field.id), label: `${fieldText(field, label)}, ${field.input_area} ${label(field.unit)}` }))} />
-            <Input name="wanted_date" type="date" label={t('When?', 'कब?')} defaultValue={addDays(todayInIndia(), 1)} min={todayInIndia()} />
-            <Input name="note" label={t('Anything else? (optional)', 'और कुछ बताना है? (ज़रूरी नहीं)')} maxLength={500} optional />
+            <Input name="machine" defaultValue={suggestion} label={t('What do you need?', 'क्या चाहिए?')} options={machines.map((value) => ({ value, label: label(value) }))} />
+            <Input name="field" defaultValue={selected?.id} label={t('For which field?', 'किस खेत के लिए?')} options={farmer.fields.map((field) => ({ value: String(field.id), label: `${fieldText(field, label)}, ${field.input_area} ${label(field.unit)}` }))} />
+            <Input name="wanted_date" type="date" label={t('When?', 'कब?')} defaultValue={selected ? '' : addDays(todayInIndia(), 1)} min={todayInIndia()} />
+            <Input name="note" defaultValue={pump ? label('water_pump') : undefined} label={t('Anything else? (optional)', 'और कुछ बताना है? (ज़रूरी नहीं)')} maxLength={500} optional />
           </StaffForm>
           <div className="mt-4">
             <Problem error={failure} />

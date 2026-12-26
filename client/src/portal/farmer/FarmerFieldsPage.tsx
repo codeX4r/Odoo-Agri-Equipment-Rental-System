@@ -6,7 +6,7 @@ import { useMyFarmer, type FarmerField } from './farmer'
 import { FieldForm } from './FieldForm'
 import { NewProfile } from './NewProfile'
 
-export function FarmerFieldsPage() {
+export function FarmerFieldsPage({ onSaved }: { onSaved: () => void }) {
   const { t, label } = useStaff()
   const { farmer, isNew, error, reload } = useMyFarmer()
   const [editing, setEditing] = useState<FarmerField | 'new' | null>(null)
@@ -29,6 +29,7 @@ export function FarmerFieldsPage() {
           onSaved={() => {
             setEditing(null)
             reload()
+            onSaved()
           }}
           onCancel={() => setEditing(null)}
         />

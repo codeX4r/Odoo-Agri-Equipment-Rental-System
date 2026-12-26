@@ -1,5 +1,6 @@
-import { useContext } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { useContext, useState } from 'react'
+import { FarmerWeather } from './CropAlerts'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import type { Language } from '../content'
 import { FarmerFieldsPage } from './farmer/FarmerFieldsPage'
 import { FarmerHomePage } from './farmer/FarmerHomePage'
@@ -26,13 +27,16 @@ type Props = { role: 'mechanic' | 'operator' | 'farmer'; language: Language; set
 
 /** Portals that read and save real records through the API. */
 export default function LivePortal({ role, language, setLanguage }: Props) {
+  const { search } = useLocation()
+  const [weatherKey, setWeatherKey] = useState(0)
+  const refreshWeather = () => setWeatherKey(key => key + 1)
   const staff = useContext(StaffContext)!
   // Farmers keep the language they chose on the public site. Staff keep the staff language.
   const words = role === 'farmer' ? { ...staff, language, setLanguage } : staff
 
   return (
     <StaffContext value={words}>
-      <StaffLayout role={role}>
+      <StaffLayout role={role} footer={role === 'farmer' ? close => <FarmerWeather key={weatherKey} close={close} /> : undefined}>
         {role === 'mechanic' && <BreakdownAlert />}
         <Routes>
           {role === 'mechanic' && (
@@ -57,11 +61,11 @@ export default function LivePortal({ role, language, setLanguage }: Props) {
           {role === 'farmer' && (
             <>
               <Route index element={<FarmerHomePage />} />
-              <Route path="request" element={<FarmerRequestPage />} />
+              <Route path="request" element={<FarmerRequestPage key={search} />} />
               <Route path="bookings" element={<FarmerBookingsPage />} />
               <Route path="bills" element={<FarmerBillsPage />} />
-              <Route path="fields" element={<FarmerFieldsPage />} />
-              <Route path="profile" element={<FarmerProfilePage />} />
+              <Route path="fields" element={<FarmerFieldsPage onSaved={refreshWeather} />} />
+              <Route path="profile" element={<FarmerProfilePage onSaved={refreshWeather} />} />
             </>
           )}
           <Route path="*" element={<Navigate to={`/portal/${role}`} replace />} />

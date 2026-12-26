@@ -38,3 +38,7 @@ Operators take cash or UPI in the field right after the farmer agrees. The owner
 ## Project documents
 
 [Product requirements](PRD.md) · [High-level design](HLD.md) · [Low-level design](LLD.md) · [API contract](API_CONTRACT.md) · [Website design](DESIGN.md) · [Wireframes](wireframes/README.md)
+
+## Crop and weather alerts
+
+Farmers see a compact weather report and possible crop effects at the bottom of their menu when a saved crop is in season. The card suggests relevant services from the business when rain is less likely. Managers see a seasonal equipment and servicing reminder in their sidebar. Optional city forecasts and explanations are available while the site is open. There is no delivery or alert history.
