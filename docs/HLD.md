@@ -16,9 +16,9 @@
 | Intake (built, except automatic missed calls) | Farmers, fields, district conversions, request inbox, public form, groups, and planned missed-call ingestion | Staff accounts, telephony webhooks |
 | Dispatch (built) | Rates, availability, queue, travel buffers and reservations | Equipment and operator calendars, approved leave |
 | Field work (built, except offline synchronization) | Assigned work, measurements, downtime, photos, approval, Manager dispute resolution, offline synchronization, fuel, work hours and operator leave | Confirmed booking, later operator phone storage |
-| Mechanic (built) | Shared breakdown queue, service plans, spares and repair history | Equipment by machine code. An open ticket blocks booking. |
+| Mechanic (built) | Repairs given out by the manager, service plans, spares and repair history | Equipment by machine code. An open ticket blocks booking. |
 | Fleet (built) | Equipment register, tool custody, deposits and operator breakdown reports | Jobs and maintenance tickets |
-| Finance | Bills, payments, balances, wages, loans and subsidies (built) | Approved jobs |
+| Finance | Bills, payments, online payment in test mode, balances, wages, loans and subsidies (built) | Approved jobs, Razorpay test page (optional) |
 | Reporting (built) | Machine earnings, running expenses, idle time and village dues | Jobs, costs, availability and posted invoices |
 
 ## How a rental moves through the system
@@ -55,4 +55,6 @@ The read-only alerts route uses existing sessions and field relationships. [Cale
 
 Optional [Gemini](https://ai.google.dev/gemini-api/docs/pricing) generateContent receives only a precipitation category and reviewed language choices. Only exact approved text is displayed. The first choice is the fallback. The cache lasts 12 hours per language/category, with 2 calls/minute and a 3 second timeout. Use free-tier projects and check account quotas. Limits reset on restart and multiply across replicas. Configure only on the server as described in [the example](../server/.env.example).
 
-The manager menu reads a separate seasonal summary on opening the portal and hourly while open. It uses the same district and crop calendar without weather or AI calls. Only season and work categories reach the menu.
+The weather card in the menu uses [Open-Meteo](https://open-meteo.com/en/docs), because it gives 7 days without a key. Only the fixed position of the city is sent. An answer is kept for 15 minutes per city and an outage for 2. The free service is for non-commercial use, up to 10,000 calls a day, so a real business needs its paid plan.
+
+The manager's dashboard reads a separate seasonal summary when it opens. It uses the same district and crop calendar without weather or AI calls. Only season and work categories reach the page.

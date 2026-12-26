@@ -5,7 +5,8 @@ import { fieldText } from '../farmer/farmer'
 import { bookingMessage } from '../farmerMessages'
 import { named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
-import { isHire, machinesOf, meterText, operatorOf, quantityText } from '../operator/work'
+import { isHire, machinesOf, meterText, openPause, operatorOf, quantityText } from '../operator/work'
+import { PauseList } from '../PauseList'
 import { managerPath, useStaff } from '../staff'
 import { Button, ButtonLink, Facts, FarmerMessage, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, Steps, TextLink } from '../ui'
 import { EditBooking } from './EditBooking'
@@ -126,7 +127,7 @@ export function BookingPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel index={1}>
-          <PanelTitle action={<Status value={named(booking.status)} />}>{t('Booking', 'बुकिंग')}</PanelTitle>
+          <PanelTitle action={<Status value={openPause(job) ? 'Paused' : named(booking.status)} />}>{t('Booking', 'बुकिंग')}</PanelTitle>
           <Facts
             items={[
               [t('Farmer', 'किसान'), <TextLink key="farmer" to={managerPath(`farmers/${farmer.id}`)}>{farmer.name}</TextLink>],
@@ -175,6 +176,12 @@ export function BookingPage() {
               { label: t('Paid', 'चुकता'), done: !!invoice?.paid },
             ]}
           />
+        </Panel>
+      )}
+      {!!job?.pauses.length && (
+        <Panel index={4}>
+          <PanelTitle>{t('Lost time', 'खोया समय')}</PanelTitle>
+          <PauseList pauses={job.pauses} />
         </Panel>
       )}
       {events.length > 0 && (

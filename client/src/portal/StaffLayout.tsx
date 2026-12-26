@@ -11,6 +11,7 @@ import { menuIcons } from './icons'
 import { todayInIndia, useDates } from './live'
 import { menus } from './menus'
 import { useStaff } from './staff'
+import { Weather } from './Weather'
 
 const accountLink = 'flex min-h-10 w-full cursor-pointer items-center rounded-lg px-3 text-start text-sm font-medium hover:bg-cream'
 const initialsOf = (name = '') => name.split(' ').slice(0, 2).map((word) => [...word][0]).join('')
@@ -83,24 +84,28 @@ export function StaffLayout({ role, children }: { role: Role; children: ReactNod
         aria-label={t('Menu', 'मेनू')}
         className={`${menuOpen ? 'block' : 'hidden'} border-b border-ink/25 bg-sand/60 p-3 lg:block lg:border-e lg:border-b-0 print:hidden`}
       >
-        <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:sticky lg:top-19 lg:max-h-[calc(100vh-5.5rem)] lg:grid-cols-1 lg:overflow-y-auto">
-          {menus[role].map(({ path, name }) => {
-            const Icon = menuIcons[role][path]
-            return (
-              <li key={path}>
-                <NavLink
-                  end={path === ''}
-                  to={path ? `${home}/${path}` : home}
-                  onClick={() => setMenuOpen(false)}
-                  className="flex min-h-11 items-center gap-3 rounded-lg border border-transparent px-3 text-sm font-medium transition-colors hover:bg-white/70 aria-[current=page]:border-ink/60 aria-[current=page]:bg-sky aria-[current=page]:font-semibold lg:min-h-10"
-                >
-                  <Icon aria-hidden strokeWidth={1.7} className="size-4.5 shrink-0" />
-                  {t(...name)}
-                </NavLink>
-              </li>
-            )
-          })}
-        </ul>
+        {/* On a low screen the menu and the weather scroll together, so neither covers the other. */}
+        <div className="lg:sticky lg:top-19 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]">
+          <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
+            {menus[role].map(({ path, name }) => {
+              const Icon = menuIcons[role][path]
+              return (
+                <li key={path}>
+                  <NavLink
+                    end={path === ''}
+                    to={path ? `${home}/${path}` : home}
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-11 items-center gap-3 rounded-lg border border-transparent px-3 text-sm font-medium transition-colors hover:bg-white/70 aria-[current=page]:border-ink/60 aria-[current=page]:bg-sky aria-[current=page]:font-semibold lg:min-h-10"
+                  >
+                    <Icon aria-hidden strokeWidth={1.7} className="size-4.5 shrink-0" />
+                    {t(...name)}
+                  </NavLink>
+                </li>
+              )
+            })}
+          </ul>
+          <Weather role={role} onLeave={() => setMenuOpen(false)} />
+        </div>
       </nav>
 
       <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

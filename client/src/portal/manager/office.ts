@@ -86,7 +86,7 @@ export type Invoice = {
   reminded_at: string | null
   lines: InvoiceLine[]
   tools: ToolCharge[]
-  payments: { id: number; amount: string; method: 'cash' | 'upi'; reference: string | null; received_at: string; received_by: string }[]
+  payments: { id: number; amount: string; method: 'cash' | 'upi' | 'online'; reference: string | null; received_at: string; received_by: string }[]
 }
 /** The kinds of work on a bill, for lists. */
 export const workOn = ({ old_due, lines, tools }: Invoice, label: (value: string) => string) => (old_due ? label('Old khata') : [...new Set([...lines.map(({ service }) => label(service)), ...tools.map(({ kind }) => label(kind))])].join(', '))

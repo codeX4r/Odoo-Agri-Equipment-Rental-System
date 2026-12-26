@@ -111,3 +111,39 @@ it("uses session ownership, allows office access, and never submits on read", as
   expect(await db.booking.count()).toBe(0);
 });
 
+it("shows the weather now and for 7 days, and a farmer only their own city", async () => {
+  const farmer = await signedIn("FARMER", "wf@test.example");
+  const operator = await signedIn("OPERATOR", "wo@test.example");
+  const path = "/api/v1/alerts/weather";
+  const days = [0, 1, 2, 3, 4, 5, 6];
+  const reply = {
+    current: { temperature_2m: 20.4, weather_code: 0, is_day: 0 },
+    daily: {
+      time: days.map((d) => `2027-07-0${d + 1}`), weather_code: [51, 63, 95, 3, 2, 45, 0], precipitation_probability_max: [10, 60, 80, 0, 0, 0, 0],
+      temperature_2m_max: days.map((d) => 28.6 + d), temperature_2m_min: days.map(() => 16.2),
+    },
+  };
+  const real = fetch;
+  const asked: string[] = [];
+  let works = true;
+  vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
+    if (!String(url).startsWith("https://api.open-meteo.com/")) return real(url, init);
+    asked.push(String(url));
+    return works ? Response.json(reply) : new Response(null, { status: 500 });
+  });
+  expect((await new Client().call("GET", path)).status).toBe(401);
+  const { weather } = (await operator.call("GET", path)).body;
+  expect(weather).toMatchObject({ city: "Indore", now: { temp: 20, sky: "clear", night: true } });
+  expect(weather.days.map((d: { sky: string }) => d.sky)).toEqual(["cloudy", "rain", "storm", "cloudy", "partly", "fog", "clear"]);
+  expect(weather.days[1]).toEqual({ date: "2027-07-02", high: 30, low: 16, rain: 60, sky: "rain" });
+  await operator.call("GET", path);
+  expect(asked).toHaveLength(1); // kept for 15 minutes
+
+  expect((await farmer.call("GET", path)).body).toEqual({ weather: null }); // no saved details yet
+  const { id } = await db.district.create({ data: { name: "Ujjain", state: "Madhya Pradesh", acresPerBigha: 0.625 } });
+  await db.farmer.create({ data: { userId: farmer.id, name: "Test", village: "V", phone: "9000009999", districtId: id } });
+  works = false;
+  expect((await farmer.call("GET", path)).body).toEqual({ weather: null }); // the service is down
+  expect(asked[1]).toContain("latitude=23.18");
+  expect(asked.join()).not.toMatch(/Test|9000009999/);
+});

@@ -25,7 +25,10 @@
   .art-beat,
   .art-leaf,
   .art-spray,
-  .art-rain {
+  .art-rain,
+  .art-sun,
+  .art-glow,
+  .art-flash {
     transform-box: fill-box;
     transform-origin: center;
   }
@@ -433,6 +436,60 @@
     100% {
       opacity: 0;
       transform: translate(-10px, 52px);
+    }
+  }
+
+  /* The weather. */
+  .art-sun {
+    animation: art-sun 40s linear infinite;
+  }
+  @keyframes art-sun {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .art-glow {
+    animation: art-glow 3.5s ease-in-out infinite alternate;
+  }
+  @keyframes art-glow {
+    to {
+      opacity: 0.15;
+      transform: scale(1.18);
+    }
+  }
+  .art-drift {
+    animation: art-drift 7s ease-in-out infinite alternate;
+  }
+  @keyframes art-drift {
+    from {
+      transform: translateX(-9px);
+    }
+    to {
+      transform: translateX(9px);
+    }
+  }
+  .art-twinkle {
+    animation: art-twinkle 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes art-twinkle {
+    to {
+      opacity: 0.2;
+    }
+  }
+  .art-flash {
+    animation: art-flash 4s ease-out infinite;
+  }
+  @keyframes art-flash {
+    0%,
+    8% {
+      opacity: 1;
+    }
+    4% {
+      opacity: 0.2;
+    }
+    45%,
+    100% {
+      opacity: 0.55;
     }
   }
 

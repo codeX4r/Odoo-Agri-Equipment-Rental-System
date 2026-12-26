@@ -5,9 +5,9 @@ import { ApiError } from "../lib/errors.js";
 import { isPushService, pushKey } from "../lib/push.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 
-/** A mechanic turns on alerts for the phone they hold. */
+/** A manager or mechanic turns on alerts for the phone they hold. */
 export const pushRouter = Router();
-pushRouter.use(requireRole("MECHANIC"));
+pushRouter.use(requireRole("MANAGER", "MECHANIC"));
 
 pushRouter.get("/", (_req, res) => {
   res.json({ key: pushKey });

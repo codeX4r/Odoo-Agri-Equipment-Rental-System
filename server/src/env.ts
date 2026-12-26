@@ -26,6 +26,11 @@ const parsed = z
     // Alerts for mechanics while the website is closed. Make them with: npm run push:keys
     VAPID_PUBLIC_KEY: optional,
     VAPID_PRIVATE_KEY: optional,
+    // Farmers pay bills online without real money. On unless this is production.
+    TEST_PAYMENTS: optional.pipe(z.enum(["on", "off"]).optional()),
+    // Razorpay's own test page. Without both keys our test page is shown. Live keys are refused.
+    RAZORPAY_KEY_ID: optional.pipe(z.string().startsWith("rzp_test_").optional()),
+    RAZORPAY_KEY_SECRET: optional,
     REDIS_URL: z.string().regex(/^rediss?:\/\//),
     PORT: z.coerce.number().int().default(4000),
     CLIENT_ORIGIN: z.url().default("http://localhost:5173"),
@@ -38,13 +43,15 @@ if (!parsed.success) {
   // Names only: values may be secret.
   throw new Error(`Check server/.env: ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}`);
 }
-const { R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL, ...rest } = parsed.data;
+const { R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL, TEST_PAYMENTS, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, ...rest } = parsed.data;
 const r2Values = { R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL };
 const missing = Object.entries(r2Values).filter(([, value]) => !value).map(([name]) => name);
 if (missing.length && missing.length < 5) console.warn(`Photo upload is off. Missing in server/.env: ${missing.join(", ")}`);
 
 export const env = {
   ...rest,
+  TEST_PAYMENTS: TEST_PAYMENTS ? TEST_PAYMENTS === "on" : rest.NODE_ENV !== "production",
+  RAZORPAY: RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET ? { keyId: RAZORPAY_KEY_ID, keySecret: RAZORPAY_KEY_SECRET } : null,
   R2: R2_ACCOUNT_ID && R2_BUCKET && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_PUBLIC_URL
     ? {
         accountId: R2_ACCOUNT_ID,

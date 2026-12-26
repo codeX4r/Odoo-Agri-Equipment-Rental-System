@@ -56,6 +56,7 @@ export function ReportsPage() {
           [t('Billed', 'बिल बने'), formatMoney(money.billed)],
           [t('Received in cash', 'नकद मिले'), formatMoney(money.received_cash)],
           [t('Received by UPI', 'UPI से मिले'), formatMoney(money.received_upi)],
+          [t('Received online', 'ऑनलाइन मिले'), formatMoney(money.received_online)],
           [t('Tools returned, on bills', 'लौटे औज़ार, बिल में'), formatMoney(money.tool_income)],
           [t('Machines busy', 'मशीनें व्यस्त'), `${money.busy_percent}%`],
           [t('Waiting in the queue now', 'अभी कतार में'), queue.next_cursor ? '100+' : queue.items.length],

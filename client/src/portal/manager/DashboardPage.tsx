@@ -9,6 +9,7 @@ import { named, todayInIndia, useDates, useLoad } from '../live'
 import { Waiting } from '../liveUi'
 import type { Leave } from '../operator/leave'
 import type { Booking, Page } from '../operator/work'
+import { SeasonNeeds } from './SeasonNeeds'
 import { managerPath, plural, useStaff } from '../staff'
 import { Bars, ButtonLink, Chip, Figures, PageHead, Panel, PanelTitle, Status, TextLink } from '../ui'
 import { LateTools } from './LateTools'
@@ -113,6 +114,8 @@ export function DashboardPage() {
           <TextLink to={managerPath(`schedule/rain?machine=${machine.id}`)}>{t('Move them and tell the farmers', 'आगे बढ़ाएँ और किसानों को बताएँ')}</TextLink>
         </Panel>
       ))}
+
+      <SeasonNeeds />
 
       <div className="grid items-start gap-5 xl:grid-cols-3">
         <div className="grid min-w-0 gap-5 xl:col-span-2">

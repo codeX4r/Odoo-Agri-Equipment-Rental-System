@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { formatMoney } from '../../rates'
 import { named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
-import { machinesOf, meterText, operatorOf, quantityText } from '../operator/work'
+import { machinesOf, meterText, openPause, operatorOf, pauseText, quantityText } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
 import { Button, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, Status, Tabs, TextButton, TextLink } from '../ui'
 import type { Invoice, JobList, OfficeJob } from './office'
@@ -84,6 +84,7 @@ function WaitingJob({ item, onChanged }: { item: OfficeJob; onChanged: () => voi
         items={[
           [t('Meter', 'मीटर'), meterText(job, label('hours'))],
           [t('Hours lost', 'खोया समय'), `${job.idle_hours} ${job.idle_reason ?? ''}`],
+          ...(job.pauses.length ? ([[t('Hours paused, engine off', 'रुके घंटे, इंजन बंद'), pauseText(job, t)]] as [string, string][]) : []),
           [t('Area done', 'कितना काम'), t(`${job.actual_acres} acres of a ${booking.field.area_acres} acre field`, `${booking.field.area_acres} एकड़ के खेत में ${job.actual_acres} एकड़`)],
           [t('Diesel', 'डीज़ल'), `${Number(item.litres)} L`],
           [t('Machine and operator', 'मशीन और ऑपरेटर'), `${machinesOf(booking)}, ${operatorOf(booking)}`],
@@ -146,6 +147,8 @@ export function JobsPage() {
               { label: t('Work', 'काम'), value: ({ booking }) => label(booking.service) },
               { label: t('Machines', 'मशीनें'), value: ({ booking }) => booking.resources.map(({ name }) => name).join(', '), wrap: true },
               { label: t('Planned', 'तय समय'), value: ({ booking }) => when(booking.start_at) },
+              ...(tab === 'running' ? [{ label: t('Status', 'स्थिति'), value: ({ job }: OfficeJob) => (openPause(job) ? 'Paused' : 'Running'), look: 'status' as const }] : []),
+              { label: t('Hours paused', 'रुके घंटे'), value: ({ job }) => pauseText(job, t) || '-', wrap: true },
               { label: t('Meter', 'मीटर'), value: ({ job }) => (job.meter_end ? meterText(job, label('hours')) : job.meter_start), right: true },
             ]}
             actions={({ booking, invoice_id }) => (invoice_id ? <TextLink to={managerPath(`invoices/${invoice_id}`)}>INV-{invoice_id}</TextLink> : <TextLink to={managerPath(`bookings/${booking.id}`)}>BK-{booking.id}</TextLink>)}

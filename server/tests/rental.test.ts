@@ -1,6 +1,7 @@
-import { randomUUID } from "node:crypto";
-import { beforeEach, describe, expect, test } from "vitest";
+import { createHmac, randomUUID } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { db } from "../src/db.js";
+import { env } from "../src/env.js";
 import { hireUnits } from "../src/lib/hire.js";
 import { Client, signedIn, startServer } from "./helpers.js";
 
@@ -392,18 +393,47 @@ describe("a whole group in one step", () => {
 });
 
 describe("breakdowns", () => {
-  test("an operator's report reaches the mechanic, blocks the machine and finds the waiting farmers", async () => {
+  test("an operator's report goes to the manager, who gives it to one mechanic. It blocks the machine and finds the waiting farmers", async () => {
     const s = await setup();
     const mechanic = await signedIn("MECHANIC", "mechanic@x.example");
     const other = await signedIn("OPERATOR", "other@x.example");
     const [now, next] = [await s.book((await s.farmer("A")).field_id), await s.book((await s.farmer("B")).field_id)];
     await post(s.manager, `/bookings/${now.id}/schedule`, await s.slot(now.id, T1));
     await post(s.manager, `/bookings/${next.id}/schedule`, await s.slot(next.id, T1, 2));
-    const report = { booking_id: now.id, issue: "Belt snapped" };
+    const report = { booking_id: now.id, issue: "Belt snapped", phone: "98765 43210" };
     expect((await post(other, "/breakdowns", report)).status).toBe(404); // not their work
     expect((await post(s.operator, "/breakdowns", report)).body).toMatchObject({ equipment: "T-01", waiting_bookings: 1 });
     expect((await post(s.operator, "/breakdowns", report)).code).toBe("ALREADY_REPORTED");
-    expect((await get(mechanic, "/mechanic/dashboard")).tickets).toEqual([expect.objectContaining({ machine_code: "T-01", status: "reported", issue: "Belt snapped", location: "Sanwer, A" })]);
+
+    // Nobody in the workshop sees it before the manager chose who repairs it.
+    const second = await signedIn("MECHANIC", "second@x.example");
+    expect((await get(mechanic, "/mechanic/dashboard")).tickets).toEqual([]);
+    const place = { machine_code: "T-01", machine_type: "Tractor", issue: "Belt snapped", village: "Sanwer", district: "Indore", reported_by: "OPERATOR", phone: "9876543210" };
+    const { items: [ticket] } = await get(s.manager, "/repairs/unassigned");
+    expect(ticket).toMatchObject(place);
+    const { open, mechanics } = await get(s.manager, "/repairs");
+    expect(open).toEqual([expect.objectContaining({ ...place, mechanic: null })]);
+    expect(mechanics).toEqual([mechanic, second].map(({ id }) => ({ id, name: "MECHANIC", open: 0 })));
+    const assign = (who: Client, mechanic_id: number) => post(who, `/repairs/${ticket.id}/assign`, { mechanic_id });
+    const start = (who: Client) => post(who, `/mechanic/tickets/${ticket.id}/status`, { status: "in_repair" });
+    for (const who of [s.operator, mechanic]) expect((await assign(who, mechanic.id)).status).toBe(403);
+    expect((await assign(s.manager, s.operator.id)).status).toBe(404); // not a mechanic
+    expect((await start(mechanic)).status).toBe(404);
+    expect((await assign(s.manager, mechanic.id)).body).toMatchObject({ mechanic: { id: mechanic.id } });
+    expect(await get(s.manager, "/repairs/unassigned")).toEqual({ items: [] });
+
+    expect((await get(mechanic, "/mechanic/dashboard")).tickets).toEqual([expect.objectContaining({ ...place, status: "reported" })]);
+    expect(await get(mechanic, `/mechanic/tickets/${ticket.id}`)).toMatchObject(place);
+    expect((await get(second, "/mechanic/tickets")).items).toEqual([]);
+    expect((await second.call("GET", `${API}/mechanic/tickets/${ticket.id}`)).status).toBe(404);
+    expect((await start(second)).status).toBe(404);
+    expect((await start(mechanic)).status).toBe(200);
+    expect((await assign(s.manager, second.id)).status).toBe(200); // moved to another one in the middle
+    expect((await get(mechanic, "/mechanic/tickets")).items).toEqual([]);
+    expect((await get(second, "/mechanic/tickets")).items).toHaveLength(1);
+    await post(second, `/mechanic/tickets/${ticket.id}/status`, { status: "fixed", work_done: "New belt", hours_spent: "1" });
+    expect((await assign(s.manager, mechanic.id)).code).toBe("WRONG_STATUS");
+    await post(mechanic, "/mechanic/tickets", { machine_code: "T-01", kind: "breakdown", issue: "Belt" }); // still broken for the rest of this test
 
     const machine = (await get(s.manager, "/equipment")).items.find((m: { code: string }) => m.code === "T-01");
     expect(machine).toMatchObject({ status: "breakdown", booking_ids: [now.id, next.id] });
@@ -506,6 +536,70 @@ describe("the farmer's own pages", () => {
     expect((await get(ramesh.account, "/me/rentals")).invoices).toEqual([expect.objectContaining({ id: bill.id, balance: "2700.00" })]);
     expect((await get(sunita.account, "/me/rentals")).invoices).toEqual([]);
     expect((await ramesh.account.call("GET", `${API}/invoices/${bill.id}`)).status).toBe(403);
+  });
+});
+
+describe("a farmer pays online in test mode", () => {
+  afterEach(() => {
+    env.TEST_PAYMENTS = true;
+    env.RAZORPAY = null;
+    vi.unstubAllGlobals();
+  });
+  async function billed() {
+    const s = await setup();
+    const record = await s.farmer("Ramesh");
+    const account = await signedIn("FARMER", "r@x.example");
+    await db.farmer.update({ where: { id: record.id }, data: { userId: account.id } });
+    const bill = (await post(s.manager, "/invoices/old-dues", { farmer_id: record.id, amount: "2700" })).body;
+    const start = (amount: string, who: Client = account) => post(who, "/me/payments", { invoice_id: bill.id, amount });
+    return { ...s, account, bill, start };
+  }
+
+  test("a part and then the rest, each counted once, and only on an own bill", async () => {
+    const s = await billed();
+    const other = await signedIn("FARMER", "s@x.example");
+    expect((await s.start("1000", other)).status).toBe(404);
+    expect((await s.start("1000", s.manager)).status).toBe(403);
+    expect((await s.start("2700.01")).code).toBe("TOO_MUCH");
+    expect((await s.start("0.50")).code).toBe("TOO_LITTLE");
+
+    const order = (await s.start("1000")).body;
+    expect(order).toMatchObject({ invoice_id: s.bill.id, amount: "1000.00", razorpay_key: null });
+    expect((await get(s.account, "/me/rentals")).invoices[0]).toMatchObject({ balance: "2700.00" }); // nothing is paid yet
+    expect((await post(other, `/me/payments/${order.order_id}/confirm`)).status).toBe(404);
+    const twice = await Promise.all([1, 2].map(() => post(s.account, `/me/payments/${order.order_id}/confirm`)));
+    for (const r of twice) expect(r).toMatchObject({ status: 200, body: { balance: "1700.00", status: "partial", payments: [{ method: "online", amount: "1000.00" }] } });
+
+    const [rest, late] = [(await s.start("1700")).body, (await s.start("1700")).body];
+    expect((await post(s.account, `/me/payments/${rest.order_id}/confirm`)).body.status).toBe("paid");
+    expect((await post(s.account, `/me/payments/${late.order_id}/confirm`)).code).toBe("TOO_MUCH");
+    expect(await get(s.owner, `/reports/money?from=${day(0)}`)).toMatchObject({ received_online: "2700.00", received_upi: "0.00" });
+  });
+
+  test("with Razorpay keys only a payment it signed counts", async () => {
+    const s = await billed();
+    env.RAZORPAY = { keyId: "rzp_test_x", keySecret: "secret" };
+    const real = fetch;
+    let answer = () => Response.json({ id: "order_A1" });
+    const asked = vi.fn();
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => (String(url).startsWith("https://api.razorpay.com/") ? (asked(JSON.parse(String(init.body))), Promise.resolve(answer())) : real(url, init)));
+    expect((await s.start("1000.50")).body).toMatchObject({ order_id: "order_A1", razorpay_key: "rzp_test_x" });
+    expect(asked).toHaveBeenCalledWith({ amount: 100050, currency: "INR", receipt: `INV-${s.bill.id}` });
+
+    const confirm = (body: object) => post(s.account, "/me/payments/order_A1/confirm", body);
+    const signature = createHmac("sha256", "secret").update("order_A1|pay_Bc2").digest("hex");
+    for (const wrong of [{}, { payment_id: "pay_Bc2" }, { payment_id: "pay_other", signature }, { payment_id: "pay_Bc2", signature: "00" }]) expect((await confirm(wrong)).code).toBe("NOT_PAID");
+    expect((await confirm({ payment_id: "pay_Bc2", signature })).body).toMatchObject({ balance: "1699.50", payments: [{ reference: "pay_Bc2" }] });
+
+    answer = () => new Response("{}", { status: 401 });
+    expect((await s.start("10")).code).toBe("GATEWAY_FAILED");
+  });
+
+  test("it can be switched off", async () => {
+    const s = await billed();
+    env.TEST_PAYMENTS = false;
+    expect((await s.start("10")).code).toBe("PAYMENTS_OFF");
+    expect((await get(s.account, "/me/rentals")).online_payment).toBe(false);
   });
 });
 
@@ -766,7 +860,7 @@ describe("when the day goes wrong", () => {
     const swap = { resource_id: t2, old_meter_end: "102", new_meter_start: "100", until };
     expect((await post(s.manager, `/bookings/${b.id}/swap`, swap)).code).toBe("WRONG_STATUS"); // not started
     const job = (await post(s.operator, `/bookings/${b.id}/jobs`, { meter_start: "100" })).body;
-    await post(s.operator, "/breakdowns", { booking_id: b.id, issue: "Clutch" });
+    await post(s.operator, "/breakdowns", { booking_id: b.id, issue: "Clutch" }); // pauses the job, so its version goes up
     expect((await post(s.operator, `/bookings/${b.id}/swap`, swap)).status).toBe(403);
     expect((await post(s.manager, `/bookings/${b.id}/swap`, { ...swap, old_meter_end: "99" })).code).toBe("METER_TOO_LOW");
     const drill = (await db.resource.findFirstOrThrow({ where: { equipment: { code: "SD-1" } } })).id;
@@ -776,9 +870,9 @@ describe("when the day goes wrong", () => {
 
     // 2 hours on T-01 and 1 on T-02, half an hour lost.
     const photo = await db.jobPhoto.create({ data: { jobId: job.id, filename: "f.jpg", contentType: "image/jpeg", storageKey: randomUUID(), uploadedById: s.operator.id } });
-    const done = await post(s.operator, `/jobs/${job.id}/finish`, { meter_end: "101", idle_hours: "0.5", idle_reason: "Clutch", actual_acres: "3", photo_id: photo.id }, { "If-Match": '"2"' });
+    const done = await post(s.operator, `/jobs/${job.id}/finish`, { meter_end: "101", idle_hours: "0.5", idle_reason: "Clutch", actual_acres: "3", photo_id: photo.id }, { "If-Match": '"3"' });
     expect(done.body).toMatchObject({ earlier_hours: "2.00", billing: { quantity: "2.50", amount: "2500.00" } });
-    await post(s.operator, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"3"' });
+    await post(s.operator, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"4"' });
     expect((await post(s.manager, "/invoices", { job_ids: [job.id] })).body).toMatchObject({ total: "2500.00", lines: [{ earlier_hours: "2.00" }] });
     expect((await get(s.owner, "/pay")).items[0]).toMatchObject({ hours: "3.00", amount: "360.00" });
     const report = await get(s.owner, `/reports/money?from=${day(0)}`);

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { ApprovalsPage } from './manager/ApprovalsPage'
 import { AssignPage } from './manager/AssignPage'
 import { BookingPage } from './manager/BookingPage'
@@ -35,11 +35,15 @@ import { ProfitPage } from './owner/ProfitPage'
 import { RatesPage } from './owner/RatesPage'
 import { ReportsPage } from './owner/ReportsPage'
 import { UsersPage } from './owner/UsersPage'
+import { BreakdownAlert } from './mechanic/BreakdownAlert'
+import { managerPath } from './staff'
 import { StaffLayout } from './StaffLayout'
 
 export default function StaffPortal({ role }: { role: 'manager' | 'owner' }) {
+  const { pathname } = useLocation()
   return (
     <StaffLayout role={role}>
+      {role === 'manager' && pathname !== managerPath('workshop') && <BreakdownAlert role="manager" />}
       {role === 'manager' ? (
         <Routes>
           <Route index element={<DashboardPage />} />

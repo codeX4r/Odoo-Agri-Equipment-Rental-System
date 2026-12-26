@@ -45,6 +45,8 @@ The farmer can manage their own profile and fields. Managers and owners can mana
 
 Photos go to Cloudflare R2. The public `r2.dev` address can only show photos. Uploading needs an R2 API token with Object Read & Write for one bucket. Fill in the five `R2_` values in `.env`, then run `npm run storage:check`. It uploads a tiny photo, reads it back, opens its public address and deletes it. Without these values, operators cannot upload photos, so they cannot finish jobs.
 
+Farmers can pay bills online in test mode, without real money. It works without any account: our own test page opens. To use Razorpay's test page, put the test keys (`rzp_test_...`) from its dashboard in `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Live keys are refused. In production it is off until `TEST_PAYMENTS=on`, because a test payment closes a real bill.
+
 The seed starts with an empty season. For a demo with history, run `npm run db:seed:season` once after it. It adds finished jobs, bills, payments, diesel, repairs and pay since the season began.
 
 ## First owner of a live site

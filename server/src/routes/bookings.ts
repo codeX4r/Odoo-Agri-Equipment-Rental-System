@@ -8,6 +8,7 @@ import { day, dayEnd, dayStart, quantity, pageQuery, paged, id as recordId, text
 import { billSummary } from "../lib/invoices.js";
 import { dropNotices } from "../lib/notices.js";
 import { currentAuth, requireRole } from "../lib/session.js";
+import { isBroken } from "../lib/pauses.js";
 import { FIELD_WORK, bookingParts, bookingView, jobParts, jobView, lockBooking, meteredMachine, saveMeter, visibleTo } from "../lib/work.js";
 
 /** Finding bookings and starting work. dispatch.ts creates and schedules them. */
@@ -62,7 +63,9 @@ bookingsRouter.get("/:id/work", requireRole(...FIELD_WORK), async (req, res) => 
   });
   if (!found) throw new ApiError(404, "NOT_FOUND", "Booking not found.");
   const bill = found.job?.invoiceLines[0]?.invoice;
-  res.json({ booking: bookingView(found), job: found.job && jobView(found.job), bill: bill ? billSummary(bill) : null });
+  const machine = meteredMachine(found);
+  const broken = !!machine && (await isBroken(db, machine.code)); // the manager knows, and the work waits
+  res.json({ booking: bookingView(found), broken, job: found.job && jobView(found.job), bill: bill ? billSummary(bill) : null });
 });
 
 /** A machine is rarely moved a whole day without a job, so a bigger jump is usually a wrong digit. */

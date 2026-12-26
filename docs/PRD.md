@@ -4,7 +4,7 @@
 
 ## Mechanic workshop available today
 
-Mechanics share a workshop queue in the mechanic portal. Enter a machine's service threshold and meter reading, then report a breakdown or start service. A reading 80 hours past service appears first ahead of machines due soon. A missing belt keeps the repair open until the mechanic receives stock, resumes work and records its use. Closing the ticket deducts stock once and adds its cost to machine history. The buying list shows the quantities and cost to reach minimum stock.
+Mechanics see the repairs given to them and share the service plan and spare parts. Enter a machine's service threshold and meter reading, then report a breakdown or start service. A reading 80 hours past service appears first ahead of machines due soon. A missing belt keeps the repair open until the mechanic receives stock, resumes work and records its use. Closing the ticket deducts stock once and adds its cost to machine history. The buying list shows the quantities and cost to reach minimum stock.
 
 The P1 fleet integrations below still need operator reports and readings, attachments, dispatch blocks, reassignment and notifications. The workshop does not change rental availability.
 
@@ -21,7 +21,7 @@ People sign in on the website with a real account, and each person can open only
 | Public site | Request form, farmer registration, sign-in and password change | None |
 | Farmer | Own details and fields, asking for a machine, place in the queue, approving work, bills and tools at home | Paying online |
 | Operator | Assigned work, photo, farmer's answer, diesel, breakdown reports, money collected in the field, hours, pay and leave | Offline work |
-| Mechanic | Repairs, alerts from the field, service plan, spare parts and machine history | Assigned tickets |
+| Mechanic | Repairs given to them, service plan, spare parts and machine history | None |
 | Manager | Dashboard, requests, groups, bookings, queue, schedule, jobs, bills and payments, farmers and fields, diesel, diesel check, tool rentals, workshop progress, harvest follow-up, messages, farmer import, leave and disputes | Sending messages automatically needs a paid service. The connection is ready. |
 | Owner | Accounts: add staff, stop, allow again and temporary password. Activity log. Dashboard, machine profit, dues, operator pay, reports, machines, tools, rates, bigha sizes, diesel, loans and subsidy claims. | None |
 
@@ -47,13 +47,13 @@ The website form, calls, missed calls and WhatsApp go in one inbox. Staff type m
 
 The manager picks a time and sees which machines and operators are free, with the reason for the others: booked, on leave, in the workshop or out of use. Travel is included. Two people cannot book the same machine or operator for the same time. Rain sends chosen bookings back without losing their place. The Hindi confirmation is ready to share on WhatsApp and changes with the booking.
 
-Approved work of one farmer goes on one bill with each job, acre and hour. Cash, UPI and part payments reduce the balance, and a repeated payment counts once. Staff can note a promised date and share a Hindi reminder until the bill is paid.
+Approved work of one farmer goes on one bill with each job, acre and hour. Cash, UPI and part payments reduce the balance, and a repeated payment counts once. A farmer can pay all or part of a bill on My bills in test mode, where no real money moves. Farmers can print one bill, only the paid ones, or all. Real online payment is not built: it needs a verified gateway account, live keys, refunds and a webhook for payments whose page was closed too early. Staff can note a promised date and share a Hindi reminder until the bill is paid.
 
 ### Tools, breakdowns, pay and owner figures available today
 
 A tool goes out with its condition and deposit noted, and staff see who has it and who is late. Late days are charged apart, damage comes out of the deposit and the rest is returned. The charge is on a bill like any other work, and a farmer who pays later has it added to their unpaid bill. The cost so far of tools not returned in time is shown next to money owed. A manager can book all families of a group from one list.
 
-An operator reports a breakdown from the job page. It appears in the workshop within 20 seconds, the machine can no longer be booked, and the manager moves the waiting farmers and shares a Hindi message with each. Staff share messages by hand.
+An operator reports a breakdown from the job page. The manager sees it within 20 seconds and chooses a mechanic on the Workshop page. Only that mechanic then sees the problem, the machine, the village and district where it was working, and the operator's name and mobile number. The manager can move the repair to another mechanic until it is fixed. The machine can no longer be booked, and the manager moves the waiting farmers and shares a Hindi message with each. Staff share messages by hand.
 
 Every approved harvest appears under “Harvest follow-up” until a straw reaper is booked or the farmer says no.
 
@@ -93,9 +93,11 @@ The owner records each loan EMI once, can take back the last one, and moves a su
 
 ### When a day goes wrong
 
+When rain or another short stop of an hour or two interrupts a running job, the operator pauses it, later reports the lost hours and starts again without asking the manager. The farmer does not pay for these hours, and the farmer and the manager see them with the reason. When the machine breaks down or a problem takes long, the operator tells the manager, who sends a mechanic. The job then waits until the machine is repaired or changed.
+
 An operator who could not do any work stops the job: the farmer pays nothing and keeps the place in the queue. Unfinished work leaves the rest of the acres in the queue at the same place. Unusual readings and acres need a second look, and a manager can correct a reading until the operator is paid. The manager sees when a machine's service is late before giving it. Leave can be taken back, and an operator with planned work is only stopped after the work goes back to the queue.
 
-All open bills of a farmer show as one bill with one payment. Voice notes are kept with their request. Reminders are prepared by themselves. A mechanic can turn on breakdown alerts that arrive while the website is closed.
+All open bills of a farmer show as one bill with one payment. Voice notes are kept with their request. Reminders are prepared by themselves. A manager can turn on breakdown alerts, and a mechanic alerts for new repairs, that arrive while the website is closed.
 
 The manager's dashboard lists planned work that nobody started, to move back to the queue. When a machine breaks down in the middle of a job, the manager moves the job to another free machine of the same kind. Both meter readings are kept, so the bill, the pay and each machine's figures stay right. The seed drill of a job cannot be changed this way.
 
@@ -103,7 +105,7 @@ The website and all portals can be read in English and the 22 languages of the E
 
 ## Role permissions
 
-These are agreed requirements. The built workshop does not follow this yet: every mechanic sees the whole shared queue, tickets have no assigned mechanic, and Owner and Manager can follow repairs but not change them.
+These are agreed requirements. In the built workshop Owner and Manager choose the mechanic but cannot change the steps of a repair yet.
 
 - Owner can perform every role's actions across all records, including Owner-only administration.
 - Manager can perform all operational actions across records, including operator, mechanic and farmer actions. Owner-only administration remains unavailable: staff accounts and roles, standard rates and district factors, business-wide financial reports, payroll administration, loans and subsidies. Managers may set group rates and handle operational invoices, payments and expenses.
@@ -125,7 +127,7 @@ Manager decides and approves disputed downtime, recording the final idle hours a
 | P0 · Offline work | Cache assigned jobs and automatically save readings, photos, notes and approval evidence on the operator phone; automatically upload when connected | Work survives closing and reopening the app. Reconnection syncs each action once in order. Conflicts and expired sessions retain local work for review or sign-in; billing waits for server approval. |
 | P0 · Collections | Itemized GST-exempt farm hire, cash, UPI, partial payments, credit and reminders | Three seed-drilled acres cost ₹2,700. Collecting ₹1,000 leaves ₹1,700 due. A retried payment counts once. |
 | P1 · Tools | Track custody, checkout and return condition, overdue days, damage and refunds | Three days late appear separately. ₹250 damage against ₹1,000 leaves ₹750 refundable. |
-| P1 · Fleet | Log diesel per job and machine, service by engine hours, stock spares and report breakdowns | A breakdown alerts the mechanic, blocks new assignments and identifies affected farmers for notification. |
+| P1 · Fleet | Log diesel per job and machine, service by engine hours, stock spares and report breakdowns | A breakdown alerts the manager, who chooses the mechanic, blocks new assignments and identifies affected farmers for notification. |
 | P1 · Operations | Operator hours and pay, straw reaper follow-ups and owner reports | Each harvest creates a follow-up request. Owners can export daily, weekly and seasonal machine income, costs, utilization and village dues. |
 | P2 · Integrations and finance | Automated Hindi SMS/WhatsApp reminders, public website, farmer self-service, loan EMIs and subsidy claims | Paid bills stop generating reminders. The owner can track the new harvester's 40% claim through receipt. |
 
@@ -139,7 +141,7 @@ Manager decides and approves disputed downtime, recording the final idle hours a
 | Combine harvester | ₹2,000/acre |
 | Small tool | ₹300/day plus ₹1,000 refundable deposit |
 
-**Decisions to confirm** — District conversion factors ([researched values](BIGHA.md) need a local check), travel times, the late-day rate (₹300), the operator wage (₹120 an hour), the 8-hour working day and normal diesel use (tractor and straw reaper 6, harvester 12 litres an hour). Hours when a machine is stuck are paid and travel is not, until Dharti decides otherwise. Keep confirmed business values configurable. The telephony provider, business number and credentials remain deployment prerequisites; automatic capture is required in P0. The MVP records payments manually and requires no payment gateway or farmer account.
+**Decisions to confirm** — District conversion factors ([researched values](BIGHA.md) need a local check), travel times, the late-day rate (₹300), the operator wage (₹120 an hour), the 8-hour working day and normal diesel use (tractor and straw reaper 6, harvester 12 litres an hour). Hours when a machine is stuck are paid and travel is not, until Dharti decides otherwise. Keep confirmed business values configurable. The telephony provider, business number and credentials remain deployment prerequisites; automatic capture is required in P0. The office and operators record payments by hand. Farmers with an account can also try online payment in test mode, without real money.
 
 **Screens** — The [wireframes](wireframes/README.md) show planned screens for every role, marked with the release priorities above. Offline operator work and automatic missed-call capture are required in P0.
 
@@ -147,8 +149,8 @@ Manager decides and approves disputed downtime, recording the final idle hours a
 
 ## Crop planning (implemented)
 
-The farmer portal shows a fresh city forecast at the bottom of the left sidebar, inside the menu on small screens. Show peak precipitation probability over the next 24 hours, temperature, forecast and retrieval times, and a possible crop effect with a practical check in Hindi or English. Hide the report unless a saved field matches the forecast city and is between sowing and harvest inclusive. The calendar estimates the season. The app does not record actual sowing dates.
+Every portal shows a small weather card below the menu, and inside the menu on small screens: a moving picture of the sky, the temperature, and the next 7 days with highest and lowest temperature. It names the first day on which rain is likely. Farmers see the city of their own district, and staff see Indore. The card is hidden when the service does not answer. Below the week the card gives a suggestion: farmers see a possible effect on their crops that are between sowing and harvest, with a practical check, and staff see a tip for a wet or a dry week. When rain is likely, the office can go on to move bookings. The calendar estimates the season. The app does not record actual sowing dates.
 
 The farmer card may suggest a seed drill, water pump or harvester when the business offers it and rain is less likely. A tap opens the editable request form with the matching field and machine, a blank date and a pump note for tool rentals. Only submitting creates a request. City forecasts are approximate. Check field conditions before booking.
 
-Managers see one seasonal reminder in the left menu when saved crops suggest work this month or next. It lists possible equipment needs and links to the workshop to check servicing. It never creates a booking, sends a message or claims a farmer requested equipment.
+Managers see one seasonal reminder on their dashboard when saved crops suggest work this month or next. It lists possible equipment needs and links to the workshop to check servicing. It never creates a booking, sends a message or claims a farmer requested equipment.

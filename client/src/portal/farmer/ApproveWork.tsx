@@ -1,7 +1,7 @@
 import { formatMoney } from '../../rates'
 import { useSend } from '../live'
 import { Problem } from '../liveUi'
-import { isHire, meterText, photoUrl, quantityText, type Booking, type Job } from '../operator/work'
+import { isHire, meterText, pauseText, photoUrl, quantityText, type Booking, type Job } from '../operator/work'
 import { useStaff } from '../staff'
 import { Button, Facts, Input, Panel, PanelTitle, StaffForm } from '../ui'
 
@@ -25,6 +25,7 @@ export function ApproveWork({ booking, job, onChanged }: { booking: Booking; job
           [t('Acres done', 'कितने एकड़'), job.actual_acres],
           [t('Meter', 'मीटर'), meterText(job, label('hours'))],
           [isHire(booking) ? t('Time lost', 'खोया समय') : t('Time lost, not charged', 'खोया समय, पैसा नहीं लगेगा'), `${job.idle_hours} ${job.idle_reason ?? ''}`],
+          ...(job.pauses.length ? ([[t('Hours paused, engine off', 'रुके घंटे, इंजन बंद'), pauseText(job, t)]] as [string, string][]) : []),
           [t('Total', 'कुल'), <strong key="total" className="text-xl">{`${quantityText(job.billing!.quantity, job.billing!.basis, label)} × ${formatMoney(job.billing!.rate)} = ${formatMoney(job.billing!.amount)}`}</strong>],
         ]}
       />

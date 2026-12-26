@@ -11,6 +11,7 @@ export type Money = {
   bills: number
   received_cash: string
   received_upi: string
+  received_online: string
   tool_income: string
   tool_returns: number
   loan_payments: string

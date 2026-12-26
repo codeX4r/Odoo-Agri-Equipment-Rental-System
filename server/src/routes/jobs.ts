@@ -1,13 +1,14 @@
 import { Router, type RequestHandler } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
-import { Prisma, type JobStatus, type User } from "../generated/prisma/client.js";
+import { Prisma, type JobStatus, type PauseReason, type User } from "../generated/prisma/client.js";
 import { makeBill, takePayment } from "../lib/billing.js";
 import { continueBooking, logBooking } from "../lib/bookings.js";
 import { ApiError } from "../lib/errors.js";
 import { isHire } from "../lib/hire.js";
 import { once } from "../lib/idempotency.js";
 import { quantity, pageQuery, paged, id as recordId, text } from "../lib/input.js";
+import { endPause, isBroken } from "../lib/pauses.js";
 import { billSummary } from "../lib/invoices.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 import { FIELD_WORK, OFFICE, bookingParts, bookingView, checkHours, checkStatus, checkVersion, jobParts, jobView, lockJob, releaseBooking, saveMeter, setMeter, type JobRow } from "../lib/work.js";
@@ -106,12 +107,33 @@ jobsRouter.post("/:id/finish", requireRole(...FIELD_WORK), jobAction("finish", f
     if (rest.lte(0)) throw new ApiError(422, "NOTHING_LEFT", `All ${area.toFixed(2)} acres are done, so nothing is left for later.`);
     await continueBooking(tx, user.id, booking, body.note ?? `${rest.toFixed(2)} acres are left`, rest);
   }
+  await endPause(tx, job, user.id);
   await saveMeter(tx, job.equipmentId, meterEnd);
   await releaseBooking(tx, booking, job.startedAt);
   return {
     status: "AWAITING_APPROVAL", meterEnd, idleHours: body.idle_hours, idleReason: body.idle_reason,
     actualAcres: body.actual_acres, photoId: body.photo_id, note: body.note, finishedAt: new Date(), finishedById: user.id,
   };
+}));
+
+const pauseBody = z
+  .strictObject({ reason: z.enum(["rain", "wet_field", "fuel", "waiting", "other"]), note: text.optional() })
+  .refine((b) => b.reason !== "other" || b.note, { path: ["note"], message: "Say what happened." });
+/** Rain for an hour or two. The operator pauses and goes on alone, and nobody has to allow it. */
+jobsRouter.post("/:id/pause", requireRole(...FIELD_WORK), jobAction("pause", pauseBody, async (tx, job, body, user) => {
+  checkStatus(job, "RUNNING");
+  if (job.pauses.some((p) => !p.endedAt)) throw new ApiError(409, "ALREADY_PAUSED", "This work is already paused.");
+  await tx.jobPause.create({ data: { jobId: job.id, reason: body.reason.toUpperCase() as PauseReason, note: body.note, startedById: user.id } });
+  return {};
+}));
+
+const resumeBody = z.strictObject({ hours: quantity(4).refine((v) => Number(v) > 0, "Enter the hours lost.") });
+jobsRouter.post("/:id/resume", requireRole(...FIELD_WORK), jobAction("resume", resumeBody, async (tx, job, body, user) => {
+  checkStatus(job, "RUNNING");
+  const { code } = await tx.equipment.findUniqueOrThrow({ where: { id: job.equipmentId }, select: { code: true } });
+  if (await isBroken(tx, code)) throw new ApiError(409, "MACHINE_BROKEN", `${code} is not repaired yet. The manager can also send another machine.`);
+  if (!(await endPause(tx, job, user.id, body.hours))) throw new ApiError(409, "NOT_PAUSED", "This work is not paused.");
+  return {};
 }));
 
 const stopBody = z.strictObject({ meter_end: quantity(7), reason: text });
@@ -123,6 +145,7 @@ jobsRouter.post("/:id/stop", requireRole(...FIELD_WORK), jobAction("stop", stopB
   checkHours(job, meterEnd);
   const hours = meterEnd.minus(job.meterStart).plus(job.earlierHours);
   const booking = await tx.booking.findUniqueOrThrow({ where: { id: job.bookingId }, include: bookingParts });
+  await endPause(tx, job, user.id);
   await saveMeter(tx, job.equipmentId, meterEnd);
   await releaseBooking(tx, booking, job.startedAt);
   await tx.booking.update({ where: { id: booking.id }, data: { status: "CANCELLED" } });

@@ -122,7 +122,7 @@ else {
       if (day >= days || (await tx.maintenanceTicket.findFirst({ where: { machine_code: code, status: { not: "fixed" } } }))) continue;
       const at = new Date(start.getTime() + day * DAY);
       const { meter_hours } = await tx.servicePlan.findUniqueOrThrow({ where: { machine_code: code } });
-      await tx.maintenanceTicket.create({ data: { machine_code: code, kind: "breakdown", status: "fixed", issue, meter_hours, reported_at: at, fixed_at: new Date(at.getTime() + DAY), work_done: issue, hours_spent: 3, parts_cost: cost, events: { create: { mechanic_id: mechanic.id, status: "fixed", created_at: at } } } });
+      await tx.maintenanceTicket.create({ data: { machine_code: code, kind: "breakdown", status: "fixed", issue, meter_hours, reported_at: at, assigned_to_id: mechanic.id, assigned_at: at, fixed_at: new Date(at.getTime() + DAY), work_done: issue, hours_spent: 3, parts_cost: cost, events: { create: { mechanic_id: mechanic.id, status: "fixed", created_at: at } } } });
     }
     const paidAt = new Date(dayStart(today()).getTime() - 14 * DAY);
     for (const operator of operators) {

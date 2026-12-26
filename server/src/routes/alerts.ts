@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { calendar, centreFor, centres, readiness } from "../alerts/calendar.js";
 import { explain, forecast } from "../alerts/providers.js";
+import { week } from "../alerts/week.js";
 import { page, paged, pageQuery, today } from "../lib/input.js";
 import { NEEDS } from "../lib/machines.js";
 import { currentAuth, requireRole } from "../lib/session.js";
@@ -37,6 +38,17 @@ alertsRouter.get("/readiness", requireRole("MANAGER"), async (_req, res) => {
   });
   const crops = new Set(fields.filter(f => centreFor(f.farmer.district)).map(f => f.crop));
   res.set("Cache-Control", "private, no-store").json({ items: readiness(crops) });
+});
+
+/** For everyone. A farmer sees the city of their own district, and staff the one of the yard. */
+alertsRouter.get("/weather", requireRole(...OFFICE, "OPERATOR", "MECHANIC", "FARMER"), async (req, res) => {
+  const { user } = currentAuth(req);
+  let place: (typeof centres)[number] | undefined = centres[0];
+  if (user.role === "FARMER") {
+    const farmer = await db.farmer.findUnique({ where: { userId: user.id }, select: { district: { select: { name: true, state: true } } } });
+    place = farmer ? centreFor(farmer.district) : undefined;
+  }
+  res.set("Cache-Control", "private, no-store").json({ weather: place ? await week(place) : null });
 });
 
 alertsRouter.get("/", requireRole(...OFFICE, "FARMER"), async (req, res) => {

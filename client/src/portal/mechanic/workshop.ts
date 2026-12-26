@@ -6,6 +6,12 @@ export type TicketStatus = 'reported' | 'in_repair' | 'waiting_for_part' | 'fixe
 export type Ticket = {
   id: number
   machine_code: string
+  machine_type: string
+  /** Where the work was, and the operator who reported it. */
+  village: string | null
+  district: string | null
+  reported_by: string | null
+  phone: string | null
   kind: 'breakdown' | 'service'
   issue: string
   location: string | null

@@ -25,6 +25,7 @@ export const bookingParts = {
 export const jobParts = {
   booking: { select: { basis: true, rate: true, units: true } },
   photos: { select: { id: true, filename: true, contentType: true, uploadedAt: true }, orderBy: { id: "asc" } }, // never the image itself
+  pauses: { orderBy: { id: "asc" } },
 } satisfies Prisma.JobInclude;
 
 export type BookingRow = Prisma.BookingGetPayload<{ include: typeof bookingParts }>;
@@ -179,6 +180,7 @@ export function jobView(job: JobRow) {
     idle_hours: amount(job.idleHours),
     idle_reason: job.idleReason,
     approved_idle_hours: amount(job.approvedIdleHours),
+    pauses: job.pauses.map((p) => ({ id: p.id, reason: p.reason.toLowerCase(), note: p.note, started_at: iso(p.startedAt), ended_at: iso(p.endedAt), hours: amount(p.hours) })),
     actual_acres: amount(job.actualAcres),
     note: job.note,
     photo_id: job.photoId,

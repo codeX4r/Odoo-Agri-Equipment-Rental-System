@@ -5,6 +5,7 @@ import { Prisma, TicketStatus, type ServicePlan, type SparePart } from "../gener
 import { detailOf, logActivity } from "../lib/activity.js";
 import { ApiError } from "../lib/errors.js";
 import { listMachine } from "../lib/machines.js";
+import { placeOf, repairParts } from "../lib/repairs.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 
 export const mechanicRouter = Router();
@@ -129,7 +130,8 @@ post("/tickets", 201, async (tx, req, mechanic_id) => {
   if (!plan) throw missing();
   const status = data.kind === "service" ? "in_repair" : "reported";
   return tx.maintenanceTicket.create({ data: {
-    ...data, status, meter_hours: plan.meter_hours, events: { create: { mechanic_id, status } },
+    // Found in the workshop, so there is nobody to choose.
+    ...data, status, meter_hours: plan.meter_hours, assigned_to_id: mechanic_id, assigned_at: new Date(), events: { create: { mechanic_id, status } },
   } });
 });
 
@@ -147,7 +149,7 @@ const action = z.discriminatedUnion("status", [
 post("/tickets/:id/status", 200, async (tx, req, mechanic_id) => {
   const ticket_id = pathId.parse(req.params.id);
   const data = action.parse(req.body);
-  const ticket = await tx.maintenanceTicket.findUnique({ where: { id: ticket_id } });
+  const ticket = await tx.maintenanceTicket.findFirst({ where: { id: ticket_id, assigned_to_id: mechanic_id } });
   if (!ticket) throw missing();
   const { status } = data;
   const allowed = status === "in_repair"
@@ -157,7 +159,7 @@ post("/tickets/:id/status", 200, async (tx, req, mechanic_id) => {
   const needed_part_id = data.status === "waiting_for_part" ? data.needed_part_id : null;
   if (needed_part_id && !await tx.sparePart.findUnique({ where: { id: needed_part_id } })) throw missing();
   const changed = await tx.maintenanceTicket.updateMany({
-    where: { id: ticket_id, status: ticket.status },
+    where: { id: ticket_id, status: ticket.status, assigned_to_id: mechanic_id },
     data: { status, ready_at: data.status === "fixed" ? null : data.ready_at ?? null },
   });
   if (!changed.count) throw conflict("Ticket changed. Refresh and try again.");
@@ -199,13 +201,19 @@ post("/tickets/:id/status", 200, async (tx, req, mechanic_id) => {
   });
 });
 
+/** Mechanics only see the repairs given to them. */
+const withPlace = (ticket: Prisma.MaintenanceTicketGetPayload<{ include: typeof repairParts }>) => {
+  const { plan: _plan, booking: _booking, events: _events, ...rest } = ticket;
+  return { ...rest, ...placeOf(ticket) };
+};
 mechanicRouter.get("/tickets/:id", async (req, res) => {
-  const ticket = await db.maintenanceTicket.findUnique({
-    where: { id: pathId.parse(req.params.id) },
-    include: { plan: true, events: { orderBy: { id: "asc" } }, parts: { include: { part: true } } },
+  const ticket = await db.maintenanceTicket.findFirst({
+    where: { id: pathId.parse(req.params.id), OR: [{ assigned_to_id: currentAuth(req).user.id }, { status: "fixed" }] }, // finished ones are the machine's history
+    include: { ...repairParts, plan: true, events: { orderBy: { id: "asc" }, include: { mechanic: { select: { name: true, phone: true } } } }, parts: { include: { part: true } } },
   });
   if (!ticket) throw missing();
-  res.json({ ...ticket, plan: due(ticket.plan) });
+  const { booking: _, ...rest } = ticket;
+  res.json({ ...rest, ...placeOf(ticket), plan: due(ticket.plan) });
 });
 
 mechanicRouter.get("/tickets", async (req, res) => {
@@ -214,12 +222,12 @@ mechanicRouter.get("/tickets", async (req, res) => {
     cursor: pathId.optional(), limit: pathId.pipe(z.number().max(100)).default(25),
   }).parse(req.query);
   const items = await db.maintenanceTicket.findMany({
-    where: { machine_code, status, id: { lt: cursor } }, orderBy: { id: "desc" }, take: limit + 1,
-    include: { events: { orderBy: { id: "desc" }, take: 1 } },
+    where: { assigned_to_id: currentAuth(req).user.id, machine_code, status, id: { lt: cursor } }, orderBy: { id: "desc" }, take: limit + 1,
+    include: repairParts,
   });
   const more = items.length > limit;
   if (more) items.pop();
-  res.json({ items, next_cursor: more ? items.at(-1)?.id : null });
+  res.json({ items: items.map(withPlace), next_cursor: more ? items.at(-1)?.id : null });
 });
 
 mechanicRouter.get("/history/:code", async (req, res) => {
@@ -244,9 +252,9 @@ mechanicRouter.get("/history/:code", async (req, res) => {
   res.json({ plan: due(plan), last_service, parts_cost, items, next_cursor: null });
 });
 
-mechanicRouter.get("/dashboard", async (_req, res) => {
+mechanicRouter.get("/dashboard", async (req, res) => {
   const [tickets, schedule, inventory] = await Promise.all([
-    db.maintenanceTicket.findMany({ where: { status: { not: "fixed" } }, orderBy: [{ kind: "asc" }, { id: "asc" }] }),
+    db.maintenanceTicket.findMany({ where: { assigned_to_id: currentAuth(req).user.id, status: { not: "fixed" } }, orderBy: [{ kind: "asc" }, { id: "asc" }], include: repairParts }),
     plans(), parts(),
   ]);
   const to_buy = inventory.filter(p => p.to_buy > 0);
@@ -254,7 +262,7 @@ mechanicRouter.get("/dashboard", async (_req, res) => {
     broken_down: tickets.filter(t => t.kind === "breakdown").length,
     overdue: schedule.filter(p => p.due === "overdue").length,
     due_soon: schedule.filter(p => p.due === "due_soon").length,
-    tickets, service: schedule.slice(0, 5), to_buy,
+    tickets: tickets.map(withPlace), service: schedule.slice(0, 5), to_buy,
     purchase_total: to_buy.reduce((sum, p) => sum.plus(p.purchase_cost), new Prisma.Decimal(0)),
   });
 });

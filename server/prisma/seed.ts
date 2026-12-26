@@ -182,13 +182,13 @@ const workshop = await db.$transaction(async (tx) => {
   const meter = (code: string) => sample.machines.find((m) => m.code === code)!.meter;
   await tx.maintenanceTicket.create({
     data: {
-      machine_code: "T-05", kind: "breakdown", status: "reported", issue: "Hydraulic hose burst", location: "Hatod", meter_hours: meter("T-05"),
+      machine_code: "T-05", kind: "breakdown", status: "reported", issue: "Hydraulic hose burst", location: "Hatod", meter_hours: meter("T-05"), assigned_to_id: mechanic.id, assigned_at: new Date(),
       events: { create: { mechanic_id: mechanic.id, status: "reported" } },
     },
   });
   await tx.maintenanceTicket.create({
     data: {
-      machine_code: "HV-02", kind: "service", status: "waiting_for_part", issue: "Service overdue, belt worn", meter_hours: meter("HV-02"),
+      machine_code: "HV-02", kind: "service", status: "waiting_for_part", issue: "Service overdue, belt worn", meter_hours: meter("HV-02"), assigned_to_id: mechanic.id, assigned_at: new Date(),
       events: { create: [{ mechanic_id: mechanic.id, status: "in_repair" }, { mechanic_id: mechanic.id, status: "waiting_for_part", needed_part_id: belt.id }] },
     },
   });

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
-import { Prisma, type ResourceKind } from "../generated/prisma/client.js";
+import { Prisma, type PaymentMethod, type ResourceKind } from "../generated/prisma/client.js";
 import { ApiError } from "../lib/errors.js";
 import { day, dayEnd, dayStart, toDate, today } from "../lib/input.js";
 import { DONE, add, machineShares } from "../lib/pay.js";
@@ -57,7 +57,7 @@ reportsRouter.get("/money", requireRole("OWNER"), async (req, res) => {
     return { code: m.code, kind: m.resource!.kind.toLowerCase(), jobs: work.filter((s) => !s.stopped).length, hours, income, diesel, repair, wages, cost, left: income.minus(cost) };
   });
   const total = (key: "hours" | "income" | "diesel" | "repair" | "wages" | "cost" | "left") => add(rows.map((r) => r[key])).toFixed(2);
-  const received = (method: "CASH" | "UPI") => payments.find((p) => p.method === method)?._sum.amount ?? zero;
+  const received = (method: PaymentMethod) => payments.find((p) => p.method === method)?._sum.amount ?? zero;
   const share = (hours: Prisma.Decimal, of: number) => Math.min(100, Math.round((1000 * Number(hours)) / of) / 10);
   res.json({
     from,
@@ -67,6 +67,7 @@ reportsRouter.get("/money", requireRole("OWNER"), async (req, res) => {
     bills: bills._count,
     received_cash: received("CASH").toFixed(2),
     received_upi: received("UPI").toFixed(2),
+    received_online: received("ONLINE").toFixed(2),
     tool_income: (tools._sum.amount ?? zero).toFixed(2),
     tool_returns: tools._count,
     loan_payments: (emis._sum.amount ?? zero).toFixed(2),

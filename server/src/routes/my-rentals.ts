@@ -1,6 +1,7 @@
 import { Router, type Request } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
+import { env } from "../env.js";
 import { Prisma, type Basis, type Booking, type Service } from "../generated/prisma/client.js";
 import { lockResources, logBooking, queueBooking, queuePlaces, reserve, service } from "../lib/bookings.js";
 import { ApiError } from "../lib/errors.js";
@@ -54,6 +55,7 @@ myRentalsRouter.get("/", async (req, res) => {
     })),
     invoices: invoices.map(invoiceView),
     tools: tools.map(loanView),
+    online_payment: env.TEST_PAYMENTS,
   });
 });
 

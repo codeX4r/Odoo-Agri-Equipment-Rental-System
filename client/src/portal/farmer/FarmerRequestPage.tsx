@@ -14,7 +14,7 @@ import { HirePicker } from './HirePicker'
 import { TimePicker } from './TimePicker'
 
 /** For tools, large fields and days without a free time. The office calls back. */
-function AskForm({ machines, field, onSent }: { machines: string[]; field: FarmerField; onSent: (id: number) => void }) {
+function AskForm({ machines, note, field, onSent }: { machines: string[]; note?: string; field: FarmerField; onSent: (id: number) => void }) {
   const { t } = useStaff()
   const names = useMachineNames()
   const { send, busy, failure } = useSend()
@@ -32,7 +32,7 @@ function AskForm({ machines, field, onSent }: { machines: string[]; field: Farme
         }}
       >
         <Input name="wanted_date" type="date" label={t('When?', 'कब?')} defaultValue={addDays(todayInIndia(), 1)} min={todayInIndia()} />
-        <Input name="note" label={t('Which time suits you, or anything else (optional)', 'कौन सा समय ठीक है, या और कुछ (ज़रूरी नहीं)')} maxLength={500} optional />
+        <Input name="note" label={t('Which time suits you, or anything else (optional)', 'कौन सा समय ठीक है, या और कुछ (ज़रूरी नहीं)')} defaultValue={note} maxLength={500} optional />
       </StaffForm>
       <div className="mt-4">
         <Problem error={failure} />
@@ -45,7 +45,8 @@ export function FarmerRequestPage() {
   const { t, label } = useStaff()
   const [params] = useSearchParams()
   const { farmer, isNew, error, reload } = useMyFarmer()
-  const [machines, setMachines] = useState([params.get('machine') ?? 'tractor'])
+  const isPump = params.get('machine') === 'water_pump' // suggested with the weather, and asked for like any tool
+  const [machines, setMachines] = useState([isPump ? 'tool' : (params.get('machine') ?? 'tractor')])
   const [fieldId, setFieldId] = useState(params.get('field'))
   const [type, setType] = useState<'hour' | 'hire' | 'acre'>('hour')
   const [asking, setAsking] = useState(false)
@@ -133,7 +134,7 @@ export function FarmerRequestPage() {
             ) : (
               <>
                 <PanelTitle>{canChoose ? t('Ask us to find a time', 'हमसे समय तय करवाएँ') : t('Ask for a tool', 'औज़ार माँगें')}</PanelTitle>
-                <AskForm machines={canChoose ? chosen : ['tool']} field={field} onSent={setSent} />
+                <AskForm machines={canChoose ? chosen : ['tool']} note={isPump ? label('water_pump') : undefined} field={field} onSent={setSent} />
               </>
             )}
           </Panel>

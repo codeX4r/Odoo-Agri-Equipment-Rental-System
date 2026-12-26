@@ -40,7 +40,7 @@ export function OwnerDashboardPage() {
 
 function Results({ money, dues, machines, loans }: { money: Money; dues: Summary; machines: Machine[]; loans: Loan[] }) {
   const { t, label } = useStaff()
-  const received = Number(money.received_cash) + Number(money.received_upi)
+  const received = Number(money.received_cash) + Number(money.received_upi) + Number(money.received_online)
   const { date } = useDates()
   const due = loans.filter(({ next_due }) => next_due && next_due <= addDays(todayInIndia(), 30))
   const byIncome = money.machines.toSorted((a, b) => Number(b.income) - Number(a.income))
@@ -97,6 +97,7 @@ function Results({ money, dues, machines, loans }: { money: Money; dues: Summary
                 [t('Tools returned, on those bills', 'लौटे औज़ार, इन्हीं बिलों में'), formatMoney(money.tool_income)],
                 [t('Received in cash', 'नकद मिले'), formatMoney(money.received_cash)],
                 [t('Received by UPI', 'UPI से मिले'), formatMoney(money.received_upi)],
+                [t('Received online', 'ऑनलाइन मिले'), formatMoney(money.received_online)],
                 [t('Total received', 'कुल मिले'), <strong key="total">{formatMoney(String(received))}</strong>],
                 [t('Loan EMIs paid', 'चुकाई गई किस्तें'), `- ${formatMoney(money.loan_payments)}`],
               ]}

@@ -2,15 +2,16 @@ import { useState, type ChangeEvent } from 'react'
 import { useParams } from 'react-router'
 import { formatRupees } from '../../rates'
 import { fieldText } from '../farmer/farmer'
-import { named, useDates, useLoad, useSend } from '../live'
+import { named, useDates, useLoad, useRefresh, useSend } from '../live'
 import { ApiError } from '../../api'
 import { Problem, Waiting } from '../liveUi'
+import { PauseList } from '../PauseList'
 import { useStaff } from '../staff'
 import { Button, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, TextLink } from '../ui'
-import { BreakdownForm } from './BreakdownForm'
 import { CollectMoney } from './CollectMoney'
 import { DieselForm } from './DieselForm'
-import { isHire, machinesOf, meterText, photoUrl, quantityText, smallJpeg, type Job, type Work } from './work'
+import { StopPanel } from './StopPanel'
+import { isHire, machinesOf, meterText, openPause, pauseText, photoUrl, quantityText, smallJpeg, type Job, type Work } from './work'
 
 /** One job from start to the farmer's answer. Each step appears when the one before is saved. */
 export function WorkPage() {
@@ -18,6 +19,7 @@ export function WorkPage() {
   const { t, label } = useStaff()
   const { when } = useDates()
   const { data, error, reload } = useLoad<Work>(`/bookings/${id}/work`)
+  useRefresh(reload) // notices a repaired machine
   const { send, busy, failure } = useSend()
   const [meterEnd, setMeterEnd] = useState('')
   const [acres, setAcres] = useState<string | null>(null)
@@ -25,9 +27,11 @@ export function WorkPage() {
   const [badPhoto, setBadPhoto] = useState(false)
   if (!data) return <Waiting error={error} reload={reload} />
 
-  const { booking, job, bill } = data
+  const { booking, job, bill, broken } = data
   const { farmer, field, meter } = booking
   const worked = job && meterEnd ? Math.round((Number(meterEnd) - Number(job.meter_start)) * 100) / 100 : 0
+  const pause = openPause(job)
+  const isWaiting = !!pause && !broken // everything else comes after starting again
   const photo = job && (job.photo_id ?? job.photos.at(-1)?.id)
 
   /** Loads the job again afterwards. After a failure too, because it may have changed on another phone. */
@@ -67,7 +71,7 @@ export function WorkPage() {
   return (
     <>
       <PageHead title={t(`Job for ${farmer.name}`, `${farmer.name} का काम`)} body={`${label(booking.service)} · ${farmer.village}`}>
-        <Status value={named(job?.status ?? booking.status)} />
+        <Status value={pause ? 'Paused' : named(job?.status ?? booking.status)} />
       </PageHead>
       <Problem error={failure ?? error} />
       {needsLook && last && (
@@ -114,7 +118,16 @@ export function WorkPage() {
         </Panel>
       )}
 
-      {job && (
+      {(booking.status === 'scheduled' || booking.status === 'in_progress') && (!job || job.status === 'running') && <StopPanel booking={booking} job={job} broken={broken} busy={busy} act={act} reload={reload} />}
+
+      {job && job.pauses.some(({ ended_at }) => ended_at) && (
+        <Panel index={1}>
+          <PanelTitle>{t('Lost time', 'खोया समय')}</PanelTitle>
+          <PauseList pauses={job.pauses.filter(({ ended_at }) => ended_at)} />
+        </Panel>
+      )}
+
+      {job && !isWaiting && (
         <Panel index={1}>
           <PanelTitle>{t('Photo of the finished field', 'पूरे हुए खेत की फ़ोटो')}</PanelTitle>
           {photo ? (
@@ -136,7 +149,7 @@ export function WorkPage() {
         </Panel>
       )}
 
-      {job?.status === 'running' && photo && (
+      {job?.status === 'running' && photo && !isWaiting && (
         <Panel index={2}>
           <PanelTitle>{t('Finish work', 'काम पूरा करें')}</PanelTitle>
           <StaffForm submit={t('Show to farmer', 'किसान को दिखाएँ')} busy={busy} onSubmit={(values) => finish(job, values)}>
@@ -153,7 +166,7 @@ export function WorkPage() {
                 optional
               />
             )}
-            <Input name="idle_hours" type="number" label={t('Hours lost (stuck, waiting)', 'खोया समय, घंटे (फँसे, इंतज़ार)')} defaultValue="0" min={0} step={0.01} />
+            <Input name="idle_hours" type="number" label={t('Hours lost (stuck, waiting)', 'खोया समय, घंटे (फँसे, इंतज़ार)')} hint={t('Only while the engine was running. Paused time is saved already.', 'सिर्फ़ जब इंजन चालू था। रुका हुआ समय पहले से दर्ज है।')} defaultValue="0" min={0} step={0.01} />
             <Input name="idle_reason" label={t('Why was time lost?', 'समय क्यों खोया?')} hint={t('Needed when time was lost.', 'समय खोने पर ज़रूरी है।')} maxLength={500} optional />
             <Input name="note" label={t('Note (optional)', 'नोट (ज़रूरी नहीं)')} maxLength={500} optional />
           </StaffForm>
@@ -163,7 +176,7 @@ export function WorkPage() {
       {job?.status === 'running' && (
         <Panel index={3}>
           <PanelTitle>{t('Could not do any work?', 'कोई काम नहीं हो पाया?')}</PanelTitle>
-          <p className="mb-4 text-sm">{t('Use this when rain or a breakdown stopped you before anything was done. The farmer pays nothing and keeps the place in the queue. Your hours are paid.', 'जब बारिश या ख़राबी से कुछ भी काम न हो पाए, तब इसे चुनें। किसान से पैसा नहीं लगेगा और उनका नंबर वही रहेगा। आपके घंटों का वेतन मिलेगा।')}</p>
+          <p className="mb-4 text-sm">{t('Use this only when nothing could be done and you are going back. The farmer pays nothing and keeps the place in the queue. Your hours are paid.', 'इसे तभी चुनें जब कुछ भी काम न हो पाए और आप वापस जा रहे हों। किसान से पैसा नहीं लगेगा और उनका नंबर वही रहेगा। आपके घंटों का वेतन मिलेगा।')}</p>
           <StaffForm look="danger" submit={t('Stop this work', 'यह काम रोकें')} busy={busy} onSubmit={({ stop_meter, stop_reason }) => act(`/jobs/${job.id}/stop`, { meter_end: stop_meter, reason: stop_reason })}>
             <Input name="stop_meter" type="number" label={t('Hours on the meter now', 'अब मीटर पर घंटे')} hint={t(`Started at ${job.meter_start}`, `शुरू में ${job.meter_start}`)} min={Number(job.meter_start)} max={9999999} step={0.01} />
             <Input name="stop_reason" label={t('What happened?', 'क्या हुआ?')} maxLength={500} />
@@ -180,6 +193,7 @@ export function WorkPage() {
             items={[
               [t('Meter', 'मीटर'), meterText(job, label('hours'))],
               [isHire(booking) ? t('Hours lost', 'खोया समय') : t('Hours lost, not charged', 'खोया समय, पैसा नहीं लगेगा'), `${job.approved_idle_hours ?? job.idle_hours}${job.idle_reason ? ` (${job.idle_reason})` : ''}`],
+              ...(job.pauses.length ? ([[t('Hours paused, engine off', 'रुके घंटे, इंजन बंद'), pauseText(job, t)]] as [string, string][]) : []),
               [t('Acres done', 'एकड़'), job.actual_acres],
               ...(isHire(booking) ? ([[t('Hired for', 'किराए का समय'), quantityText(job.billing.quantity, job.billing.basis, label)]] as [string, string][]) : []),
               [t('Rate', 'दर'), `${formatRupees(Number(job.billing.rate))} / ${label(job.billing.basis)}`],
@@ -214,7 +228,6 @@ export function WorkPage() {
           {t('This job is approved and finished.', 'यह काम मंज़ूर और पूरा हो गया है।')} <TextLink to="/portal/operator">{t('My jobs', 'मेरे काम')}</TextLink>
         </Note>
       )}
-      {(booking.status === 'scheduled' || booking.status === 'in_progress') && <BreakdownForm bookingId={booking.id} machine={meter?.equipment ?? ''} />}
       {job && <DieselForm target={{ job_id: job.id }} title={t('Diesel for this job', 'इस काम का डीज़ल')} />}
     </>
   )

@@ -5,6 +5,7 @@ import { fromLocalTime, named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { useStaff } from '../staff'
 import { Button, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, TextLink } from '../ui'
+import { issueFacts, machineName } from './issueFacts'
 import { hoursLeft, type List, type Part, type Plan, type Ticket, type TicketEvent } from './workshop'
 
 type Details = Ticket & { plan: Plan; events: TicketEvent[]; parts: { part_id: number; quantity: number; unit_price: string; part: Part }[] }
@@ -47,7 +48,7 @@ export function TicketPage() {
 
   return (
     <>
-      <PageHead title={`${data.machine_code} · ${label(named(data.kind))}`} body={`${data.issue}`}>
+      <PageHead title={`${machineName(data, label)} · ${label(named(data.kind))}`} body={`${data.issue}`}>
         <Status value={named(data.status)} />
       </PageHead>
       <Problem error={failure} />
@@ -56,8 +57,8 @@ export function TicketPage() {
           <PanelTitle action={<TextLink to={`/portal/mechanic/history?machine=${data.machine_code}`}>{t('Machine history', 'मशीन का इतिहास')}</TextLink>}>{t('Problem', 'समस्या')}</PanelTitle>
           <Facts
             items={[
+              ...issueFacts(data, { t, label }),
               [t('Reported', 'सूचना'), when(data.reported_at)],
-              [t('Place', 'जगह'), data.location ?? '-'],
               [t('Engine hours then', 'तब इंजन के घंटे'), data.meter_hours],
               [t('Next service', 'अगली सर्विस'), t(...hoursLeft(data.plan))],
               [t('Expected ready', 'कब तक ठीक'), when(data.ready_at)],

@@ -41,6 +41,7 @@ export const labels: Record<string, Words> = {
   Completed: ['Completed', 'पूरा'],
   Cancelled: ['Cancelled', 'रद्द'],
   Running: ['Running', 'चल रहा है'],
+  Paused: ['Paused', 'रुका है'],
   'Awaiting approval': ['Awaiting approval', 'मंज़ूरी बाकी'],
   Invoiced: ['Billed', 'बिल बना'],
   Paid: ['Paid', 'चुकता'],
@@ -70,6 +71,7 @@ export const labels: Record<string, Words> = {
   'Too much': ['Too much', 'ज़्यादा'],
   cash: ['Cash', 'नकद'],
   upi: ['UPI', 'UPI'],
+  online: ['Online', 'ऑनलाइन'],
   'On job': ['On a job', 'काम पर'],
   'On leave': ['On leave', 'छुट्टी पर'],
 
@@ -130,6 +132,6 @@ export const statusColors: Record<string, string> = Object.fromEntries(
     'bg-leaf': ['Completed', 'Paid', 'Available', 'Free', 'Returned', 'Sent', 'Active', 'OK', 'Invoiced', 'Converted', 'In store', 'Approved', 'Fixed'],
     'bg-amber': ['In progress', 'Running', 'Working', 'Returning', 'Maintenance', 'On job', 'Queued', 'Partial', 'Due today', 'Awaiting approval', 'Callback', 'To confirm', 'Due', 'In repair', 'Waiting for part', 'Due soon', 'Low', 'Pending'],
     'bg-accent': ['Scheduled', 'Booked', 'New', 'Out'],
-    'bg-error': ['Breakdown', 'In workshop', 'Overdue', 'Unpaid', 'No job', 'Not contacted', 'Open', 'Too much', 'Service due', 'Disputed', 'Out of stock', 'Reported'],
+    'bg-error': ['Breakdown', 'In workshop', 'Overdue', 'Unpaid', 'No job', 'Not contacted', 'Open', 'Too much', 'Service due', 'Disputed', 'Out of stock', 'Reported', 'Paused'],
   }).flatMap(([color, values]) => values.map((value) => [value, color])),
 )

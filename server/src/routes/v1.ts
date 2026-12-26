@@ -24,6 +24,7 @@ import { loansRouter, subsidiesRouter } from "./loans.js";
 import { mechanicRouter } from "./mechanic.js";
 import { messagesRouter } from "./messages.js";
 import { myFarmerRouter } from "./my-farmer.js";
+import { myPaymentsRouter } from "./my-payments.js";
 import { myRentalsRouter } from "./my-rentals.js";
 import { payRouter } from "./pay.js";
 import { photosRouter } from "./photos.js";
@@ -70,6 +71,7 @@ v1.use("/farmers/import", farmerImportRouter);
 v1.use("/farmers", farmersRouter);
 v1.use("/me/farmer", myFarmerRouter);
 v1.use("/me/rentals", myRentalsRouter);
+v1.use("/me/payments", myPaymentsRouter);
 v1.use("/mechanic", mechanicRouter);
 v1.use("/public/requests", publicRequestsRouter); // the only business route without sign-in
 v1.use("/rates", ratesRouter);

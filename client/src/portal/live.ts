@@ -27,16 +27,16 @@ export function useLoad<Result>(path: string, load: () => Promise<Result> = () =
   return { data, error, reload: () => setRound((count) => count + 1) }
 }
 
-/** Reads again every 20 seconds, for pages that must notice what others do. */
-export function useRefresh(reload: () => void) {
+/** Reads again every 20 seconds, or as often as asked, for pages that must notice what others do. */
+export function useRefresh(reload: () => void, every = 20_000) {
   const latest = useRef(reload)
   useEffect(() => {
     latest.current = reload
   })
   useEffect(() => {
-    const timer = setInterval(() => latest.current(), 20_000)
+    const timer = setInterval(() => latest.current(), every)
     return () => clearInterval(timer)
-  }, [])
+  }, [every])
 }
 
 // crypto.randomUUID needs HTTPS. This also works on a phone that opens the site by its local address.
@@ -102,6 +102,8 @@ export function useDates() {
     clock: (time: string) => inOrder(show(time, { hour: 'numeric', minute: '2-digit' })),
     /** For a date, or the day of a time: "Sat, 26 Dec" */
     date: (day: string) => show(day, { weekday: 'short', day: 'numeric', month: 'short' }),
+    weekday: (day: string) => show(day, { weekday: 'short' }),
+    dayNumber: (day: string) => show(day, { day: 'numeric' }),
     /** The hours of work on one day, or the first and last day of a hire: "26 Dec - 2 Jan" */
     span(from: string, until: string) {
       const isOneDay = dayInIndia(from) === dayInIndia(until)

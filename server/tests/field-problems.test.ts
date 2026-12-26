@@ -59,6 +59,65 @@ async function setup() {
 }
 const free = (options: { resources: { name: string; reason: string | null }[] }, name: string) => options.resources.find((r) => r.name === name)!.reason;
 
+describe("work that stands still", () => {
+  test("rain: the operator pauses, reports the lost hours and goes on without the manager", async () => {
+    const s = await setup();
+    const w = await s.running({ service: "rotavator" });
+    const other = await signedIn("OPERATOR", "other@x.example");
+    const act = (action: string, body: object, version: number, who = s.operator) => post(who, `/jobs/${w.job.id}/${action}`, body, version);
+    expect((await act("resume", { hours: "1" }, 1)).code).toBe("NOT_PAUSED");
+    expect((await act("pause", { reason: "other" }, 1)).status).toBe(422); // what happened?
+    expect((await act("pause", { reason: "breakdown" }, 1)).status).toBe(422); // that goes to the manager
+    expect((await act("pause", { reason: "rain" }, 1, other)).status).toBe(404);
+    expect((await act("pause", { reason: "rain" }, 1)).body).toMatchObject({ status: "running", version: 2, pauses: [{ reason: "rain", ended_at: null, hours: null }] });
+    expect((await act("pause", { reason: "fuel" }, 2)).code).toBe("ALREADY_PAUSED");
+    expect((await act("resume", { hours: "0" }, 2)).status).toBe(422);
+    expect((await act("resume", { hours: "25" }, 2)).code).toBe("PAUSE_TOO_LONG");
+    expect((await act("resume", { hours: "1.5" }, 2)).body).toMatchObject({ version: 3, pauses: [{ hours: "1.50", ended_at: expect.any(String) }] });
+    await act("pause", { reason: "wet_field" }, 3);
+    expect((await act("resume", { hours: "23" }, 4)).code).toBe("PAUSE_TOO_LONG"); // together with the first
+    expect((await act("resume", { hours: "1" }, 4)).status).toBe(200);
+    expect((await get(s.manager, `/bookings/${w.booking.id}`)).job.pauses).toHaveLength(2);
+    const photo = await db.jobPhoto.findFirstOrThrow({ where: { jobId: w.job.id } });
+    // The engine was off, so the meter never counted the rain and nothing is taken off twice.
+    const done = await act("finish", { meter_end: "103", idle_hours: "0", actual_acres: "3", photo_id: photo.id }, 5);
+    expect(done.body).toMatchObject({ idle_hours: "0.00", billing: { quantity: "3.00" } });
+    expect((await act("pause", { reason: "rain" }, 6)).code).toBe("WRONG_STATUS");
+  });
+
+  test("a breakdown: the work waits for the repair, or for another machine", async () => {
+    const s = await setup();
+    const mechanic = await signedIn("MECHANIC", "c@x.example");
+    const w = await s.running();
+    const resume = (version: number) => post(s.operator, `/jobs/${w.job.id}/resume`, { hours: "3" }, version);
+    await post(s.operator, `/jobs/${w.job.id}/pause`, { reason: "rain" }, 1);
+    const { ticket_id } = (await post(s.operator, "/breakdowns", { booking_id: w.booking.id, issue: "Belt snapped" })).body;
+    const work = await get(s.operator, `/bookings/${w.booking.id}/work`);
+    expect(work).toMatchObject({ broken: true, job: { status: "running", version: 3, pauses: [{ reason: "rain", hours: "0.00" }, { reason: "breakdown", note: "Belt snapped", ended_at: null }] } });
+    expect((await resume(3)).code).toBe("MACHINE_BROKEN");
+    await post(s.manager, `/repairs/${ticket_id}/assign`, { mechanic_id: mechanic.id });
+    await post(mechanic, `/mechanic/tickets/${ticket_id}/status`, { status: "in_repair" });
+    expect((await resume(3)).code).toBe("MACHINE_BROKEN");
+    await post(mechanic, `/mechanic/tickets/${ticket_id}/status`, { status: "fixed", work_done: "New belt", hours_spent: "1" });
+    expect((await get(s.operator, `/bookings/${w.booking.id}/work`)).broken).toBe(false);
+    expect((await resume(3)).status).toBe(200);
+
+    // Broken again. This time another tractor comes, and the first one stays broken.
+    await post(s.operator, "/breakdowns", { booking_id: w.booking.id, issue: "Clutch" });
+    const { resources } = await s.options(w.booking.id, "06:00", "09:00");
+    const swap = { resource_id: resources.find((r: { name: string }) => r.name === "T-02").id, old_meter_end: "101", new_meter_start: "100", until: new Date(Date.now() + 3 * 3_600_000).toISOString() };
+    expect((await post(s.manager, `/bookings/${w.booking.id}/swap`, swap)).status).toBe(200);
+    expect((await resume(6)).body).toMatchObject({ pauses: [{}, {}, { reason: "breakdown", hours: "3.00" }] });
+  });
+
+  test("finishing or stopping paused work ends the pause by the clock", async () => {
+    const s = await setup();
+    const w = await s.running();
+    await post(s.operator, `/jobs/${w.job.id}/pause`, { reason: "rain" }, 1);
+    expect((await post(s.operator, `/jobs/${w.job.id}/stop`, { meter_end: "101", reason: "Rain all day" }, 2)).body).toMatchObject({ status: "stopped", pauses: [{ hours: "0.00" }] });
+  });
+});
+
 describe("work that cannot go on", () => {
   test("stopped before anything was done: the place, the machine and the operator's pay are kept", async () => {
     const s = await setup();

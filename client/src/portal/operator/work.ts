@@ -1,3 +1,5 @@
+import type { Words } from '../data'
+
 export type Basis = 'hour' | 'acre' | 'week' | 'month'
 export type Booking = {
   id: number
@@ -24,6 +26,8 @@ export type Booking = {
   resources: { id: number; kind: string; name: string | null }[]
   meter: { equipment_id: number; equipment: string; last_reading: string | null } | null
 }
+/** Time the work stood still with the engine off, so the meter did not count it. */
+export type Pause = { id: number; reason: keyof typeof pauseNames; note: string | null; started_at: string; ended_at: string | null; hours: string | null }
 export type Job = {
   id: number
   booking_id: number
@@ -35,6 +39,7 @@ export type Job = {
   idle_hours: string | null
   idle_reason: string | null
   approved_idle_hours: string | null
+  pauses: Pause[]
   actual_acres: string | null
   note: string | null
   photo_id: number | null
@@ -43,8 +48,27 @@ export type Job = {
   billing: { basis: Basis; quantity: string; rate: string; amount: string } | null
 }
 export type Bill = { id: number; total: string; paid: string; balance: string }
-export type Work = { booking: Booking; job: Job | null; bill: Bill | null }
+export type Work = { booking: Booking; broken: boolean; job: Job | null; bill: Bill | null }
 export type Page<Item> = { items: Item[]; next_cursor: number | null }
+
+export const pauseNames = {
+  rain: ['Rain', 'बारिश'],
+  wet_field: ['Field too wet', 'खेत बहुत गीला'],
+  fuel: ['Waiting for diesel', 'डीज़ल का इंतज़ार'],
+  waiting: ['Waiting for the farmer', 'किसान का इंतज़ार'],
+  other: ['Other reason', 'कोई और कारण'],
+  breakdown: ['Machine broke down', 'मशीन ख़राब हुई'],
+} satisfies Record<string, Words>
+/** After these the operator goes on without the manager. */
+export const shortStops = ['rain', 'wet_field', 'fuel', 'waiting', 'other'] as const
+export const openPause = (job: Job | null) => (job?.status === 'running' ? job.pauses.find(({ ended_at }) => !ended_at) : undefined)
+/** "1.5 (Rain, Waiting for diesel)", or nothing when the work never stood still. */
+export function pauseText({ pauses }: Pick<Job, 'pauses'>, t: (...words: Words) => string) {
+  const reasons = [...new Set(pauses.map(({ reason }) => t(...pauseNames[reason])))]
+  return reasons.length ? `${Math.round(pauses.reduce((sum, { hours }) => sum + Number(hours), 0) * 100) / 100} (${reasons.join(', ')})` : ''
+}
+/** Hours since a time, for a form that is filled in already. */
+export const hoursSince = (time: string) => Math.max(0.01, Math.round((Date.now() - Date.parse(time)) / 36_000) / 100)
 
 /** Paid by whole weeks or months, whatever is done in them. */
 export const isHire = ({ basis }: { basis: Basis }) => basis === 'week' || basis === 'month'

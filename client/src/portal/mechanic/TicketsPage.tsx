@@ -5,6 +5,7 @@ import { named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { useStaff } from '../staff'
 import { Button, DataTable, Input, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextLink } from '../ui'
+import { machineName, placeName } from './issueFacts'
 import type { List, Plan, Ticket } from './workshop'
 
 export function TicketsPage() {
@@ -31,7 +32,7 @@ export function TicketsPage() {
 
   return (
     <>
-      <PageHead title={t('Repairs', 'मरम्मत')} body={t('Breakdowns and services, newest first', 'ख़राबी और सर्विस, नई सबसे ऊपर')}>
+      <PageHead title={t('Repairs', 'मरम्मत')} body={t('Breakdowns and services given to you, newest first', 'आपको मिली ख़राबी और सर्विस, नई सबसे ऊपर')}>
         {!reporting && plans.data && <Button onClick={() => setReporting(true)}>{t('Report a breakdown', 'ख़राबी की सूचना दें')}</Button>}
       </PageHead>
       {reporting && plans.data && (
@@ -74,9 +75,10 @@ export function TicketsPage() {
             rows={data.items}
             rowKey={(ticket) => ticket.id}
             columns={[
-              { label: t('Machine', 'मशीन'), value: (ticket) => ticket.machine_code },
+              { label: t('Machine', 'मशीन'), value: (ticket) => machineName(ticket, label), wrap: true },
               { label: t('Problem', 'समस्या'), value: (ticket) => ticket.issue, wrap: true },
-              { label: t('Type', 'प्रकार'), value: (ticket) => label(named(ticket.kind)) },
+              { label: t('Place', 'जगह'), value: placeName, wrap: true },
+              { label: t('Reported by', 'सूचना देने वाले'), value: (ticket) => [ticket.reported_by, ticket.phone].filter(Boolean).join(', '), wrap: true },
               { label: t('Reported', 'सूचना'), value: (ticket) => when(ticket.reported_at) },
               { label: t('Status', 'स्थिति'), value: (ticket) => named(ticket.status), look: 'status' },
             ]}

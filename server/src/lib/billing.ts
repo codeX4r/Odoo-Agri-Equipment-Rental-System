@@ -63,9 +63,9 @@ export async function takePayment(tx: Prisma.TransactionClient, id: number, paym
   const invoice = await lockInvoice(tx, id);
   const balance = invoice.total.minus(invoice.paid);
   if (balance.lt(payment.amount)) throw new ApiError(422, "TOO_MUCH", `Only ₹${balance.toFixed(2)} is left to pay.`, { balance: balance.toFixed(2) });
-  const reference = payment.reference?.toUpperCase();
+  const reference = payment.method === "ONLINE" ? payment.reference : payment.reference?.toUpperCase();
   if (reference && (await tx.payment.findFirst({ where: { reference, cancelledAt: null } }))) {
-    throw new ApiError(409, "REFERENCE_USED", "This UPI reference is already recorded.");
+    throw new ApiError(409, "REFERENCE_USED", "This payment reference is already recorded.");
   }
   await tx.payment.create({ data: { invoiceId: id, amount: payment.amount, method: payment.method, reference, receivedById: userId } });
   if (balance.equals(payment.amount)) await dropNotices(tx, { invoiceId: id }); // a paid bill needs no reminder

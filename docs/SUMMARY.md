@@ -27,7 +27,7 @@ Operators can use the operator portal and [field work API](API_CONTRACT.md#opera
 
 The whole rental works from the first request to the last payment. Requests arrive from the website form or are typed in. Managers book, assign machines and operators without double booking, move work for rain, share Hindi messages, bill approved work and record cash or UPI. Owners add machines and set the rates.
 
-Tools go out against a deposit and come back with late days and damage settled on the farmer's bill. Operators report breakdowns from the field, and the mechanic, the schedule and the waiting farmers follow. Owners see what each machine earned and cost, what is owed by village, and pay operators for their hours. Farmers book by the hour, by the acre with a discount for many acres, or for days paid by the week or month. They see which machines are free, or ask for a call, follow the queue, approve work and read bills in their own portal.
+Tools go out against a deposit and come back with late days and damage settled on the farmer's bill. Operators pause work for rain and go on by themselves after reporting the lost hours. They report breakdowns from the field, the manager gives each one to a mechanic, and the schedule and the waiting farmers follow. Owners see what each machine earned and cost, what is owed by village, and pay operators for their hours. Farmers book by the hour, by the acre with a discount for many acres, or for days paid by the week or month. They see which machines are free, or ask for a call, follow the queue, approve work and read bills in their own portal.
 
 Mistakes are cancelled with a reason instead of deleted, and the owner can read who changed what. The old khata comes in from a spreadsheet. Each farmer's next Hindi message waits in one list until staff share it.
 
@@ -41,4 +41,4 @@ Operators take cash or UPI in the field right after the farmer agrees. The owner
 
 ## Crop and weather alerts
 
-Farmers see a compact weather report and possible crop effects at the bottom of their menu when a saved crop is in season. The card suggests relevant services from the business when rain is less likely. Managers see a seasonal equipment and servicing reminder in their sidebar. Optional city forecasts and explanations are available while the site is open. There is no delivery or alert history.
+Everyone sees the weather now and for the next 7 days in a small card below the menu. It also gives a suggestion: farmers with a crop in season see possible crop effects, and staff a tip for the week. The farmer's advice suggests relevant services from the business when rain is less likely. Managers see a seasonal equipment and servicing reminder on their dashboard. Optional city forecasts and explanations are available while the site is open. There is no delivery or alert history.

@@ -2,16 +2,19 @@ import { formatMoney } from '../../rates'
 import { named, useDates, useLoad, useRefresh } from '../live'
 import { Waiting } from '../liveUi'
 import { MachinePhoto } from '../MachinePhoto'
+import { ClosedAlerts } from '../mechanic/ClosedAlerts'
+import { issueFacts, machineName, type Issue } from '../mechanic/issueFacts'
 import type { TicketStatus } from '../mechanic/workshop'
 import { managerPath, useStaff } from '../staff'
 import { DataTable, Facts, PageHead, Panel, PanelTitle, Status, TextLink } from '../ui'
+import { AssignMechanic, type Mechanic } from './AssignMechanic'
 import type { Machine } from './office'
 
 type Ticket = { id: number; machine_code: string; kind: 'breakdown' | 'service'; status: TicketStatus; issue: string; location: string | null; reported_at: string; ready_at: string | null; fixed_at: string | null; work_done: string | null; parts_cost: string }
-type OpenTicket = Ticket & { reported_by: string | null; needed_part: { name: string; stock: number } | null; steps: { id: number; status: TicketStatus; by: string; at: string; part: string | null }[] }
-type Workshop = { open: OpenTicket[]; fixed: Ticket[]; service_due: { machine_code: string; hours_left: number }[]; parts_low: { name: string; fits: string; stock: number; minimum: number }[] }
+type OpenTicket = Ticket & Issue & { mechanic: Mechanic | null; assigned_at: string | null; needed_part: { name: string; stock: number } | null; steps: { id: number; status: TicketStatus; by: string; at: string; part: string | null }[] }
+type Workshop = { open: OpenTicket[]; mechanics: (Mechanic & { open: number })[]; fixed: Ticket[]; service_due: { machine_code: string; hours_left: number }[]; parts_low: { name: string; fits: string; stock: number; minimum: number }[] }
 
-/** How each repair is going. The mechanic makes the changes, so there is nothing to edit here. */
+/** Reports from the field wait here for a mechanic. After that it shows how each repair is going. */
 export function WorkshopPage() {
   const { t, label } = useStaff()
   const { when, date } = useDates()
@@ -20,35 +23,41 @@ export function WorkshopPage() {
   useRefresh(workshop.reload)
   if (!workshop.data || !equipment.data) return <Waiting error={workshop.error ?? equipment.error} reload={() => [workshop, equipment].forEach(({ reload }) => reload())} />
 
-  const { open, fixed, service_due, parts_low } = workshop.data
+  const { fixed, mechanics, service_due, parts_low } = workshop.data
+  const open = workshop.data.open.toSorted((a, b) => Number(!!a.mechanic) - Number(!!b.mechanic))
   const machineOf = (code: string) => equipment.data!.items.find((machine) => machine.code === code)
 
   return (
     <>
-      <PageHead title={t('Workshop', 'वर्कशॉप')} body={t('How each repair is going and when the machine is back', 'हर मरम्मत कहाँ तक पहुँची और मशीन कब लौटेगी')} />
+      <PageHead title={t('Workshop', 'वर्कशॉप')} body={t('Choose a mechanic for each breakdown and follow the repair', 'हर ख़राबी के लिए मैकेनिक चुनें और मरम्मत देखें')} />
+      <ClosedAlerts />
       {open.length === 0 && <Panel>{t('No machine is being repaired.', 'किसी मशीन की मरम्मत नहीं चल रही है।')}</Panel>}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {open.map((ticket, index) => {
           const machine = machineOf(ticket.machine_code)
           return (
-            <Panel key={ticket.id} index={index}>
+            <Panel key={ticket.id} index={index} className={ticket.mechanic ? undefined : 'border-t-4 border-t-error! bg-white p-4 sm:p-5'}>
               {machine && (
                 <div className="group relative mb-3 h-44 overflow-hidden rounded-lg">
                   <MachinePhoto kind={machine.kind} />
                 </div>
               )}
               <PanelTitle action={<Status value={named(ticket.status)} />}>
-                {ticket.machine_code} · {ticket.issue}
+                {machineName(ticket, label)}
               </PanelTitle>
               <Facts
                 items={[
                   [t('Type', 'प्रकार'), label(named(ticket.kind))],
-                  [t('Reported', 'सूचना'), `${when(ticket.reported_at)}${ticket.reported_by ? `, ${ticket.reported_by}` : ''}`],
-                  ...(ticket.location ? [[t('Place', 'जगह'), ticket.location] as [string, string]] : []),
+                  ...issueFacts(ticket, { t, label }),
+                  [t('Reported', 'सूचना'), when(ticket.reported_at)],
+                  [t('Mechanic', 'मैकेनिक'), ticket.mechanic ? `${ticket.mechanic.name}, ${when(ticket.assigned_at)}` : <strong key="none" className="text-error">{t('Not chosen yet', 'अभी चुना नहीं')}</strong>],
                   ...(ticket.needed_part ? [[t('Waiting for', 'किसका इंतज़ार'), `${ticket.needed_part.name} (${t(`${ticket.needed_part.stock} in stock`, `स्टॉक में ${ticket.needed_part.stock}`)})`] as [string, string]] : []),
                   [t('Expected back', 'कब तक लौटेगी'), ticket.ready_at ? when(ticket.ready_at) : t('Not known yet', 'अभी पता नहीं')],
                 ]}
               />
+              <div className="mt-4 empty:hidden">
+                <AssignMechanic key={ticket.mechanic?.id} ticketId={ticket.id} mechanic={ticket.mechanic} mechanics={mechanics} onSaved={workshop.reload} />
+              </div>
               <ol className="mt-4 space-y-1 border-s-4 border-ink/20 ps-3 text-sm">
                 {ticket.steps.map((step) => (
                   <li key={step.id}>

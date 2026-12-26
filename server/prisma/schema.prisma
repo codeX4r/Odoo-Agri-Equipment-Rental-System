@@ -19,42 +19,45 @@ enum Role {
 }
 
 model User {
-  id                 Int                @id @default(autoincrement())
+  id                 Int                 @id @default(autoincrement())
   name               String
-  phone              String?            @unique // contact only, 10 digits, no country code
-  email              String             @unique // used to sign in, lower case
+  phone              String?             @unique // contact only, 10 digits, no country code
+  email              String              @unique // used to sign in, lower case
   role               Role
-  passwordHash       String             @map("password_hash")
-  mustChangePassword Boolean            @default(true) @map("must_change_password")
-  active             Boolean            @default(true)
-  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  passwordHash       String              @map("password_hash")
+  mustChangePassword Boolean             @default(true) @map("must_change_password")
+  active             Boolean             @default(true)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
   pushSubscriptions  PushSubscription[]
   sessions           Session[]
   farmer             Farmer?
   maintenanceEvents  MaintenanceEvent[]
+  repairs            MaintenanceTicket[]
   resource           Resource?
-  leaves             Leave[]            @relation("operatorLeave")
-  leavesDecided      Leave[]            @relation("leaveDecidedBy")
-  jobsStarted        Job[]              @relation("jobStartedBy")
-  jobsFinished       Job[]              @relation("jobFinishedBy")
-  jobsDisputed       Job[]              @relation("jobDisputedBy")
-  jobsApproved       Job[]              @relation("jobApprovedBy")
+  leaves             Leave[]             @relation("operatorLeave")
+  leavesDecided      Leave[]             @relation("leaveDecidedBy")
+  jobsStarted        Job[]               @relation("jobStartedBy")
+  jobsFinished       Job[]               @relation("jobFinishedBy")
+  jobsDisputed       Job[]               @relation("jobDisputedBy")
+  jobsApproved       Job[]               @relation("jobApprovedBy")
   photos             JobPhoto[]
   fuelFills          FuelFill[]
   idempotencyKeys    IdempotencyKey[]
   bookingEvents      BookingEvent[]
   payments           Payment[]
-  payouts            Payout[]           @relation("payoutTo")
-  payoutsMade        Payout[]           @relation("payoutBy")
-  toolsGiven         ToolLoan[]         @relation("toolGivenBy")
-  toolsTaken         ToolLoan[]         @relation("toolTakenBy")
+  payouts            Payout[]            @relation("payoutTo")
+  payoutsMade        Payout[]            @relation("payoutBy")
+  toolsGiven         ToolLoan[]          @relation("toolGivenBy")
+  toolsTaken         ToolLoan[]          @relation("toolTakenBy")
   activities         Activity[]
   messagesSent       Notice[]
   loanPayments       LoanPayment[]
   subsidySteps       SubsidyStep[]
-  cashGiven          CashHandover[]     @relation("cashFrom")
-  cashTaken          CashHandover[]     @relation("cashTo")
+  cashGiven          CashHandover[]      @relation("cashFrom")
+  cashTaken          CashHandover[]      @relation("cashTo")
+  pausesStarted      JobPause[]          @relation("pauseStartedBy")
+  pausesEnded        JobPause[]          @relation("pauseEndedBy")
 
   @@map("users")
 }
@@ -182,23 +185,30 @@ enum TicketKind {
 }
 
 model MaintenanceTicket {
-  id           Int                @id @default(autoincrement())
-  machine_code String
-  plan         ServicePlan        @relation(fields: [machine_code], references: [machine_code])
-  kind         TicketKind
-  status       TicketStatus
-  issue        String
-  location     String?
-  meter_hours  Decimal            @db.Decimal(10, 1)
-  reported_at  DateTime           @default(now()) @db.Timestamptz(3)
-  fixed_at     DateTime?          @db.Timestamptz(3)
-  ready_at     DateTime?          @db.Timestamptz(3)
-  work_done    String?
-  hours_spent  Decimal?           @db.Decimal(8, 2)
-  parts_cost   Decimal            @default(0) @db.Decimal(22, 2)
-  parts        PartUsage[]
-  events       MaintenanceEvent[]
+  id             Int                @id @default(autoincrement())
+  machine_code   String
+  plan           ServicePlan        @relation(fields: [machine_code], references: [machine_code])
+  kind           TicketKind
+  status         TicketStatus
+  issue          String
+  location       String?
+  meter_hours    Decimal            @db.Decimal(10, 1)
+  reported_at    DateTime           @default(now()) @db.Timestamptz(3)
+  fixed_at       DateTime?          @db.Timestamptz(3)
+  ready_at       DateTime?          @db.Timestamptz(3)
+  work_done      String?
+  hours_spent    Decimal?           @db.Decimal(8, 2)
+  parts_cost     Decimal            @default(0) @db.Decimal(22, 2)
+  parts          PartUsage[]
+  events         MaintenanceEvent[]
+  assigned_to_id Int? // the mechanic who sees it. Empty while the manager has not chosen one.
+  assigned_to    User?              @relation(fields: [assigned_to_id], references: [id], onDelete: Restrict)
+  assigned_at    DateTime?          @db.Timestamptz(3)
+  contact_phone  String? // number of the operator beside the machine
+  booking_id     Int? // the work it broke down on, which tells where the machine is
+  booking        Booking?           @relation(fields: [booking_id], references: [id], onDelete: Restrict)
 
+  @@index([assigned_to_id, id])
   @@index([machine_code, id])
   @@index([status, id])
   @@map("maintenance_tickets")
@@ -339,35 +349,36 @@ model Resource {
 }
 
 model Booking {
-  id              Int            @id @default(autoincrement())
-  fieldId         Int            @map("field_id")
+  id              Int                 @id @default(autoincrement())
+  fieldId         Int                 @map("field_id")
   service         Service
-  requestedDate   DateTime       @map("requested_date") @db.Date
-  receivedAt      DateTime       @map("received_at") @db.Timestamptz(3)
-  rate            Decimal        @db.Decimal(10, 2)
+  requestedDate   DateTime            @map("requested_date") @db.Date
+  receivedAt      DateTime            @map("received_at") @db.Timestamptz(3)
+  rate            Decimal             @db.Decimal(10, 2)
   basis           Basis
-  status          BookingStatus  @default(QUEUED)
-  startAt         DateTime?      @map("start_at") @db.Timestamptz(3)
-  endAt           DateTime?      @map("end_at") @db.Timestamptz(3)
+  status          BookingStatus       @default(QUEUED)
+  startAt         DateTime?           @map("start_at") @db.Timestamptz(3)
+  endAt           DateTime?           @map("end_at") @db.Timestamptz(3)
   crop            String? // the crop this time, because a field changes crop with the season
-  requestId       Int?           @map("request_id")
-  groupId         Int?           @map("group_id")
+  requestId       Int?                @map("request_id")
+  groupId         Int?                @map("group_id")
   units           Int? // weeks or months to pay for, only on a hire
-  discountPercent Int            @default(0) @map("discount_percent") // already taken off the rate
-  waitReason      String?        @map("wait_reason") // why it went back to the queue
-  acres           Decimal?       @db.Decimal(8, 2) // when only a part of the field is left to do
-  continuesId     Int?           @unique @map("continues_id") // the booking whose unfinished work this is
-  continues       Booking?       @relation("continues", fields: [continuesId], references: [id], onDelete: Restrict)
-  continuedBy     Booking?       @relation("continues")
-  travelMinutes   Int?           @map("travel_minutes") // yard to field, one way, set when it is scheduled
-  request         Request?       @relation(fields: [requestId], references: [id], onDelete: Restrict)
-  group           Group?         @relation(fields: [groupId], references: [id], onDelete: Restrict)
-  field           Field          @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  discountPercent Int                 @default(0) @map("discount_percent") // already taken off the rate
+  waitReason      String?             @map("wait_reason") // why it went back to the queue
+  acres           Decimal?            @db.Decimal(8, 2) // when only a part of the field is left to do
+  continuesId     Int?                @unique @map("continues_id") // the booking whose unfinished work this is
+  continues       Booking?            @relation("continues", fields: [continuesId], references: [id], onDelete: Restrict)
+  continuedBy     Booking?            @relation("continues")
+  travelMinutes   Int?                @map("travel_minutes") // yard to field, one way, set when it is scheduled
+  request         Request?            @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  group           Group?              @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  field           Field               @relation(fields: [fieldId], references: [id], onDelete: Restrict)
   slots           Slot[]
   job             Job?
   events          BookingEvent[]
-  followUp        FollowUp?      @relation("harvest")
-  followedUp      FollowUp?      @relation("reaper")
+  followUp        FollowUp?           @relation("harvest")
+  followedUp      FollowUp?           @relation("reaper")
+  tickets         MaintenanceTicket[]
   notices         Notice[]
 
   @@index([receivedAt, id])
@@ -437,10 +448,39 @@ model Job {
   payout            Payout?        @relation(fields: [payoutId], references: [id], onDelete: Restrict)
   earlierHours      Decimal        @default(0) @map("earlier_hours") @db.Decimal(9, 2) // on machines that broke down before this one
   earlierParts      JobPart[]
+  pauses            JobPause[]
 
   @@index([finishedAt])
   @@index([equipmentId])
   @@map("jobs")
+}
+
+enum PauseReason {
+  RAIN
+  WET_FIELD
+  FUEL
+  WAITING // for the farmer or the way to the field
+  OTHER
+  BREAKDOWN // goes on when the machine is repaired or changed
+}
+
+/// Time a running job stood still, with the engine off. A partial unique index (SQL only) allows one open pause per job.
+model JobPause {
+  id          Int         @id @default(autoincrement())
+  jobId       Int         @map("job_id")
+  reason      PauseReason
+  note        String?
+  startedAt   DateTime    @default(now()) @map("started_at") @db.Timestamptz(3)
+  startedById Int         @map("started_by")
+  endedAt     DateTime?   @map("ended_at") @db.Timestamptz(3)
+  endedById   Int?        @map("ended_by")
+  hours       Decimal?    @db.Decimal(7, 2) // lost, as the operator reported it
+  job         Job         @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  startedBy   User        @relation("pauseStartedBy", fields: [startedById], references: [id], onDelete: Restrict)
+  endedBy     User?       @relation("pauseEndedBy", fields: [endedById], references: [id], onDelete: Restrict)
+
+  @@index([jobId, id])
+  @@map("job_pauses")
 }
 
 /// The image is in Cloudflare R2. Its key stays on the server, so people open photos through the API.
@@ -632,9 +672,23 @@ model Invoice {
   cancelledAt  DateTime?     @map("cancelled_at") @db.Timestamptz(3)
   cancelReason String?       @map("cancel_reason")
   notices      Notice[]
+  onlineOrders OnlineOrder[]
 
   @@index([farmerId])
   @@map("invoices")
+}
+
+/// What a farmer started to pay online. The bill and the amount are fixed here, so the browser cannot change them.
+model OnlineOrder {
+  id        String    @id // from the payment gateway
+  invoiceId Int       @map("invoice_id")
+  amount    Decimal   @db.Decimal(12, 2)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  paidAt    DateTime? @map("paid_at") @db.Timestamptz(3)
+  invoice   Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@map("online_orders")
 }
 
 /// A partial unique index (SQL only) allows one active line per job, so work is never billed twice.
@@ -674,6 +728,7 @@ model InvoiceTool {
 enum PaymentMethod {
   CASH
   UPI
+  ONLINE // paid by the farmer on the website
 }
 
 model Payment {
@@ -681,7 +736,7 @@ model Payment {
   invoiceId    Int           @map("invoice_id")
   amount       Decimal       @db.Decimal(12, 2)
   method       PaymentMethod
-  reference    String? // UPI only. A partial unique index (SQL only) stops one transfer being counted twice.
+  reference    String? // UPI and online only. A partial unique index (SQL only) stops one transfer being counted twice.
   receivedAt   DateTime      @default(now()) @map("received_at") @db.Timestamptz(3)
   receivedById Int           @map("received_by")
   invoice      Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)

@@ -12,7 +12,7 @@ const quickButton = 'min-h-11 cursor-pointer rounded-full border border-ink/30 b
 type AmountProps = { label: string; hint?: string; /** What is owed, such as "2700.00". */ owed: string }
 
 /** The buttons move to the next full hundred. While typing, the plain input shows instead of the rolling digits. */
-function AmountInput({ label, hint, owed }: AmountProps) {
+export function AmountInput({ label, hint, owed }: AmountProps) {
   const { t } = useStaff()
   const id = useId()
   const [typed, setTyped] = useState(String(Number(owed)))
