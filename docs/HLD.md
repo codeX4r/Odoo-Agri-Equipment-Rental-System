@@ -2,7 +2,7 @@
 
 **Architecture** — One Node.js API (Express, TypeScript and Prisma) backed by PostgreSQL on Neon, with a separate web client. Redis holds only the short-lived sign-in and registration attempt counters. A single transaction can reserve a tractor, implement and operator together.
 
-**Status** — The [accounts API](AUTH.md) in `server/` supports email and password for staff and farmers. Farmers can register themselves. Staff accounts are set up in advance and controlled by the owner. The web client and rental modules in the diagram are planned.
+**Status** — The [accounts API](AUTH.md) and [mechanic API](API_CONTRACT.md#mechanic-endpoints-built) run in `server/`. Farmers can register themselves. Staff accounts are set up in advance and controlled by the owner. The web client and the remaining rental modules in the diagram are planned.
 
 ![Staff use one Node.js API with six modules backed by PostgreSQL and attachments, with optional farmer notifications.](diagrams/hld.svg)
 
@@ -16,7 +16,8 @@
 | Intake | Farmers, fields, district conversions, callback queue and groups | Staff accounts |
 | Dispatch | Rates, availability, queue, travel buffers and reservations | Equipment and operator calendars |
 | Field work | Measurements, downtime, photos, approval and fuel | Confirmed booking |
-| Fleet | Tool custody, deposits, service, breakdowns and spares | Equipment register and jobs |
+| Mechanic (built) | Shared breakdown queue, service plans, spares and repair history | Account sessions and PostgreSQL. Mechanics supply machine codes and readings directly. |
+| Fleet (planned) | Tool custody, deposits, equipment links, operator reports and dispatch blocks | Equipment register, jobs and maintenance tickets |
 | Finance | Invoices, receipts, balances and later wages, loans and subsidies | Approved jobs |
 | Reporting | Machine earnings, running expenses, idle time and village dues | Jobs, costs, availability and posted invoices |
 

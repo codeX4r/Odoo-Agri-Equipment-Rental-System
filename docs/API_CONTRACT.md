@@ -1,13 +1,13 @@
 # API contract | v1 draft
 
-REST endpoints for the [MVP](PRD.md). **Accounts are built. All other endpoints are planned.** Paths are relative to `/api/v1`. All examples use JSON over HTTPS.
+REST endpoints for the [MVP](PRD.md). **Accounts and mechanic endpoints are built.** Paths are relative to `/api/v1`. All examples use JSON over HTTPS.
 
 ## Conventions
 
 - Sign in to get a session cookie. Send it on protected requests. For authenticated writes, including logout, also send the current `csrf_token` as `X-CSRF-Token`. Login and farmer registration need neither. Planned dispatch and billing are for managers and owners. Operators will access only their assigned jobs and related bookings.
 - IDs are positive integers. Send ISO 8601 timestamps with offsets. Store UTC and display in Asia/Kolkata. Dates use YYYY-MM-DD. Decimal strings represent quantities and INR amounts.
 - POST creates return 201. Actions and reads return 200. A record response includes `id` and the saved fields. Lists return `{"items":[],"next_cursor":null}`. Use `cursor` and `limit` for paging, default 25 and maximum 100.
-- Send a unique `Idempotency-Key` for each business POST (planned, not used by the account endpoints). Store the result by user, route and key within the write transaction. Replay identical requests with the original response. Reject changed payloads under the same key with 409.
+- Send a unique `Idempotency-Key` for each business POST (implemented for mechanics, unused by accounts). Store the result by user, route and key within the write transaction. Replay identical requests with the original response. Reject changed payloads under the same key with 409.
 
 ## Account endpoints (built)
 
@@ -69,6 +69,33 @@ For example, send `POST /auth/login` with `{"email":"farmer@dharti.example","pas
 | SERVICE_UNAVAILABLE | 503 | Login and registration are paused because Redis is not reachable |
 
 See [how authentication works](AUTH.md) for a request walkthrough, check order and session changes.
+
+## Mechanic endpoints (built)
+
+Prefix all paths below with `/api/v1/mechanic`. Only signed-in mechanics with a permanent password can access the shared workshop. POST requires both `X-CSRF-Token` and `Idempotency-Key` (1–120 characters). Retry with the same JSON field order. Use decimal strings for hours and INR, integers for stock counts. Lists other than tickets return the full set.
+
+| Method and path | Input or result |
+|---|---|
+| GET /dashboard | Open tickets with breakdowns first, broken_down, overdue, due_soon, next five service readings, to_buy and purchase_total |
+| POST /service-plans | 201 · `{"machine_code":"HV-02","machine_type":"Harvester","meter_hours":"1080","next_service_hours":"1000","before_season":"Wheat, March"}`. Season is optional. |
+| POST /service-plans/{code}/meter | `{"meter_hours":"1090.5"}` |
+| GET /service-plans | Ascending hours_left with due values `overdue`, `due_soon` or `ok` |
+| POST /parts | 201 · `{"name":"Belt","fits":"HV-02","stock":0,"minimum":2,"unit_price":"1250.50"}` |
+| POST /parts/{id}/receive | `{"quantity":2}` with optional new `unit_price` |
+| GET /parts | Inventory with status, to_buy and purchase_cost |
+| POST /tickets | 201 · `{"machine_code":"HV-02","kind":"breakdown","issue":"Belt snapped","location":"Field 5"}`. Location is optional. Use `service` to start service immediately. |
+| GET /tickets | Newest first. Optional machine_code, status, cursor and limit. |
+| GET /tickets/{id} | Ticket with current service plan, parts and chronological events |
+| POST /tickets/{id}/status | Submit one transition below. Returns the updated ticket. |
+| GET /history/{code} | Completed work, parts, total parts_cost, current plan and latest completed service. Optional ISO timestamps `from` inclusive and `until` exclusive filter completed work and its total. |
+
+Start or resume with `{"status":"in_repair"}`. Pause with `{"status":"waiting_for_part","needed_part_id":1}`. Both accept an optional ISO timestamp `ready_at`. Resume before closing. Include every requested part once. A service requires `next_service_hours`, which is optional for breakdowns.
+
+```json
+{"status":"fixed","work_done":"Replaced belt","hours_spent":"2.5","parts":[{"part_id":1,"quantity":1}],"next_service_hours":"1300"}
+```
+
+Missing session returns 401, role or CSRF denial 403, missing records 404 and invalid bodies or missing keys 422. Duplicate plans, duplicate parts, a second open ticket, a lower meter, invalid transitions and unavailable parts return 409. A failed close leaves the ticket, stock and service plan unchanged.
 
 ## Planned MVP endpoints
 
@@ -150,6 +177,6 @@ Use 400 for malformed JSON, 401 for missing sessions, 403 for denied actions, 40
 {"error":{"code":"RESOURCE_BUSY","message":"Tractor 8 is already reserved.","resource_ids":[8]}}
 ```
 
-Tool loans, maintenance, reporting and automated messages are later releases and have no v1 endpoints yet.
+Tool loans, dispatch integration with maintenance, owner reporting and automated messages remain planned.
 
 [Low-level design](LLD.md) · [Summary](SUMMARY.md)

@@ -6,6 +6,8 @@ Dharti Agri Rentals serves about 1,200 farmers across 40 villages near Indore. R
 
 **Available now** — The [authentication API](AUTH.md) supports email and password for four staff roles and a demo farmer. Farmers can create their own accounts. Staff accounts are set up in advance and controlled by the owner. The screens and rental workflows below are planned.
 
+Mechanics can use the [workshop API](API_CONTRACT.md#mechanic-endpoints-built) to report breakdowns, track repairs, plan service by engine hours, manage spare parts and review machine history. Meter readings are entered manually.
+
 ## What we will build
 
 1. **Book** — Save farmers and fields once, convert local bigha to acres, capture missed calls and agree group rates.
