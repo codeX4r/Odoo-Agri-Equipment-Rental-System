@@ -17,4 +17,4 @@ Dharti Agri Rentals serves about 1,200 farmers across 40 villages near Indore. R
 
 ## Project documents
 
-[Product requirements](PRD.md) · [High-level design](HLD.md) · [Low-level design](LLD.md) · [API contract](API_CONTRACT.md)
+[Product requirements](PRD.md) · [High-level design](HLD.md) · [Low-level design](LLD.md) · [API contract](API_CONTRACT.md) · [Wireframes](wireframes/README.md)

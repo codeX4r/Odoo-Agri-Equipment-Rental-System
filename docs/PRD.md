@@ -18,7 +18,7 @@ Managers handle intake, dispatch and collections. Operators record assigned work
 | P1 · Tools | Track custody, checkout and return condition, overdue days, damage and refunds | Three days late appear separately. ₹250 damage against ₹1,000 leaves ₹750 refundable. |
 | P1 · Fleet | Log diesel per job and machine, service by engine hours, stock spares and report breakdowns | A breakdown alerts the mechanic, blocks new assignments and identifies affected farmers for notification. |
 | P1 · Operations | Operator hours and pay, straw reaper follow-ups and owner reports | Each harvest creates a follow-up request. Owners can export daily, weekly and seasonal machine income, costs, utilization and village dues. |
-| P2 · Integrations and finance | Automated Hindi SMS/WhatsApp reminders, farmer self-service, loan EMIs and subsidy claims | Paid bills stop generating reminders. The owner can track the new harvester's 40% claim through receipt. |
+| P2 · Integrations and finance | Automated Hindi SMS/WhatsApp reminders, public website, farmer self-service, loan EMIs and subsidy claims | Paid bills stop generating reminders. The owner can track the new harvester's 40% claim through receipt. |
 
 ## Business defaults from the brief
 
@@ -30,5 +30,7 @@ Managers handle intake, dispatch and collections. Operators record assigned work
 | Small tool | ₹300/day plus ₹1,000 refundable deposit |
 
 **Decisions to confirm** — District conversion factors, travel times, late-day rates and who approves disputed downtime. Keep these configurable. The MVP records payments manually and requires no payment gateway or farmer account.
+
+**Screens** — The [wireframes](wireframes/README.md) show planned screens for every role, marked with the release priorities above. Offline use on operator phones is a proposal shown there and is not yet a requirement.
 
 [Summary](SUMMARY.md) · [Architecture](HLD.md)

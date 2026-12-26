@@ -1,0 +1,148 @@
+{
+  "_note": "Fictional demo data. Phone numbers are placeholders. Bigha factors, straw reaper rate, late-day rate, wages, machine season totals, loans and prices are sample values to confirm with Dharti.",
+  "demo_now": "2027-06-15T14:30:00+05:30",
+  "districts": [
+    {"name": "Indore", "acres_per_bigha": 0.625},
+    {"name": "Dewas", "acres_per_bigha": 0.5},
+    {"name": "Ujjain", "acres_per_bigha": 0.55}
+  ],
+  "rates": [
+    {"service": "rotavator", "label": "Tractor + Rotavator", "rate": 1000, "basis": "hour", "source": "brief"},
+    {"service": "seed_drill", "label": "Seed Drill", "rate": 900, "basis": "acre", "source": "brief"},
+    {"service": "harvester", "label": "Combine Harvester", "rate": 2000, "basis": "acre", "source": "brief"},
+    {"service": "straw_reaper", "label": "Straw Reaper", "rate": 800, "basis": "acre", "source": "to confirm"},
+    {"service": "tool", "label": "Small Tool", "rate": 300, "basis": "day", "source": "brief", "deposit": 1000}
+  ],
+  "farmers": [
+    {"id": 1, "name": "Ramesh Patel", "phone": "90000 00101", "village": "Sanwer", "district": "Indore"},
+    {"id": 2, "name": "Sunita Chouhan", "phone": "90000 00102", "village": "Depalpur", "district": "Indore"},
+    {"id": 3, "name": "Mohan Lal Patidar", "phone": "90000 00103", "village": "Palia", "district": "Indore"},
+    {"id": 4, "name": "Iqbal Khan", "phone": "90000 00104", "village": "Betma", "district": "Indore"},
+    {"id": 5, "name": "Geeta Bai Malviya", "phone": "90000 00105", "village": "Hatod", "district": "Indore"},
+    {"id": 6, "name": "Rajesh Dangi", "phone": "90000 00106", "village": "Gautampura", "district": "Indore"},
+    {"id": 7, "name": "Kamla Solanki", "phone": "90000 00107", "village": "Sanwer", "district": "Indore"},
+    {"id": 8, "name": "Harish Verma", "phone": "90000 00108", "village": "Kampel", "district": "Indore"},
+    {"id": 9, "name": "Lakhan Parmar", "phone": "90000 00109", "village": "Manglia", "district": "Indore"},
+    {"id": 10, "name": "Savitri Yadav", "phone": "90000 00110", "village": "Tonk Khurd", "district": "Dewas"},
+    {"id": 11, "name": "Arjun Kushwah", "phone": "90000 00111", "village": "Depalpur", "district": "Indore"},
+    {"id": 12, "name": "Nirmala Patidar", "phone": "90000 00112", "village": "Palia", "district": "Indore"}
+  ],
+  "fields": [
+    {"id": 1, "farmer_id": 1, "crop": "Soybean", "input_area": 4.8, "unit": "bigha", "area_acres": 3.0},
+    {"id": 2, "farmer_id": 2, "crop": "Soybean", "input_area": 12, "unit": "bigha", "area_acres": 7.5},
+    {"id": 3, "farmer_id": 3, "crop": "Soybean", "input_area": 8, "unit": "bigha", "area_acres": 5.0},
+    {"id": 4, "farmer_id": 4, "crop": "Soybean", "input_area": 4, "unit": "acre", "area_acres": 4.0},
+    {"id": 5, "farmer_id": 5, "crop": "Soybean", "input_area": 6.4, "unit": "bigha", "area_acres": 4.0},
+    {"id": 6, "farmer_id": 6, "crop": "Soybean", "input_area": 9.6, "unit": "bigha", "area_acres": 6.0},
+    {"id": 7, "farmer_id": 7, "crop": "Soybean", "input_area": 2.5, "unit": "acre", "area_acres": 2.5},
+    {"id": 8, "farmer_id": 8, "crop": "Soybean", "input_area": 5, "unit": "acre", "area_acres": 5.0},
+    {"id": 9, "farmer_id": 9, "crop": "Soybean", "input_area": 3.2, "unit": "bigha", "area_acres": 2.0},
+    {"id": 10, "farmer_id": 10, "crop": "Soybean", "input_area": 10, "unit": "bigha", "area_acres": 5.0},
+    {"id": 11, "farmer_id": 11, "crop": "Soybean", "input_area": 8, "unit": "bigha", "area_acres": 5.0},
+    {"id": 12, "farmer_id": 12, "crop": "Soybean", "input_area": 4, "unit": "bigha", "area_acres": 2.5},
+    {"id": 13, "farmer_id": 1, "crop": "Wheat", "input_area": 3.2, "unit": "bigha", "area_acres": 2.0}
+  ],
+  "machines": [
+    {"resource_id": 1, "code": "T-01", "kind": "tractor", "meter": 1846.0, "next_service": 1900, "status": "Available", "season": {"jobs": 58, "worked": 410, "available": 720, "income": 392000, "diesel": 118000, "repairs": 14000, "wages": 49200}},
+    {"resource_id": 2, "code": "T-02", "kind": "tractor", "meter": 2213.5, "next_service": 2250, "status": "Available", "season": {"jobs": 52, "worked": 372, "available": 720, "income": 351000, "diesel": 107000, "repairs": 22000, "wages": 44640}},
+    {"resource_id": 3, "code": "T-03", "kind": "tractor", "meter": 1520.5, "next_service": 1600, "status": "Working", "season": {"jobs": 61, "worked": 438, "available": 720, "income": 418000, "diesel": 126000, "repairs": 9000, "wages": 52560}},
+    {"resource_id": 4, "code": "T-04", "kind": "tractor", "meter": 980.2, "next_service": 1000, "status": "Working", "season": {"jobs": 47, "worked": 335, "available": 720, "income": 322000, "diesel": 97000, "repairs": 11000, "wages": 40200}},
+    {"resource_id": 5, "code": "T-05", "kind": "tractor", "meter": 2764.0, "next_service": 2750, "status": "Breakdown", "season": {"jobs": 31, "worked": 214, "available": 640, "income": 201000, "diesel": 68000, "repairs": 71000, "wages": 25680}},
+    {"resource_id": 6, "code": "T-06", "kind": "tractor", "meter": 1205.0, "next_service": 1300, "status": "Booked", "season": {"jobs": 44, "worked": 318, "available": 720, "income": 304000, "diesel": 91000, "repairs": 8000, "wages": 38160}},
+    {"resource_id": 7, "code": "T-07", "kind": "tractor", "meter": 640.0, "next_service": 750, "status": "Available", "season": {"jobs": 22, "worked": 158, "available": 720, "income": 149000, "diesel": 46000, "repairs": 4000, "wages": 18960}},
+    {"resource_id": 8, "code": "T-08", "kind": "tractor", "meter": 3107.8, "next_service": 3150, "status": "Available", "season": {"jobs": 55, "worked": 396, "available": 720, "income": 377000, "diesel": 114000, "repairs": 19000, "wages": 47520}},
+    {"resource_id": 9, "code": "HV-01", "kind": "harvester", "meter": 1415.0, "next_service": 1500, "status": "Available", "season": {"jobs": 74, "worked": 296, "available": 400, "income": 742000, "diesel": 164000, "repairs": 38000, "wages": 35520}},
+    {"resource_id": 10, "code": "HV-02", "kind": "harvester", "meter": 1080.0, "next_service": 1000, "status": "Service due", "season": {"jobs": 49, "worked": 188, "available": 400, "income": 486000, "diesel": 109000, "repairs": 64000, "wages": 22560}},
+    {"resource_id": 16, "code": "SR-01", "kind": "straw reaper", "meter": 512.0, "next_service": 600, "status": "Available", "season": {"jobs": 38, "worked": 142, "available": 400, "income": 148000, "diesel": 43000, "repairs": 6000, "wages": 17040}},
+    {"resource_id": 17, "code": "SR-02", "kind": "straw reaper", "meter": 388.0, "next_service": 450, "status": "Available", "season": {"jobs": 19, "worked": 71, "available": 400, "income": 74000, "diesel": 22000, "repairs": 3000, "wages": 8520}}
+  ],
+  "seed_drills": [
+    {"resource_id": 11, "code": "SD-1"}, {"resource_id": 12, "code": "SD-2"}, {"resource_id": 13, "code": "SD-3"}, {"resource_id": 14, "code": "SD-4"}, {"resource_id": 15, "code": "SD-5"}
+  ],
+  "operators": [
+    {"resource_id": 18, "code": "OP-1", "name": "Mukesh Yadav", "phone": "90000 00201", "hours_june": 72, "status": "Free"},
+    {"resource_id": 19, "code": "OP-2", "name": "Dinesh Malviya", "phone": "90000 00202", "hours_june": 65, "status": "Free"},
+    {"resource_id": 20, "code": "OP-3", "name": "Kailash Verma", "phone": "90000 00203", "hours_june": 78, "status": "On job"},
+    {"resource_id": 21, "code": "OP-4", "name": "Santosh Chouhan", "phone": "90000 00204", "hours_june": 61, "status": "On job"},
+    {"resource_id": 22, "code": "OP-5", "name": "Rakesh Solanki", "phone": "90000 00205", "hours_june": 48, "status": "Free"},
+    {"resource_id": 23, "code": "OP-6", "name": "Vikram Singh", "phone": "90000 00206", "hours_june": 80, "status": "Free"},
+    {"resource_id": 24, "code": "OP-7", "name": "Jitendra Parmar", "phone": "90000 00207", "hours_june": 57, "status": "Booked"},
+    {"resource_id": 25, "code": "OP-8", "name": "Bharat Dangi", "phone": "90000 00208", "hours_june": 52, "status": "Free"},
+    {"resource_id": 26, "code": "OP-9", "name": "Suresh Kushwah", "phone": "90000 00209", "hours_june": 30, "status": "On leave"},
+    {"resource_id": 27, "code": "OP-10", "name": "Anil Rathore", "phone": "90000 00210", "hours_june": 26, "status": "On leave"}
+  ],
+  "operator_rate_per_hour": 120,
+  "group": {"id": 7, "code": "GR-07", "name": "Palia village group", "contact_farmer_id": 3, "families": 20, "service": "seed_drill", "agreed_rate": 850},
+  "requests": [
+    {"id": 61, "channel": "missed_call", "phone": "90000 00161", "received_at": "15 Jun 14:05", "who": "Unknown number", "need": "Not known yet", "status": "New"},
+    {"id": 60, "channel": "whatsapp", "phone": "90000 00160", "received_at": "15 Jun 13:20", "who": "Deepak Patidar, Palia", "need": "Seed drill, asks to go first", "status": "New"},
+    {"id": 59, "channel": "call", "phone": "90000 00107", "received_at": "15 Jun 11:45", "who": "Kamla Solanki, Sanwer", "need": "Battery sprayer, 2 days", "status": "New"},
+    {"id": 58, "channel": "missed_call", "phone": "90000 00158", "received_at": "15 Jun 09:10", "who": "Unknown number", "need": "Called back once, no answer", "status": "Callback"},
+    {"id": 57, "channel": "whatsapp", "phone": "90000 00109", "received_at": "15 Jun 08:30", "who": "Lakhan Parmar, Manglia", "need": "Seed drill, date missing", "status": "Callback"}
+  ],
+  "bookings": [
+    {"id": 41, "farmer_id": 9, "field_id": 9, "service": "rotavator", "rate": 1000, "received_at": "10 Jun 08:10", "date": "14 Jun", "start": 7, "end": 11, "tractor": "T-02", "drill": null, "operator": "OP-2", "status": "Completed"},
+    {"id": 42, "farmer_id": 1, "field_id": 1, "service": "seed_drill", "rate": 900, "received_at": "10 Jun 09:05", "date": "15 Jun", "start": 6, "end": 9, "tractor": "T-08", "drill": "SD-4", "operator": "OP-6", "status": "Completed"},
+    {"id": 43, "farmer_id": 2, "field_id": 2, "service": "rotavator", "rate": 1000, "received_at": "10 Jun 11:40", "date": "15 Jun", "start": 6, "end": 10, "tractor": "T-01", "drill": null, "operator": "OP-1", "status": "In progress"},
+    {"id": 44, "farmer_id": 4, "field_id": 4, "service": "seed_drill", "rate": 900, "received_at": "10 Jun 16:20", "date": "15 Jun", "start": 13, "end": 16, "tractor": "T-04", "drill": "SD-3", "operator": "OP-4", "status": "In progress"},
+    {"id": 45, "farmer_id": 3, "field_id": 3, "service": "seed_drill", "rate": 850, "group": 7, "received_at": "11 Jun 07:30", "date": "15 Jun", "start": 11, "end": 15, "tractor": "T-03", "drill": "SD-1", "operator": "OP-3", "status": "In progress"},
+    {"id": 46, "farmer_id": 12, "field_id": 12, "service": "seed_drill", "rate": 850, "group": 7, "received_at": "11 Jun 07:30", "date": "16 Jun", "start": 7, "end": 9, "tractor": "T-03", "drill": "SD-1", "operator": "OP-3", "status": "Scheduled"},
+    {"id": 47, "farmer_id": 7, "field_id": 7, "service": "rotavator", "rate": 1000, "received_at": "11 Jun 10:15", "date": "15 Jun", "start": 15, "end": 17, "tractor": "T-06", "drill": null, "operator": "OP-7", "status": "Scheduled"},
+    {"id": 48, "farmer_id": 6, "field_id": 6, "service": "seed_drill", "rate": 900, "received_at": "12 Jun 08:00", "date": "16 Jun", "start": 6, "end": 10, "tractor": "T-08", "drill": "SD-4", "operator": "OP-6", "status": "Scheduled"},
+    {"id": 49, "farmer_id": 8, "field_id": 8, "service": "seed_drill", "rate": 900, "received_at": "12 Jun 09:20", "date": "16 Jun", "status": "Queued"},
+    {"id": 50, "farmer_id": 11, "field_id": 11, "service": "seed_drill", "rate": 900, "received_at": "12 Jun 18:45", "date": "16 Jun", "status": "Queued"},
+    {"id": 51, "farmer_id": 10, "field_id": 10, "service": "rotavator", "rate": 1000, "received_at": "13 Jun 07:50", "date": "17 Jun", "status": "Queued", "requeued": "T-05 breakdown"},
+    {"id": 52, "farmer_id": 5, "field_id": 5, "service": "rotavator", "rate": 1000, "received_at": "13 Jun 12:30", "date": "15 Jun", "status": "Queued", "requeued": "T-05 breakdown"}
+  ],
+  "jobs": [
+    {"id": 55, "booking_id": 41, "meter_start": 2210.0, "meter_end": 2213.5, "idle_hours": 0.5, "actual_acres": 2.0, "status": "Invoiced"},
+    {"id": 56, "booking_id": 42, "meter_start": 3105.0, "meter_end": 3107.8, "idle_hours": 0, "actual_acres": 3.0, "status": "Invoiced"},
+    {"id": 57, "booking_id": 43, "meter_start": 1842.0, "meter_end": 1846.0, "idle_hours": 1.0, "actual_acres": 3.1, "status": "Awaiting approval"},
+    {"id": 58, "booking_id": 45, "meter_start": 1520.5, "status": "Running"},
+    {"id": 59, "booking_id": 44, "meter_start": 980.2, "status": "Running"}
+  ],
+  "invoices": [
+    {"id": 64, "farmer_id": 5, "date": "20 Mar", "service": "harvester", "quantity": 4, "rate": 2000, "paid": 3000, "promise": "After mandi sale"},
+    {"id": 65, "farmer_id": 6, "date": "22 Mar", "service": "harvester", "quantity": 6, "rate": 2000, "paid": 12000, "promise": "-"},
+    {"id": 66, "farmer_id": 2, "date": "25 Mar", "service": "harvester", "quantity": 7.5, "rate": 2000, "paid": 5000, "promise": "20 Jun"},
+    {"id": 67, "farmer_id": 11, "date": "28 Mar", "service": "harvester", "quantity": 5, "rate": 2000, "paid": 4000, "promise": "After mandi sale"},
+    {"id": 68, "farmer_id": 10, "date": "02 Apr", "service": "harvester", "quantity": 5, "rate": 2000, "paid": 7500, "promise": "18 Jun"},
+    {"id": 69, "farmer_id": 8, "date": "05 Apr", "service": "straw_reaper", "quantity": 5, "rate": 800, "paid": 0, "promise": "Not answering"},
+    {"id": 70, "farmer_id": 9, "date": "14 Jun", "service": "rotavator", "quantity": 3, "rate": 1000, "paid": 3000, "promise": "-"},
+    {"id": 71, "farmer_id": 1, "date": "15 Jun", "service": "seed_drill", "quantity": 3, "rate": 900, "paid": 1000, "promise": "30 Jun"}
+  ],
+  "tools": {"battery_sprayers": ["BS-01", "BS-02", "BS-03", "BS-04", "BS-05", "BS-06"], "water_pumps": ["WP-01", "WP-02", "WP-03", "WP-04"]},
+  "tool_loans": [
+    {"id": 11, "tool": "BS-03", "farmer_id": 7, "out": "09 Jun", "due": "10 Jun", "returned": "13 Jun", "late_days": 3, "condition_in": "Cracked tank", "damage": 250, "deposit": 1000, "refund": 750, "status": "Returned"},
+    {"id": 12, "tool": "WP-02", "farmer_id": 8, "out": "05 Jun", "due": "08 Jun", "returned": null, "late_days": 7, "deposit": 1000, "status": "Overdue"},
+    {"id": 13, "tool": "BS-05", "farmer_id": 12, "out": "13 Jun", "due": "15 Jun", "returned": null, "late_days": 0, "deposit": 1000, "status": "Due today"},
+    {"id": 14, "tool": "BS-01", "farmer_id": 9, "out": "14 Jun", "due": "16 Jun", "returned": null, "late_days": 0, "deposit": 1000, "status": "Out"},
+    {"id": 15, "tool": "WP-01", "farmer_id": 6, "out": "15 Jun", "due": "17 Jun", "returned": null, "late_days": 0, "deposit": 1000, "status": "Out"}
+  ],
+  "fuel": [
+    {"id": 31, "date": "14 Jun", "machine": "T-02", "job": "J-55", "litres": 18, "cost": 1656},
+    {"id": 32, "date": "14 Jun", "machine": "T-01", "job": null, "litres": 40, "cost": 3680},
+    {"id": 33, "date": "15 Jun", "machine": "T-08", "job": "J-56", "litres": 15, "cost": 1380},
+    {"id": 34, "date": "15 Jun", "machine": "T-01", "job": "J-57", "litres": 38, "cost": 3496},
+    {"id": 35, "date": "15 Jun", "machine": "T-03", "job": "J-58", "litres": 25, "cost": 2300}
+  ],
+  "parts": [
+    {"name": "Harvester drive belt", "fits": "HV-01, HV-02", "stock": 0, "minimum": 2, "cost": 4200},
+    {"name": "Hydraulic hose", "fits": "All tractors", "stock": 1, "minimum": 2, "cost": 1150},
+    {"name": "Diesel filter", "fits": "All tractors", "stock": 3, "minimum": 4, "cost": 380},
+    {"name": "Oil filter", "fits": "All tractors", "stock": 6, "minimum": 4, "cost": 420},
+    {"name": "Rotavator blade set", "fits": "Rotavators", "stock": 12, "minimum": 8, "cost": 2600},
+    {"name": "Seed tube", "fits": "SD-1 to SD-5", "stock": 9, "minimum": 5, "cost": 140}
+  ],
+  "tickets": [
+    {"id": 21, "machine": "T-05", "type": "Breakdown", "issue": "Hydraulic hose burst", "reported": "15 Jun 07:40", "status": "In repair"},
+    {"id": 20, "machine": "HV-02", "type": "Service", "issue": "Service overdue, belt worn", "reported": "12 Jun 10:00", "status": "Waiting for part"},
+    {"id": 19, "machine": "T-04", "type": "Service", "issue": "1,000 hour service", "reported": "14 Jun 17:30", "status": "Planned"}
+  ],
+  "loans": [
+    {"machine": "T-07", "bank": "Demo Bank A", "emi": 18500, "due": "05 Jul", "left": 31, "status": "Paid for June"},
+    {"machine": "T-08", "bank": "Demo Bank A", "emi": 16200, "due": "20 Jun", "left": 8, "status": "Due in 5 days"},
+    {"machine": "HV-02", "bank": "Demo Bank B", "emi": 41000, "due": "25 Jun", "left": 44, "status": "Due in 10 days"}
+  ],
+  "subsidy": {"machine": "HV-02", "price": 2400000, "percent": 40, "claim": 960000, "status": "Inspection done"}
+}

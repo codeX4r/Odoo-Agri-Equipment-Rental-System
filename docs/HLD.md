@@ -31,6 +31,6 @@
 - Queue outbound messages with the business change. Retry failed delivery independently and expose failures to staff.
 - Back up PostgreSQL and the attachment store together. Test restoration before deployment.
 
-**Repository layout** — Proposed Odoo add-ons live in `server/`. Reserve `client/` for a future standalone portal. The first release uses Odoo views.
+**Repository layout** — Proposed Odoo add-ons live in `server/`. Reserve `client/` for the future public website and farmer portal. The first release uses Odoo views.
 
 [Requirements](PRD.md) · [Implementation details](LLD.md) · [API](API_CONTRACT.md)
