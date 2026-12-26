@@ -1,9 +1,31 @@
-__pycache__/
+# Dependencies
 node_modules/
+
+# Build output and generated code
 dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+server/src/generated/
+__pycache__/
+
+# Secrets
 .env
 .env.*
 !.env.example
-server/src/generated/
+
+# Logs and local data
+*.log
+dump.rdb
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# AI tools
 .agents
 skills-lock.json
+.claude/settings.local.json

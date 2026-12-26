@@ -2,7 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 import { ZodError } from "zod";
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string) {
+  constructor(public status: number, public code: string, message: string, public extra: Record<string, unknown> = {}) {
     super(message);
   }
 }
@@ -16,7 +16,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   const send = (status: number, code: string, message: string, extra = {}) =>
     void res.status(status).json({ error: { code, message, ...extra } });
 
-  if (err instanceof ApiError) return send(err.status, err.code, err.message);
+  if (err instanceof ApiError) return send(err.status, err.code, err.message, err.extra);
   if (err instanceof ZodError) {
     const fields = err.issues.map((i) => ({ field: i.path.join("."), message: i.message }));
     return send(422, "INVALID_INPUT", "Some fields are not valid.", { fields });

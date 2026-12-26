@@ -87,10 +87,10 @@ For a well-formed request to an owner-only route, [requireRole](../server/src/li
 - **Password rules.** An owner can reset a staff member to a temporary password. New and temporary passwords require 10–128 characters. A wrong current password gives `WRONG_PASSWORD`. Reusing the current password gives `SAME_PASSWORD` if it passes the length check. These are 422 responses. The development seed accepts a shorter password and skips the first change for demo users.
 - **Staff management.** Only owners can list or update accounts. Nobody can add staff through the API. The update route accepts name, role, active status and temporary password. It rejects empty updates and changes to email or phone. A missing ID gives 404. The owner can also block or reset a farmer, but giving a farmer a role gives 409.
 - **Owner protection.** An owner can change their password through `/auth/password`. Trying to block themselves, set their own role or issue themselves a temporary password through `/users` gives 409. Owner updates lock the owner rows in order and roll back if no active owner would remain.
-- **Service failure.** If the database or Redis check fails, `GET /health` at the server root returns 503. While Redis is down, login and registration return 503 `SERVICE_UNAVAILABLE`, because passwords could otherwise be guessed without a limit. Existing sessions keep working. Unexpected errors on account routes return 500. These are separate from wrong credentials.
+- **Service failure.** If the database or Redis check fails, `GET /api/v1/health` returns 503. While Redis is down, login and registration return 503 `SERVICE_UNAVAILABLE`, because passwords could otherwise be guessed without a limit. Existing sessions keep working. Unexpected errors on account routes return 500. These are separate from wrong credentials.
 
 ## What is still planned?
 
-This is an API demo. The website, bookings, job permissions, bills and SMS codes are future work. There is no email verification or password recovery route. An owner can issue a temporary password to another staff member or a farmer.
+This is an API demo. The website, booking creation, bills and SMS codes are future work. Operators already see [only their assigned work](API_CONTRACT.md#operator-endpoints-built). There is no email verification or password recovery route. An owner can issue a temporary password to another staff member or a farmer.
 
 [Account endpoints and error codes](API_CONTRACT.md) · [Staff routes](../server/src/routes/users.ts) · [Automated tests](../server/tests/auth.test.ts)

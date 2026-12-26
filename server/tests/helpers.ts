@@ -12,7 +12,7 @@ let server: Server;
 export let base: string;
 let passwordHash: string;
 
-/** Call once at the top of each test file. Every file gets its own database and Redis from setup.ts. */
+/** Call once at the top of each test file. Every file gets its own database and Redis from the setup files. */
 export function startServer() {
   beforeAll(async () => {
     expect(env.DATABASE_URL).toContain("127.0.0.1"); // never the real database

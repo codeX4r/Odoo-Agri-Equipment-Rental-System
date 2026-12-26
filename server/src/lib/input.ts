@@ -23,3 +23,19 @@ export const decimal = (wholeDigits: number, places: number) =>
         .regex(new RegExp(`^\\d{1,${wholeDigits}}(\\.\\d{1,${places}})?$`), `Use a number with up to ${places} decimals.`)
         .refine((v) => Number(v) > 0, "Must be more than 0."),
     );
+
+/** A quantity as text, zero allowed, for example "0" or "3107.8". */
+export const quantity = (wholeDigits: number) =>
+  z.string().regex(new RegExp(`^\\d{1,${wholeDigits}}(\\.\\d{1,2})?$`), "Enter a number with at most 2 decimals, as text.");
+/** Free text in any script. PostgreSQL cannot store a null character. */
+export const text = z.string().trim().min(1).max(500).regex(/^[^\0]*$/, "Remove hidden characters.");
+
+export const day = z.iso.date();
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** The moment a calendar day starts in India. */
+export const dayStart = (date: string) => new Date(`${date}T00:00:00+05:30`);
+export const dayEnd = (date: string) => new Date(dayStart(date).getTime() + DAY_MS);
+export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+/** For DATE columns, which Prisma reads and writes as midnight UTC. */
+export const toDate = (date: string) => new Date(`${date}T00:00:00Z`);
+export const fromDate = (date: Date) => date.toISOString().slice(0, 10);
