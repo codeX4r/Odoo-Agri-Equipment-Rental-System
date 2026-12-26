@@ -67,6 +67,7 @@ const view = (r: Row, farmer: Known) => ({
   received_at: r.receivedAt.toISOString(),
   farmer: farmer ?? null, // found by phone, so a returning farmer repeats nothing
   field_id: r.fieldId,
+  has_voice: r.voiceKey !== null,
   booking_ids: r.bookings.map((b) => b.id),
   group: r.group,
 });

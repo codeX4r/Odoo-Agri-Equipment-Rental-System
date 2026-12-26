@@ -4,7 +4,7 @@ import { isCode, named, useDates } from '../live'
 import { Waiting } from '../liveUi'
 import { sum } from '../rules'
 import { useStaff } from '../staff'
-import { Facts, Note, PageHead, Panel, PanelTitle, Status } from '../ui'
+import { Button, Facts, Note, PageHead, Panel, PanelTitle, Status } from '../ui'
 import { NewProfile } from './NewProfile'
 import { useRentals } from './rentals'
 
@@ -19,7 +19,13 @@ export function FarmerBillsPage() {
 
   return (
     <>
-      <PageHead title={t('My bills', 'मेरे बिल')} body={owed ? t(`${formatMoney(String(owed))} left to pay`, `${formatMoney(String(owed))} देना बाकी है`) : t('Nothing is left to pay.', 'कुछ देना बाकी नहीं है।')} />
+      <PageHead title={t('My bills', 'मेरे बिल')} body={owed ? t(`${formatMoney(String(owed))} left to pay`, `${formatMoney(String(owed))} देना बाकी है`) : t('Nothing is left to pay.', 'कुछ देना बाकी नहीं है।')}>
+        {data.invoices.length > 0 && (
+          <Button look="plain" onClick={() => window.print()}>
+            {t('Print or save PDF', 'प्रिंट या PDF')}
+          </Button>
+        )}
+      </PageHead>
       {data.invoices.length === 0 && <Panel>{t('You have no bills yet.', 'अभी आपका कोई बिल नहीं है।')}</Panel>}
       {data.invoices.map((invoice, index) => (
         <Panel key={invoice.id} index={index} className="bg-white p-4 sm:p-5">

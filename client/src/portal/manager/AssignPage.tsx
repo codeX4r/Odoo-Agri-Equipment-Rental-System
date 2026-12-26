@@ -37,11 +37,12 @@ function AssignForm({ details, reload }: { details: BookingDetails; reload: () =
   })
   const data = options.data
   const freeOf = (kind: string) => data?.resources.filter((resource) => resource.kind === kind && !resource.reason) ?? []
-  /** The chosen one while it is free, otherwise the first free one. */
-  const choiceOf = (kind: string) => freeOf(kind).find(({ id }) => String(id) === picked[kind]) ?? freeOf(kind)[0]
+  /** The chosen one while it is free, otherwise the first free one whose service is not late. */
+  const choiceOf = (kind: string) => freeOf(kind).find(({ id }) => String(id) === picked[kind]) ?? freeOf(kind).find(({ service_hours_left: left }) => left === null || left > 0) ?? freeOf(kind)[0]
   const chosen = data?.needs.map(choiceOf) ?? []
   const isReady = chosen.length > 0 && chosen.every(Boolean)
   const needsReason = booking.status === 'queued' && (data?.waiting_longer ?? 0) > 0
+  const serviceLate = chosen.filter((resource) => resource && resource.service_hours_left !== null && resource.service_hours_left <= 0)
   const taken = data?.resources.filter((resource) => resource.reason) ?? []
 
   const why = ({ reason, booking: other }: Resource) =>
@@ -79,8 +80,13 @@ function AssignForm({ details, reload }: { details: BookingDetails; reload: () =
               label={label(kind)}
               value={String(choiceOf(kind)?.id ?? '')}
               onChange={(id) => setPicked({ ...picked, [kind]: id })}
-              options={freeOf(kind).length ? freeOf(kind).map(({ id, name }) => ({ value: String(id), label: name })) : [{ value: '', label: t('None free at this time', 'इस समय कोई खाली नहीं') }]}
+              options={freeOf(kind).length ? freeOf(kind).map(({ id, name, service_hours_left: left }) => ({ value: String(id), label: left !== null && left <= 0 ? `${name} · ${t('service late', 'सर्विस में देर')}` : name })) : [{ value: '', label: t('None free at this time', 'इस समय कोई खाली नहीं') }]}
             />
+          ))}
+          {serviceLate.map((resource) => (
+            <p key={resource!.id} role="status" className="rounded-lg border-2 border-error bg-white px-4 py-3 text-sm font-semibold text-error @md:col-span-2">
+              {t(`The service of ${resource!.name} is ${-resource!.service_hours_left!} engine hours late. It may break down in the field. Choose another machine if you can.`, `${resource!.name} की सर्विस ${-resource!.service_hours_left!} घंटे देर से है। खेत में ख़राब हो सकती है। हो सके तो दूसरी मशीन चुनें।`)}
+            </p>
           ))}
           {needsReason && (
             <div className="@md:col-span-2">

@@ -58,6 +58,8 @@ export const labels: Record<string, Words> = {
   cancelled: ['Cancelled', 'रद्द'],
   changed: ['Changed', 'बदला'],
   swapped: ['Machine changed', 'मशीन बदली'],
+  stopped: ['Work stopped', 'काम रोका'],
+  continued: ['Rest booked', 'बाकी काम बुक'],
   'Old khata': ['Old khata', 'पुराना खाता'],
   'Too much': ['Too much', 'ज़्यादा'],
   cash: ['Cash', 'नकद'],

@@ -29,7 +29,7 @@ const view = (g: Prisma.GroupGetPayload<{ include: typeof parts }>) => ({
   agreed_rate: g.agreedRate.toFixed(2),
   received_at: g.receivedAt.toISOString(),
   bookings: g.bookings.map((b) => ({
-    id: b.id, status: b.status.toLowerCase(), farmer: b.field.farmer.name, area_acres: b.field.areaAcres.toFixed(2),
+    id: b.id, status: b.status.toLowerCase(), farmer: b.field.farmer.name, area_acres: (b.acres ?? b.field.areaAcres).toFixed(2),
     requested_date: b.requestedDate.toISOString().slice(0, 10), start_at: b.startAt?.toISOString() ?? null,
   })),
 });
@@ -70,15 +70,22 @@ const members = z.strictObject({
   // A saved farmer needs only the phone. A new one also needs a name and a field size.
   rows: z.array(z.strictObject({ phone, name: personName.optional(), size: decimal(5, 2).optional() })).min(1).max(50),
 });
+/** Two people adding families to one group wait for each other here. Unfinished work that was booked again counts once. */
+export async function lockGroup(tx: Prisma.TransactionClient, id: number) {
+  await tx.$queryRaw`SELECT id FROM booking_groups WHERE id = ${id} FOR UPDATE`;
+  const group = await tx.group.findUnique({ where: { id }, include: { bookings: { where: { status: { not: "CANCELLED" }, OR: [{ continuesId: null }, { continues: { status: "CANCELLED" } }] }, select: { fieldId: true } } } });
+  if (!group) throw new ApiError(404, "NOT_FOUND", "Group not found.");
+  return group;
+}
 /** Books many families of a group in one step. Everything is saved, or nothing with a reason for each row. */
 groupsRouter.post("/:id/bookings", async (req, res) => {
   const id = recordId.parse(req.params.id);
   const body = members.parse(req.body);
   const reply = await writeOnce(req, `groups/${id}/bookings`, body, 201, async (tx, userId) => {
     if (body.requested_date < today()) throw new ApiError(422, "PAST_DATE", "Choose today or a later date.");
-    await tx.$queryRaw`SELECT id FROM booking_groups WHERE id = ${id} FOR UPDATE`; // two people adding the same family wait here
-    const group = await tx.group.findUnique({ where: { id }, include: { bookings: { where: { status: { not: "CANCELLED" } }, select: { fieldId: true } } } });
-    if (!group) throw new ApiError(404, "NOT_FOUND", "Group not found.");
+    const group = await lockGroup(tx, id);
+    const room = group.families - group.bookings.length;
+    if (body.rows.length > room) throw new ApiError(409, "GROUP_FULL", `This group has room for ${room} more of ${group.families} families.`);
     const district = await tx.district.findUnique({ where: { id: body.district_id } });
     if (!district) throw new ApiError(422, "UNKNOWN_DISTRICT", "Choose a district from the list.");
     const { basis } = await tx.serviceRate.findUniqueOrThrow({ where: { service: group.service } });

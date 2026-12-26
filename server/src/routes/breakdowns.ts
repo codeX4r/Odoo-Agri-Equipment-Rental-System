@@ -5,6 +5,7 @@ import { ApiError } from "../lib/errors.js";
 import { once } from "../lib/idempotency.js";
 import { text } from "../lib/identity.js";
 import { typeName } from "../lib/machines.js";
+import { alert } from "../lib/push.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 import { FIELD_WORK, lockBooking, meteredMachine } from "../lib/work.js";
 
@@ -43,4 +44,6 @@ breakdownsRouter.post("/", requireRole(...FIELD_WORK), async (req, res) => {
     });
   });
   res.status(reply.status).json(reply.body);
+  const { equipment, ticket_id } = reply.body as { equipment: string; ticket_id: number };
+  void alert("MECHANIC", { title: `${equipment} ख़राब हो गई · broke down`, body: issue, url: `/portal/mechanic/tickets/${ticket_id}` });
 });

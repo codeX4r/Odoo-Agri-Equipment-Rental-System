@@ -41,7 +41,7 @@ reportsRouter.get("/money", requireRole("OWNER"), async (req, res) => {
   // A job that moved to another machine is income for both, by the hours each worked.
   const shares = jobs.flatMap((j) => {
     const amount = billedQuantity(j)!.times(j.booking.rate).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
-    return machineShares(j).map((s) => ({ ...s, income: amount.times(s.share), wage: j.payout?.wage ?? operatorWage }));
+    return machineShares(j).map((s) => ({ ...s, stopped: j.status === "STOPPED", income: amount.times(s.share), wage: j.payout?.wage ?? operatorWage }));
   });
   const rows = machines.map((m) => {
     const work = shares.filter((s) => s.equipmentId === m.id);
@@ -51,7 +51,7 @@ reportsRouter.get("/money", requireRole("OWNER"), async (req, res) => {
     const repair = repairs.find((r) => r.machine_code === m.code)?._sum.parts_cost ?? zero;
     const wages = add(work.map((s) => s.hours.times(s.wage)));
     const cost = diesel.plus(repair).plus(wages);
-    return { code: m.code, kind: m.resource!.kind.toLowerCase(), jobs: work.length, hours, income, diesel, repair, wages, cost, left: income.minus(cost) };
+    return { code: m.code, kind: m.resource!.kind.toLowerCase(), jobs: work.filter((s) => !s.stopped).length, hours, income, diesel, repair, wages, cost, left: income.minus(cost) };
   });
   const total = (key: "hours" | "income" | "diesel" | "repair" | "wages" | "cost" | "left") => add(rows.map((r) => r[key])).toFixed(2);
   const received = (method: "CASH" | "UPI") => payments.find((p) => p.method === method)?._sum.amount ?? zero;
@@ -67,7 +67,7 @@ reportsRouter.get("/money", requireRole("OWNER"), async (req, res) => {
     tool_income: (tools._sum.amount ?? zero).toFixed(2),
     tool_returns: tools._count,
     loan_payments: (emis._sum.amount ?? zero).toFixed(2),
-    jobs: jobs.length,
+    jobs: jobs.filter((j) => j.status !== "STOPPED").length,
     litres: add(fuel.map((f) => f._sum.litres ?? zero)).toFixed(2),
     hours: total("hours"), income: total("income"), diesel: total("diesel"), repairs: total("repair"), wages: total("wages"), cost: total("cost"), left: total("left"),
     busy_percent: rows.length ? share(add(rows.map((r) => r.hours)), available * rows.length) : 0,

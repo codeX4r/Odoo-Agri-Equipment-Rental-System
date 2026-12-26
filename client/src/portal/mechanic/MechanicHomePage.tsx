@@ -3,6 +3,7 @@ import { named, useDates, useLoad, useRefresh } from '../live'
 import { Waiting } from '../liveUi'
 import { useStaff } from '../staff'
 import { DataTable, Facts, Figures, PageHead, Panel, PanelTitle, TextLink } from '../ui'
+import { ClosedAlerts } from './ClosedAlerts'
 import { hoursLeft, stockNames, type Part, type Plan, type Ticket } from './workshop'
 
 type Dashboard = { broken_down: number; overdue: number; due_soon: number; tickets: Ticket[]; service: Plan[]; to_buy: Part[]; purchase_total: string }
@@ -17,6 +18,7 @@ export function MechanicHomePage() {
   return (
     <>
       <PageHead title={t('Workshop', 'वर्कशॉप')} body={t('What to fix first', 'पहले क्या ठीक करना है')} />
+      <ClosedAlerts />
       <Figures
         items={[
           { label: t('Broken down', 'ख़राब मशीनें'), value: data.broken_down, to: '/portal/mechanic/tickets', color: data.broken_down ? 'bg-peach' : undefined },

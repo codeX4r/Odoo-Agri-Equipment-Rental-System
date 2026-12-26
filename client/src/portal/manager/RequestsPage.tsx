@@ -6,6 +6,7 @@ import { named, todayInIndia, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { managerPath, useStaff } from '../staff'
 import { Button, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton, TextLink } from '../ui'
+import { VoiceNote } from './VoiceNote'
 import { services, type Request, type RequestList } from './office'
 
 function AddRequest({ onSaved, onCancel }: { onSaved: () => void; onCancel: () => void }) {
@@ -72,6 +73,7 @@ function RequestDetails({ request, onChanged }: { request: Request; onChanged: (
         ]}
       />
       {request.note && <p className="mt-3 rounded-lg bg-white px-3 py-2 text-sm">“{request.note}”</p>}
+      <VoiceNote key={String(request.has_voice)} request={request} onSaved={onChanged} />
       {request.booking_ids.map((id) => (
         <span key={id} className="mr-4">
           <TextLink to={managerPath(`bookings/${id}`)}>BK-{id}</TextLink>

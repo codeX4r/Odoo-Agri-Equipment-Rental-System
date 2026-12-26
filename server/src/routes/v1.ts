@@ -29,15 +29,20 @@ import { photosRouter } from "./photos.js";
 import { ratesRouter } from "./rates.js";
 import { repairsRouter } from "./repairs.js";
 import { reportsRouter } from "./reports.js";
+import { pushRouter } from "./push.js";
 import { publicRequestsRouter, requestsRouter } from "./requests.js";
 import { settingsRouter } from "./settings.js";
+import { telephonyRouter } from "./telephony.js";
 import { toolsRouter } from "./tools.js";
 import { usersRouter } from "./users.js";
 import { villagesRouter } from "./villages.js";
+import { voiceNotesRouter } from "./voice-notes.js";
 
 /** Everything under /api/v1. Add new routes here. A change that breaks existing clients belongs in a v2 router. */
 export const v1 = Router();
 v1.use("/jobs", photosRouter); // before the 100 KB limit, because it accepts larger bodies after checking the session
+v1.use("/requests", voiceNotesRouter); // the same
+v1.use("/integrations/telephony", telephonyRouter); // reads the exact bytes, because they are signed
 v1.use(express.json({ limit: "100kb" }));
 
 v1.get("/health", async (_req, res) => {
@@ -89,3 +94,4 @@ v1.use("/villages", villagesRouter);
 v1.use("/loans", loansRouter);
 v1.use("/subsidies", subsidiesRouter);
 v1.use("/cash", cashRouter);
+v1.use("/push", pushRouter);

@@ -65,7 +65,9 @@ bookingsRouter.get("/:id/work", requireRole(...FIELD_WORK), async (req, res) => 
   res.json({ booking: bookingView(found), job: found.job && jobView(found.job), bill: bill ? billSummary(bill) : null });
 });
 
-const startBody = z.strictObject({ meter_start: quantity(7) });
+/** A machine is rarely moved a whole day without a job, so a bigger jump is usually a wrong digit. */
+const JUMP_HOURS = 24;
+const startBody = z.strictObject({ meter_start: quantity(7), checked: z.boolean().default(false) });
 
 bookingsRouter.post("/:id/jobs", requireRole(...FIELD_WORK), async (req, res) => {
   const id = recordId.parse(req.params.id);
@@ -88,6 +90,10 @@ bookingsRouter.post("/:id/jobs", requireRole(...FIELD_WORK), async (req, res) =>
       if (machine.meterHours?.gt(body.meter_start)) {
         const last = machine.meterHours.toFixed(2);
         throw new ApiError(422, "METER_TOO_LOW", `The last reading for ${machine.code} was ${last}.`, { last_reading: last });
+      }
+      if (!body.checked && machine.meterHours?.plus(JUMP_HOURS).lt(body.meter_start)) {
+        const last = machine.meterHours.toFixed(2);
+        throw new ApiError(422, "METER_JUMP", `The last reading for ${machine.code} was ${last}. Check the meter again.`, { last_reading: last });
       }
       await saveMeter(tx, machineId, body.meter_start);
       await tx.booking.update({ where: { id }, data: { status: "IN_PROGRESS" } });

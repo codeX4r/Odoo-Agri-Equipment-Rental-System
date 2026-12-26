@@ -23,6 +23,7 @@ export type Request = {
   received_at: string
   farmer: { id: number; name: string; village: string } | null
   field_id: number | null
+  has_voice: boolean
   booking_ids: number[]
   group: { id: number; name: string } | null
 }
@@ -42,6 +43,7 @@ export type Group = {
 export type BookingDetails = {
   booking: Booking
   queue_place: number | null
+  continued_by: number | null // the booking with the rest of this work
   travel_minutes: number
   travel_saved: boolean // false while the village has no time of its own
   job: Job | null
@@ -55,6 +57,7 @@ export type Resource = {
   name: string
   reason: 'booked' | 'on_leave' | 'in_repair' | 'out_of_use' | 'stopped' | null
   booking: { id: number; farmer: string; busy_from: string; busy_until: string } | null
+  service_hours_left: number | null // below 0 when the service is late
 }
 export type Options = { needs: string[]; waiting_longer: number; resources: Resource[] }
 /** Words from labels.ts for why something cannot be used. */

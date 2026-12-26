@@ -33,7 +33,7 @@ Mistakes are cancelled with a reason instead of deleted, and the owner can read 
 
 Operators take cash or UPI in the field right after the farmer agrees. The owner records loan EMIs and follows the 40% subsidy claim step by step. A job can move to another machine after a breakdown, and cash is followed until it reaches the office. Every page works with real records.
 
-**Still to build** — Offline work for operators, automatic missed-call capture and automatic messages are not built.
+**Still to do** — Offline work for operators is not built. Automatic missed calls and messages are ready on our side and need a paid provider.
 
 ## Project documents
 

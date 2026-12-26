@@ -5,10 +5,10 @@ import type { Prisma, ResourceKind } from "../generated/prisma/client.js";
 import { logActivity } from "../lib/activity.js";
 import { ApiError } from "../lib/errors.js";
 import { writeOnce } from "../lib/idempotency.js";
-import { id as recordId, quantity } from "../lib/input.js";
+import { id as recordId, quantity, text } from "../lib/input.js";
 import { typeName } from "../lib/machines.js";
 import { currentAuth, requireRole } from "../lib/session.js";
-import { OFFICE } from "../lib/work.js";
+import { OFFICE, setMeter } from "../lib/work.js";
 
 /** Machines and seed drills that can be booked. */
 export const equipmentRouter = Router();
@@ -71,6 +71,21 @@ equipmentRouter.post("/", requireRole("OWNER"), async (req, res) => {
         data: { machine_code: body.code, machine_type: typeName(body.kind), meter_hours: body.meter_hours!, next_service_hours: body.next_service_hours! },
       });
     }
+    return (await views(tx, { id }))[0]!;
+  });
+  res.status(reply.status).json(reply.body);
+});
+
+/** The hour meter was read wrong or replaced. Correct a wrong job first, because its hours and pay come from its own readings. */
+equipmentRouter.post("/:id/meter", requireRole("OWNER"), async (req, res) => {
+  const id = recordId.parse(req.params.id);
+  const body = z.strictObject({ meter_hours: quantity(7), reason: text }).parse(req.body);
+  const reply = await writeOnce(req, `equipment/${id}/meter`, body, 200, async (tx) => {
+    await tx.$queryRaw`SELECT id FROM equipment WHERE id = ${id} FOR UPDATE`;
+    const machine = await tx.equipment.findUnique({ where: { id } });
+    if (!machine?.meterHours) throw new ApiError(404, "NOT_FOUND", "No machine with an hour meter has this number.");
+    if (await tx.job.findFirst({ where: { equipmentId: id, status: "RUNNING" } })) throw new ApiError(409, "MACHINE_IN_USE", `${machine.code} is working now. Correct the job instead.`);
+    await setMeter(tx, id, body.meter_hours);
     return (await views(tx, { id }))[0]!;
   });
   res.status(reply.status).json(reply.body);

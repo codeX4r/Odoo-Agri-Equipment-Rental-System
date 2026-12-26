@@ -3,7 +3,7 @@ import { api } from '../../api'
 import { formatRupees } from '../../rates'
 import { useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
-import type { Leave } from '../operator/LeavePage'
+import { canTakeBack, type Leave } from '../operator/leave'
 import { meterText, photoUrl, type Booking, type Job, type Page, type Work } from '../operator/work'
 import { useStaff } from '../staff'
 import { DataTable, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, TextButton } from '../ui'
@@ -20,6 +20,7 @@ export function ApprovalsPage() {
   const { t, label } = useStaff()
   const { date } = useDates()
   const leaves = useLoad<Page<Leave>>('/leave?status=pending&limit=100')
+  const approved = useLoad<Page<Leave>>('/leave?status=approved&limit=100')
   const disputes = useLoad('disputes', loadDisputes)
   const { send, busy, failure } = useSend()
   const [done, setDone] = useState('')
@@ -28,8 +29,10 @@ export function ApprovalsPage() {
     setDone('')
     if (await send(path, body, { version })) setDone(message)
     leaves.reload()
+    approved.reload()
     disputes.reload()
   }
+  const away = approved.data?.items.filter(canTakeBack) ?? []
 
   if (!leaves.data || !disputes.data) {
     return (
@@ -67,6 +70,20 @@ export function ApprovalsPage() {
           )}
         />
       </Panel>
+      {away.length > 0 && (
+        <Panel index={1}>
+          <PanelTitle>{t('Approved leave', 'मंज़ूर छुट्टी')}</PanelTitle>
+          <DataTable
+            rows={away}
+            rowKey={(leave) => leave.id}
+            columns={[
+              { label: t('Operator', 'ऑपरेटर'), value: (leave) => leave.operator },
+              { label: t('Days', 'दिन'), value: (leave) => `${date(leave.from_date)} - ${date(leave.to_date)}` },
+            ]}
+            actions={(leave) => <TextButton onClick={() => answer(`/leave/${leave.id}/cancel`, {}, t('The operator can be booked again.', 'ऑपरेटर को फिर काम दे सकते हैं।'))}>{t('Back at work', 'काम पर लौटे')}</TextButton>}
+          />
+        </Panel>
+      )}
       {disputes.data.length === 0 && <Panel index={1}>{t('No disputed work.', 'कोई विवाद नहीं है।')}</Panel>}
       {disputes.data.map(({ booking, job }) => (
         <Panel key={job.id} index={1}>

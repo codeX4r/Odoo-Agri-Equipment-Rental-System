@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { named, todayInIndia, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { useStaff } from '../staff'
-import { DataTable, Input, Note, PageHead, Panel, PanelTitle, StaffForm } from '../ui'
+import { DataTable, Input, Note, PageHead, Panel, PanelTitle, StaffForm, TextButton } from '../ui'
+import { canTakeBack, type Leave } from './leave'
 import type { Page } from './work'
-
-export type Leave = { id: number; operator: string; from_date: string; to_date: string; reason: string; status: string }
 
 export function LeavePage() {
   const { t } = useStaff()
@@ -50,6 +49,18 @@ export function LeavePage() {
             { label: t('Reason', 'कारण'), value: (leave) => leave.reason, wrap: true },
             { label: t('Status', 'स्थिति'), value: (leave) => named(leave.status), look: 'status' },
           ]}
+          actions={(leave) =>
+            canTakeBack(leave) && (
+              <TextButton
+                onClick={async () => {
+                  await send(`/leave/${leave.id}/cancel`, {})
+                  reload()
+                }}
+              >
+                {leave.from_date < todayInIndia() ? t('I am back', 'काम पर वापस') : t('Take back', 'वापस लें')}
+              </TextButton>
+            )
+          }
         />
       </Panel>
     </>

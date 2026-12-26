@@ -13,6 +13,7 @@ const problems: Record<string, Words> = {
   MACHINE_IN_USE: ['This machine is still running another job. Finish that one first.', 'यह मशीन अभी दूसरे काम पर है। पहले वह काम पूरा करें।'],
   NO_MACHINE: ['No machine is assigned. Call the manager.', 'कोई मशीन तय नहीं है। मैनेजर को फ़ोन करें।'],
   IDLE_TOO_LONG: ['Time lost cannot be more than the hours on the meter.', 'खोया समय मीटर के घंटों से ज़्यादा नहीं हो सकता।'],
+  TOO_MANY_HOURS: ['The meter reading is too high for this job. Look at the meter again.', 'मीटर की संख्या इस काम के लिए बहुत ज़्यादा है। मीटर फिर देखें।'],
   ACRES_REQUIRED: ['Enter the acres done.', 'कितने एकड़ काम हुआ, लिखें।'],
   LEAVE_OVERLAP: ['Leave is already requested for some of these days.', 'इनमें से कुछ दिनों की छुट्टी पहले ही माँगी गई है।'],
   PAST_DATE: ['This day or time has already passed.', 'यह दिन या समय बीत चुका है।'],
@@ -37,6 +38,15 @@ const problems: Record<string, Words> = {
   NO_CASH: ['This operator carries no cash now.', 'इस ऑपरेटर के पास अभी नकद नहीं है।'],
   AREA_TOO_SMALL: ['The field must be at least 0.01 acre.', 'खेत कम से कम 0.01 एकड़ का होना चाहिए।'],
   ROWS_TO_CORRECT: ['Nothing was saved. Correct the rows marked in red.', 'कुछ सहेजा नहीं गया। लाल निशान वाली पंक्तियाँ ठीक करें।'],
+  METER_JUMP: ['This is much higher than the last reading. Look at the meter again.', 'यह पिछली रीडिंग से बहुत ज़्यादा है। मीटर फिर देखें।'],
+  TOO_MANY_ACRES: ['This is more than the size of the field. Check the acres again.', 'यह खेत के आकार से ज़्यादा है। एकड़ फिर देखें।'],
+  NOTHING_LEFT: ['The whole field is done, so nothing is left for later.', 'पूरा खेत हो गया है, इसलिए बाद के लिए कुछ बाकी नहीं है।'],
+  ALREADY_CONTINUED: ['The rest of this work is already booked.', 'बाकी काम पहले से बुक है।'],
+  ALREADY_PAID_OUT: ['The operator is already paid for these hours, so they cannot change.', 'इन घंटों का वेतन दिया जा चुका है, इसलिए ये नहीं बदल सकते।'],
+  REQUEST_USED: ['This request is already booked for someone else.', 'यह अनुरोध किसी और के लिए बुक हो चुका है।'],
+  GROUP_FULL: ['All families of this group are booked.', 'इस समूह के सभी परिवार बुक हो चुके हैं।'],
+  SAME_VILLAGE: ['Choose two different villages.', 'दो अलग गाँव चुनें।'],
+  BAD_VOICE: ['This file is not a voice note.', 'यह फ़ाइल आवाज़ का संदेश नहीं है।'],
   INVALID_INPUT: ['Please check what you typed.', 'कृपया लिखी हुई जानकारी जाँचें।'],
 }
 

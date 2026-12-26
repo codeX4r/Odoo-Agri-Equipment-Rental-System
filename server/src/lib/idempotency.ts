@@ -39,10 +39,10 @@ export async function once(
 
 /** A business write that is not tied to one locked record: copies of the request wait for each other on the user. */
 export const writeOnce = (
-  req: Request, route: string, input: unknown, status: number, work: (tx: Prisma.TransactionClient, userId: number) => Promise<Prisma.JsonObject>,
+  req: Request, route: string, input: unknown, status: number, work: (tx: Prisma.TransactionClient, userId: number) => Promise<Prisma.JsonObject>, timeout = 15_000,
 ): Promise<Reply> =>
   db.$transaction(async (tx) => {
     const userId = currentAuth(req).user.id;
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR NO KEY UPDATE`;
     return once(tx, req, route, input, status, () => work(tx, userId));
-  }, { timeout: 15_000 });
+  }, { timeout });

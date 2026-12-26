@@ -1,5 +1,6 @@
 import type { Prisma, ResourceKind, Service } from "../generated/prisma/client.js";
 import { dayStart, dayEnd, fromDate } from "./input.js";
+import { drives, fits, slotsAround, workOf, type BusySlot, type Work } from "./travel.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -10,7 +11,6 @@ export const NEEDS: Record<Service, ResourceKind[]> = {
   HARVESTER: ["HARVESTER", "OPERATOR"],
   STRAW_REAPER: ["STRAW_REAPER", "OPERATOR"],
 };
-export const DEFAULT_TRAVEL_MINUTES = 30;
 
 /** Machines with an engine, by the name the workshop uses. */
 const ENGINES: Record<string, ResourceKind> = { tractor: "TRACTOR", harvester: "HARVESTER", "straw reaper": "STRAW_REAPER" };
@@ -37,9 +37,10 @@ export type Reason = "booked" | "on_leave" | "in_repair" | "out_of_use" | "stopp
 
 /**
  * All resources of these kinds, each with the reason it cannot be used in this period, or null when it is free.
- * `except` is the booking being moved, whose own slots do not count.
+ * `except` is the booking being moved, whose own slots do not count. With `work`, the drive from the job before
+ * and to the job after is worked out from the villages. Without it, only the reserved time counts.
  */
-export async function checkResources(tx: Tx, kinds: ResourceKind[], busy: Busy, except?: number) {
+export async function checkResources(tx: Tx, kinds: ResourceKind[], busy: Busy, except?: number, work?: Work) {
   const resources = await tx.resource.findMany({
     where: { kind: { in: kinds }, OR: [{ equipmentId: { not: null } }, { operator: { role: "OPERATOR" } }] },
     orderBy: { id: "asc" },
@@ -51,19 +52,18 @@ export async function checkResources(tx: Tx, kinds: ResourceKind[], busy: Busy, 
           leaves: { where: { status: "APPROVED" }, select: { fromDate: true, toDate: true } },
         },
       },
-      slots: {
-        where: { active: true, busyFrom: { lt: busy.until }, busyUntil: { gt: busy.from }, ...(except && { bookingId: { not: except } }) },
-        orderBy: { busyFrom: "asc" },
-        take: 1,
-        include: { booking: { include: { field: { include: { farmer: { select: { name: true } } } } } } },
-      },
     },
   });
   const codes = resources.flatMap((r) => r.equipment?.code ?? []);
+  const plans = await tx.servicePlan.findMany({ where: { machine_code: { in: codes } } });
+  const d = await drives(tx);
+  const near = (await slotsAround(tx, { in: resources.map((r) => r.id) }, busy.from, busy.until)).filter((s) => s.bookingId !== except);
+  const inTheWay = (s: BusySlot) => (work ? !fits(workOf(s, d), work, d) : !s.released && s.busyFrom < busy.until && s.busyUntil > busy.from);
   const repairs = await tx.maintenanceTicket.findMany({ where: { machine_code: { in: codes }, status: { not: "fixed" } } });
 
   return resources.map((r) => {
-    const slot = r.slots[0];
+    const slot = near.find((s) => s.resourceId === r.id && inTheWay(s));
+    const plan = plans.find((p) => p.machine_code === r.equipment?.code);
     const repair = repairs.find((t) => t.machine_code === r.equipment?.code);
     const onLeave = r.operator?.leaves.some((l) => dayStart(fromDate(l.fromDate)) < busy.until && dayEnd(fromDate(l.toDate)) > busy.from);
     const reason: Reason | null =
@@ -82,6 +82,7 @@ export async function checkResources(tx: Tx, kinds: ResourceKind[], busy: Busy, 
       booking: reason === "booked" && slot
         ? { id: slot.bookingId, farmer: slot.booking.field.farmer.name, busy_from: slot.busyFrom.toISOString(), busy_until: slot.busyUntil.toISOString() }
         : null,
+      service_hours_left: plan ? Number(plan.next_service_hours.minus(plan.meter_hours)) : null,
     };
   });
 }

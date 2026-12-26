@@ -3,9 +3,9 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { logActivity } from "../lib/activity.js";
 import { text } from "../lib/identity.js";
-import { DEFAULT_TRAVEL_MINUTES } from "../lib/machines.js";
 import { currentAuth, requireRole } from "../lib/session.js";
-import { villageKey } from "../lib/travel.js";
+import { ApiError } from "../lib/errors.js";
+import { DEFAULT_TRAVEL_MINUTES, villageKey } from "../lib/travel.js";
 import { OFFICE } from "../lib/work.js";
 
 /** How far each village is from the yard. New bookings hold the machine for the drive there and back. */
@@ -13,7 +13,7 @@ export const villagesRouter = Router();
 villagesRouter.use(requireRole(...OFFICE));
 
 villagesRouter.get("/", async (_req, res) => {
-  const [farmers, times] = await Promise.all([db.farmer.groupBy({ by: ["village"], _count: true, orderBy: { village: "asc" } }), db.village.findMany()]);
+  const [farmers, times, pairs] = await Promise.all([db.farmer.groupBy({ by: ["village"], _count: true, orderBy: { village: "asc" } }), db.village.findMany(), db.villageDrive.findMany({ orderBy: [{ fromKey: "asc" }, { toKey: "asc" }] })]);
   const villages = new Map<string, { name: string; farmers: number }>();
   for (const f of farmers) {
     const seen = villages.get(villageKey(f.village));
@@ -23,6 +23,7 @@ villagesRouter.get("/", async (_req, res) => {
   res.json({
     default_minutes: DEFAULT_TRAVEL_MINUTES,
     items: [...villages].map(([key, v]) => ({ ...v, travel_minutes: times.find((t) => t.key === key)?.travelMinutes ?? null })),
+    drives: pairs.map((p) => ({ from: villages.get(p.fromKey)?.name ?? p.fromKey, to: villages.get(p.toKey)?.name ?? p.toKey, minutes: p.minutes })),
   });
 });
 
@@ -34,4 +35,17 @@ villagesRouter.put("/", async (req, res) => {
     await logActivity(tx, currentAuth(req).user.id, "villages/travel", null, `${name}: ${travel_minutes} minutes`);
   });
   res.json({ name, travel_minutes });
+});
+
+/** The drive between two villages. Without one a machine is planned through the yard. `null` removes it. */
+villagesRouter.put("/drive", async (req, res) => {
+  const { from, to, minutes } = z.strictObject({ from: text(100), to: text(100), minutes: z.int().min(0).max(240).nullable() }).parse(req.body);
+  const [fromKey, toKey] = [villageKey(from), villageKey(to)].sort() as [string, string];
+  if (fromKey === toKey) throw new ApiError(422, "SAME_VILLAGE", "Choose two different villages.");
+  await db.$transaction(async (tx) => {
+    if (minutes === null) await tx.villageDrive.deleteMany({ where: { fromKey, toKey } });
+    else await tx.villageDrive.upsert({ where: { fromKey_toKey: { fromKey, toKey } }, update: { minutes }, create: { fromKey, toKey, minutes } });
+    await logActivity(tx, currentAuth(req).user.id, "villages/travel", null, `${from} to ${to}: ${minutes === null ? "removed" : `${minutes} minutes`}`);
+  });
+  res.json({ from, to, minutes });
 });

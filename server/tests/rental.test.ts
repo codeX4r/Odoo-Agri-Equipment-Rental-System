@@ -25,8 +25,8 @@ async function setup() {
     const engine = kind === "tractor" ? { meter_hours: "100", next_service_hours: "250" } : {};
     expect((await post(owner, "/equipment", { code, kind, ...engine })).status).toBe(201);
   }
-  const farmer = async (name: string) => {
-    const f = (await post(manager, "/farmers", { name, phone: String(++phones), village: "Sanwer", district_id: district.id })).body;
+  const farmer = async (name: string, village = "Sanwer") => {
+    const f = (await post(manager, "/farmers", { name, phone: String(++phones), village, district_id: district.id })).body;
     const field = (await post(manager, `/farmers/${f.id}/fields`, { crop: "Soybean", input_area: "4.8", unit: "bigha" })).body;
     return { ...f, field_id: field.id as number };
   };
@@ -52,7 +52,7 @@ async function approved(s: Awaited<ReturnType<typeof setup>>, field_id: number, 
   const meter = String((await db.equipment.findUniqueOrThrow({ where: { code: names[0]! } })).meterHours);
   const job = (await post(s.operator, `/bookings/${b.id}/jobs`, { meter_start: meter })).body;
   const photo = await db.jobPhoto.create({ data: { jobId: job.id, filename: "f.jpg", contentType: "image/jpeg", storageKey: randomUUID(), uploadedById: s.operator.id } });
-  const done = { meter_end: String(Number(meter) + 3), idle_hours: "0", actual_acres: acres, photo_id: photo.id };
+  const done = { checked: true, meter_end: String(Number(meter) + 3), idle_hours: "0", actual_acres: acres, photo_id: photo.id };
   expect((await post(s.operator, `/jobs/${job.id}/finish`, done, { "If-Match": '"1"' })).status).toBe(200);
   return { id: job.id as number, booking_id: b.id as number, approve: () => post(s.operator, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"2"' }) };
 }
@@ -143,7 +143,7 @@ describe("dispatch", () => {
 
   test("travel counts, approved leave counts, and jobs can follow each other", async () => {
     const s = await setup();
-    const [a, b] = [await s.book((await s.farmer("A")).field_id), await s.book((await s.farmer("B")).field_id)];
+    const [a, b] = [await s.book((await s.farmer("A")).field_id), await s.book((await s.farmer("B", "Palia")).field_id)];
     expect((await post(s.manager, `/bookings/${a.id}/schedule`, await s.slot(a.id, T1))).status).toBe(200);
     // 09:00 to 09:30 is the drive back, and the next one needs 30 minutes to get there.
     expect((await post(s.manager, `/bookings/${b.id}/schedule`, await s.slot(b.id, T1, 1, "09:30", "11:00"))).code).toBe("RESOURCE_BUSY");
@@ -337,7 +337,7 @@ describe("a whole group in one step", () => {
 
     const rows = [{ phone: known.phone }, ...Array.from({ length: 19 }, (_, n) => fresh(n))];
     const both = await Promise.all([1, 2].map(() => post(s.manager, path, { ...shared, rows })));
-    expect(both.map((r) => r.status).sort()).toEqual([201, 422]); // sent twice, booked once
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]); // sent twice, booked once
     expect(both.find((r) => r.status === 201)!.body).toMatchObject({ added: 20 });
     const queue = (await get(s.manager, "/bookings?status=queued&limit=100")).items;
     expect(queue).toHaveLength(20);
@@ -657,7 +657,7 @@ describe("finding the field", () => {
     await post(s.manager, `/bookings/${b.id}/schedule`, { ...(await s.slot(b.id, T1)), travel_minutes: 50 });
     expect((await get(s.operator, `/bookings/${b.id}/work`)).booking).toMatchObject({ field: { name: "Near the well" }, leave_at: new Date(at(1, "05:10")).toISOString() });
     // The first drive is remembered. A different one later only changes that booking.
-    expect(await get(s.manager, "/villages")).toEqual({ default_minutes: 30, items: [{ name: "Sanwer", farmers: 1, travel_minutes: 50 }] });
+    expect(await get(s.manager, "/villages")).toEqual({ default_minutes: 30, drives: [], items: [{ name: "Sanwer", farmers: 1, travel_minutes: 50 }] });
     const c = await s.book(ramesh.field_id);
     expect(await get(s.manager, `/bookings/${c.id}/options?${span}`)).toMatchObject({ travel_minutes: 50, travel_saved: true });
     await post(s.manager, `/bookings/${c.id}/schedule`, { ...(await s.slot(c.id, T1, 2)), travel_minutes: 10 });

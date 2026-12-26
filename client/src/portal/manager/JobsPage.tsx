@@ -113,7 +113,7 @@ function WaitingJob({ item, onChanged }: { item: OfficeJob; onChanged: () => voi
   )
 }
 
-const tabs = ['approved', 'awaiting_approval', 'disputed', 'running', 'invoiced'] as const
+const tabs = ['approved', 'awaiting_approval', 'disputed', 'running', 'invoiced', 'stopped'] as const
 
 export function JobsPage() {
   const { t, label } = useStaff()

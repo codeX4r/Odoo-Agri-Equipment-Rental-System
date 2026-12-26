@@ -50,6 +50,8 @@ PostgreSQL tables for the [architecture](HLD.md), managed with Prisma. Each row 
 | subsidy_steps | subsidy_id, stage, done_on, note, user_id |
 | operator_leaves | operator_id, from_date, to_date (both included), reason, status, decided_by, decided_at |
 | invoice_tools | invoice_id, tool_loan_id, amount, active. What a returned tool cost, on a bill. A partial unique index allows one active charge per loan. |
+| village_drives | from_key, to_key (primary key, in alphabetical order), minutes |
+| push_subscriptions | endpoint (primary key), user_id, p256dh, auth |
 | idempotency_keys | user_id, route and key (primary key), request_hash, status, response. Kept, so late retries stay safe. |
 
 Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use email and password. A farmer can have an account in `users`, a rental record in `farmers`, or both linked by `user_id`.
@@ -128,6 +130,12 @@ All of these are built. The booking steps from scheduled to completed happen thr
 - Seed drill example — 3 × ₹900 = ₹2,700. A ₹1,000 receipt reduces the invoice balance to ₹1,700. Credit is an outstanding balance.
 - Tool hire = days from out to due × day rate. Late days = max(0, local return date − due date). Charge separately. Refund = max(0, deposit − damage). Record excess damage separately. The charge goes on a bill when the tool is back: a paid one for cash or UPI, or the farmer's newest unpaid bill when they pay later. A late tool that is still out is shown next to money owed, because its charge grows every day.
 - Income of a machine is the approved work finished in the period, billed or not, on the machine whose meter was read. Its cost is diesel filled, parts used in finished repairs and wages. Busy share = hours on the meter ÷ (days so far × `work_day_hours`). Seed drills are not included. Loan payments are shown apart, never as a running cost.
+- `slots.released` marks work that is over. Finishing or stopping work sets it, so the machine and operator can be promised again at once. The overlap constraint only covers active slots that are not released.
+- The drive between two jobs is 0 in the same village, the saved drive between two villages, or the way through the yard, whichever is shorter. Moving a booking gives its neighbours their drive back.
+- Work that cannot go on is `STOPPED` when nothing was done. Its booking is cancelled and a new one (`continues_id`) keeps the request time, price and group. Unfinished work gets the same kind of booking with the acres left in `bookings.acres`.
+- A request gives its early place only to the phone number that asked, and a group only to as many bookings as it has families.
+- Every hour the server prepares reminders for unpaid bills older than a week, except those reminded this week or promised for a later day.
+- The hours on the meter of a job cannot be more than the hours since it started. Up to 24 are always accepted, because work may be entered later the same day.
 - A job that moved to another machine gives each machine its own hours, and income by its share of the hours.
 - An operator carries the cash payments they recorded until the office takes them. UPI goes straight to the bank.
 - An instalment is due on the same day each month, or the last day of a shorter month. Only the last one can be taken back.

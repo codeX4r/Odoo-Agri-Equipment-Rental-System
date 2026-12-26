@@ -23,7 +23,7 @@
 
 ## How a rental moves through the system
 
-1. The website form creates a request, or staff enter a call, missed call or WhatsApp message. Automatic missed-call capture is planned. Staff link it to a farmer and field.
+1. The website form creates a request, or staff enter a call, missed call or WhatsApp message. A signed endpoint can add missed calls by itself once a provider is connected. Staff link it to a farmer and field.
 2. Dispatch reserves all required resources and saves the agreed rate. A Hindi confirmation becomes available after commit.
 3. The assigned operator records work, saving locally when offline and automatically uploading when connected. Farmer approval, or an audited Manager/Owner resolution of a dispute, locks the measurements used for billing after server validation.
 4. Finance posts an invoice and applies receipts. Reports use its remaining balance.
@@ -39,7 +39,7 @@
 
 ## Required P0 integrations
 
-Both are planned. The API already supports safe retries and job versions for offline work.
+Offline work is planned. Missed calls have a signed endpoint that waits for a provider. The API already supports safe retries and job versions for offline work.
 
 **Offline operator client** — Use a service worker for the app shell and IndexedDB for assigned jobs, queued actions and photo blobs. Save locally before showing success. Retry automatically on reconnection and app resume; background sync is an enhancement where supported, not the only retry mechanism. Browser-closed uploads wait until the platform permits execution or the app reopens. Show pending, synced and needs-review states. Revalidate session, assignment and job state on the server; never silently overwrite a conflict or discard unsynced work. Local storage is scoped to the signed-in user and must not be exposed to a different account.
 

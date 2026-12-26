@@ -15,13 +15,14 @@ export type Booking = {
   group: { id: number; name: string } | null
   request_id: number | null
   wait_reason: string | null
+  continues_id: number | null // the booking whose unfinished work this is
   resources: { id: number; kind: string; name: string | null }[]
   meter: { equipment_id: number; equipment: string; last_reading: string | null } | null
 }
 export type Job = {
   id: number
   booking_id: number
-  status: 'running' | 'awaiting_approval' | 'disputed' | 'approved' | 'invoiced'
+  status: 'running' | 'awaiting_approval' | 'disputed' | 'approved' | 'invoiced' | 'stopped'
   version: number
   meter_start: string
   meter_end: string | null

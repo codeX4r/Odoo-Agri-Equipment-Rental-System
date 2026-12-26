@@ -20,6 +20,7 @@ import { RainPage } from './manager/RainPage'
 import { RequestsPage } from './manager/RequestsPage'
 import { ReturnToolPage } from './manager/ReturnToolPage'
 import { SchedulePage } from './manager/SchedulePage'
+import { StatementPage } from './manager/StatementPage'
 import { ToolsPage } from './manager/ToolsPage'
 import { VillagesPage } from './manager/VillagesPage'
 import { WorkshopPage } from './manager/WorkshopPage'
@@ -54,6 +55,7 @@ export default function StaffPortal({ role }: { role: 'manager' | 'owner' }) {
           <Route path="farmers" element={<FarmersPage />} />
           <Route path="farmers/import" element={<ImportPage />} />
           <Route path="farmers/:id" element={<FarmerPage />} />
+          <Route path="farmers/:id/statement" element={<StatementPage />} />
           <Route path="villages" element={<VillagesPage />} />
           <Route path="jobs" element={<JobsPage />} />
           <Route path="invoices" element={<InvoicesPage />} />

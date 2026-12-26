@@ -22,7 +22,7 @@ People sign in on the website with a real account, and each person can open only
 | Farmer | Own details and fields, asking for a machine, place in the queue, approving work, bills and tools at home | Paying online |
 | Operator | Assigned work, photo, farmer's answer, diesel, breakdown reports, money collected in the field, hours, pay and leave | Offline work |
 | Mechanic | Repairs, alerts from the field, service plan, spare parts and machine history | Assigned tickets |
-| Manager | Dashboard, requests, groups, bookings, queue, schedule, jobs, bills and payments, farmers and fields, diesel, diesel check, tool rentals, workshop progress, harvest follow-up, messages, farmer import, leave and disputes | Sending messages automatically |
+| Manager | Dashboard, requests, groups, bookings, queue, schedule, jobs, bills and payments, farmers and fields, diesel, diesel check, tool rentals, workshop progress, harvest follow-up, messages, farmer import, leave and disputes | Sending messages automatically needs a paid service. The connection is ready. |
 | Owner | Accounts: add staff, stop, allow again and temporary password. Activity log. Dashboard, machine profit, dues, operator pay, reports, machines, tools, rates, bigha sizes, diesel, loans and subsidy claims. | None |
 
 ### Sign-in available today
@@ -43,7 +43,7 @@ In the operator portal, operators can see their assigned bookings, record meter 
 
 ### Booking, dispatch and bills available today
 
-The website form, calls, missed calls and WhatsApp go in one inbox. Staff type missed calls in, because no phone provider is connected. A request leaves the inbox only when it is booked or closed with a reason. The booking keeps the time of the request, so the queue is fair, and serving someone early needs a reason.
+The website form, calls, missed calls and WhatsApp go in one inbox. Staff type missed calls in until a phone provider is connected. The signed endpoint for it is ready. A request leaves the inbox only when it is booked or closed with a reason. The booking keeps the time of the request, so the queue is fair, and serving someone early needs a reason.
 
 The manager picks a time and sees which machines and operators are free, with the reason for the others: booked, on leave, in the workshop or out of use. Travel is included. Two people cannot book the same machine or operator for the same time. Rain sends chosen bookings back without losing their place. The Hindi confirmation is ready to share on WhatsApp and changes with the booking.
 
@@ -80,6 +80,10 @@ Operators record cash or UPI for their own approved jobs, and the office sees wh
 The owner records each loan EMI once, can take back the last one, and moves a subsidy claim from the application to the money received or rejected.
 
 ### When a day goes wrong
+
+An operator who could not do any work stops the job: the farmer pays nothing and keeps the place in the queue. Unfinished work leaves the rest of the acres in the queue at the same place. Unusual readings and acres need a second look, and a manager can correct a reading until the operator is paid. The manager sees when a machine's service is late before giving it. Leave can be taken back, and an operator with planned work is only stopped after the work goes back to the queue.
+
+All open bills of a farmer show as one bill with one payment. Voice notes are kept with their request. Reminders are prepared by themselves. A mechanic can turn on breakdown alerts that arrive while the website is closed.
 
 The manager's dashboard lists planned work that nobody started, to move back to the queue. When a machine breaks down in the middle of a job, the manager moves the job to another free machine of the same kind. Both meter readings are kept, so the bill, the pay and each machine's figures stay right. The seed drill of a job cannot be changed this way.
 

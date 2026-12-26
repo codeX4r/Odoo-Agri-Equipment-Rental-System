@@ -3,18 +3,19 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { Prisma, type JobStatus, type User } from "../generated/prisma/client.js";
 import { makeBill, takePayment } from "../lib/billing.js";
+import { continueBooking, logBooking } from "../lib/bookings.js";
 import { ApiError } from "../lib/errors.js";
 import { once } from "../lib/idempotency.js";
 import { quantity, pageQuery, paged, id as recordId, text } from "../lib/input.js";
 import { billSummary } from "../lib/invoices.js";
 import { currentAuth, requireRole } from "../lib/session.js";
-import { FIELD_WORK, OFFICE, bookingParts, bookingView, checkStatus, checkVersion, jobParts, jobView, lockJob, saveMeter, type JobRow } from "../lib/work.js";
+import { FIELD_WORK, OFFICE, bookingParts, bookingView, checkHours, checkStatus, checkVersion, jobParts, jobView, lockJob, releaseBooking, saveMeter, setMeter, type JobRow } from "../lib/work.js";
 import { payBody } from "./invoices.js";
 
 /** Finishing work, the farmer's answer and settling disputes. */
 export const jobsRouter = Router();
 
-const jobStatus = z.enum(["running", "awaiting_approval", "disputed", "approved", "invoiced"]).transform((s) => s.toUpperCase() as JobStatus);
+const jobStatus = z.enum(["running", "awaiting_approval", "disputed", "approved", "invoiced", "stopped"]).transform((s) => s.toUpperCase() as JobStatus);
 
 /** The office list, with the booking each job belongs to and its bill. */
 const officeParts = { ...jobParts, booking: { include: bookingParts }, invoiceLines: { where: { active: true }, select: { invoiceId: true } }, fuelFills: { where: { cancelledAt: null }, select: { litres: true } } } satisfies Prisma.JobInclude;
@@ -62,6 +63,8 @@ function checkIdle(idle: string, job: JobRow, meterEnd: Prisma.Decimal) {
   }
 }
 
+/** Fields are rarely measured exactly, but a tenth more than saved is worth a second look. */
+const MORE_THAN_FIELD = 1.1;
 const finishBody = z
   .strictObject({
     meter_end: quantity(7),
@@ -70,6 +73,8 @@ const finishBody = z
     actual_acres: quantity(6),
     photo_id: z.number().int().positive().max(2147483647),
     note: text.optional(),
+    rest_later: z.boolean().default(false), // a part of the field is left, and goes back to the queue
+    checked: z.boolean().default(false), // the operator looked again at an unusual number
   })
   .refine((b) => Number(b.idle_hours) === 0 || b.idle_reason, { path: ["idle_reason"], message: "Say why time was lost." });
 
@@ -80,6 +85,7 @@ jobsRouter.post("/:id/finish", requireRole(...FIELD_WORK), jobAction("finish", f
     const start = job.meterStart.toFixed(2);
     throw new ApiError(422, "METER_TOO_LOW", `The start reading was ${start}.`, { last_reading: start });
   }
+  checkHours(job, meterEnd);
   checkIdle(body.idle_hours, job, meterEnd);
   if (job.booking.basis === "ACRE" && Number(body.actual_acres) === 0) {
     throw new ApiError(422, "ACRES_REQUIRED", "This work is billed by the acre. Enter the acres done.");
@@ -87,10 +93,67 @@ jobsRouter.post("/:id/finish", requireRole(...FIELD_WORK), jobAction("finish", f
   if (!job.photos.some((p) => p.id === body.photo_id)) {
     throw new ApiError(422, "PHOTO_NOT_FOUND", "Upload the photo of the finished field to this job first.");
   }
+  const booking = await tx.booking.findUniqueOrThrow({ where: { id: job.bookingId }, include: bookingParts });
+  const area = booking.acres ?? booking.field.areaAcres;
+  if (!body.checked && area.times(MORE_THAN_FIELD).lt(body.actual_acres)) {
+    throw new ApiError(422, "TOO_MANY_ACRES", `The field is ${area.toFixed(2)} acres. Check the acres again.`, { field_acres: area.toFixed(2) });
+  }
+  if (body.rest_later) {
+    const rest = area.minus(body.actual_acres);
+    if (rest.lte(0)) throw new ApiError(422, "NOTHING_LEFT", `All ${area.toFixed(2)} acres are done, so nothing is left for later.`);
+    await continueBooking(tx, user.id, booking, body.note ?? `${rest.toFixed(2)} acres are left`, rest);
+  }
   await saveMeter(tx, job.equipmentId, meterEnd);
+  await releaseBooking(tx, booking, job.startedAt);
   return {
     status: "AWAITING_APPROVAL", meterEnd, idleHours: body.idle_hours, idleReason: body.idle_reason,
     actualAcres: body.actual_acres, photoId: body.photo_id, note: body.note, finishedAt: new Date(), finishedById: user.id,
+  };
+}));
+
+const stopBody = z.strictObject({ meter_end: quantity(7), reason: text });
+/** Rain or a breakdown before anything was done. The farmer pays nothing and keeps the place in the queue, and the machine is free. */
+jobsRouter.post("/:id/stop", requireRole(...FIELD_WORK), jobAction("stop", stopBody, async (tx, job, body, user) => {
+  checkStatus(job, "RUNNING");
+  const meterEnd = new Prisma.Decimal(body.meter_end);
+  if (meterEnd.lt(job.meterStart)) throw new ApiError(422, "METER_TOO_LOW", `The start reading was ${job.meterStart.toFixed(2)}.`, { last_reading: job.meterStart.toFixed(2) });
+  checkHours(job, meterEnd);
+  const hours = meterEnd.minus(job.meterStart).plus(job.earlierHours);
+  const booking = await tx.booking.findUniqueOrThrow({ where: { id: job.bookingId }, include: bookingParts });
+  await saveMeter(tx, job.equipmentId, meterEnd);
+  await releaseBooking(tx, booking, job.startedAt);
+  await tx.booking.update({ where: { id: booking.id }, data: { status: "CANCELLED" } });
+  await logBooking(tx, booking.id, user.id, "stopped", body.reason);
+  const next = await continueBooking(tx, user.id, booking, body.reason, booking.acres);
+  await tx.followUp.updateMany({ where: { reaperId: booking.id }, data: { reaperId: next.id } });
+  return {
+    status: "STOPPED", meterEnd, idleHours: hours, approvedIdleHours: hours, idleReason: body.reason, actualAcres: 0, finishedAt: new Date(), finishedById: user.id,
+  };
+}));
+
+const meterBody = z.strictObject({ meter_start: quantity(7), meter_end: quantity(7).optional(), reason: text });
+/** A reading typed in wrong. Pay, hours and the machine follow, so it is only possible before the operator is paid. */
+jobsRouter.post("/:id/correct-meter", requireRole(...OFFICE), jobAction("correct-meter", meterBody, async (tx, job, body, user) => {
+  if (job.payoutId) throw new ApiError(409, "ALREADY_PAID_OUT", "The operator is already paid for these hours.");
+  const hourly = job.booking.basis === "HOUR";
+  if (job.status === "INVOICED" && hourly) throw new ApiError(409, "WRONG_STATUS", "This work is billed by the hour. Cancel the bill first.", { status: "invoiced" });
+  const [start, end] = [new Prisma.Decimal(body.meter_start), body.meter_end === undefined ? null : new Prisma.Decimal(body.meter_end)];
+  if ((end === null) !== (job.meterEnd === null)) throw new ApiError(422, "INVALID_INPUT", job.meterEnd ? "Send the end reading too." : "This work is still running, so it has no end reading.");
+  if (end && end.lt(start)) throw new ApiError(422, "METER_TOO_LOW", `The end cannot be below the start of ${start.toFixed(2)}.`, { last_reading: start.toFixed(2) });
+  const before = await tx.job.aggregate({ where: { equipmentId: job.equipmentId, id: { not: job.id }, startedAt: { lt: job.startedAt } }, _max: { meterEnd: true } });
+  if (before._max.meterEnd?.gt(start)) throw new ApiError(422, "METER_TOO_LOW", `The job before this one ended at ${before._max.meterEnd.toFixed(2)}.`, { last_reading: before._max.meterEnd.toFixed(2) });
+  if (end) {
+    checkHours({ startedAt: job.startedAt, meterStart: start }, end);
+    if (job.status !== "STOPPED") checkIdle((job.approvedIdleHours ?? job.idleHours!).toFixed(2), { ...job, meterStart: start }, end);
+    if (job.status !== "STOPPED") checkIdle(job.idleHours!.toFixed(2), { ...job, meterStart: start }, end);
+  }
+  // A later reading of the machine is newer than this job and stays.
+  const machine = await tx.equipment.findUniqueOrThrow({ where: { id: job.equipmentId } });
+  if (machine.meterHours?.equals(job.meterEnd ?? job.meterStart)) await setMeter(tx, machine.id, end ?? start);
+  const agreed = job.status === "APPROVED" && hourly; // the farmer said yes to other hours
+  return {
+    meterStart: start, meterEnd: end, ...(job.status === "STOPPED" && { idleHours: end!.minus(start).plus(job.earlierHours), approvedIdleHours: end!.minus(start).plus(job.earlierHours) }),
+    ...(agreed && { approvalBasis: "DISPUTE_RESOLUTION" as const, farmerConfirmed: false, resolutionReason: body.reason, approvedAt: new Date(), approvedById: user.id }),
   };
 }));
 

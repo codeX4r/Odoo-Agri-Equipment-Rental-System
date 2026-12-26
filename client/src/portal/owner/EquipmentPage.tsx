@@ -89,7 +89,8 @@ function Tools() {
 export function EquipmentPage() {
   const { t, label } = useStaff()
   const { data, error, reload } = useLoad<{ items: Machine[] }>('/equipment')
-  const { send, failure } = useSend()
+  const { send, busy, failure } = useSend()
+  const [metering, setMetering] = useState<Machine | null>(null)
   const [tab, setTab] = useState<'machines' | 'tools'>('machines')
   const [adding, setAdding] = useState(false)
   if (!data) return <Waiting error={error} reload={reload} />
@@ -113,6 +114,24 @@ export function EquipmentPage() {
             reload()
           }}
         />
+      )}
+      {metering && (
+        <Panel key={metering.id}>
+          <PanelTitle>{t(`Correct the meter of ${metering.code}`, `${metering.code} का मीटर सुधारें`)}</PanelTitle>
+          <p className="mb-4 text-sm text-muted">{t('Was the reading of a job wrong? Correct it on the booking instead, so the pay is right too.', 'क्या किसी काम की रीडिंग ग़लत थी? उसे बुकिंग पर सुधारें, ताकि वेतन भी सही रहे।')}</p>
+          <StaffForm
+            submit={t('Save reading', 'रीडिंग सहेजें')}
+            busy={busy}
+            onCancel={() => setMetering(null)}
+            onSubmit={async (values) => {
+              if (await send(`/equipment/${metering.id}/meter`, values)) setMetering(null)
+              reload()
+            }}
+          >
+            <Input name="meter_hours" type="number" label={t('Hours on the meter', 'मीटर पर घंटे')} defaultValue={Number(metering.meter_hours)} min={0} step={0.01} />
+            <Input name="reason" label={t('Reason', 'कारण')} hint={t('Such as a new meter.', 'जैसे नया मीटर लगा।')} maxLength={500} />
+          </StaffForm>
+        </Panel>
       )}
       <Problem error={failure} />
       <Tabs
@@ -155,13 +174,16 @@ export function EquipmentPage() {
                 wrap: true,
               },
             ]}
-            actions={(machine) =>
-              machine.status === 'out_of_use' ? (
-                <TextButton onClick={() => setInUse(machine, true)}>{t('Return to use', 'उपयोग में लाएँ')}</TextButton>
-              ) : (
-                <TextButton onClick={() => setInUse(machine, false)}>{t('Take out of use', 'उपयोग से हटाएँ')}</TextButton>
-              )
-            }
+            actions={(machine) => (
+              <>
+                {machine.meter_hours && <TextButton onClick={() => setMetering(machine)}>{t('Correct meter', 'मीटर सुधारें')}</TextButton>}
+                {machine.status === 'out_of_use' ? (
+                  <TextButton onClick={() => setInUse(machine, true)}>{t('Return to use', 'उपयोग में लाएँ')}</TextButton>
+                ) : (
+                  <TextButton onClick={() => setInUse(machine, false)}>{t('Take out of use', 'उपयोग से हटाएँ')}</TextButton>
+                )}
+              </>
+            )}
           />
         )}
       </Panel>

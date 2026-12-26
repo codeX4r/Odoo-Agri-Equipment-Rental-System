@@ -28,7 +28,7 @@ const leaveView = (l: Leave & { operator: { name: string } }) => ({
 const lockOperator = (tx: Prisma.TransactionClient, id: number) => tx.$queryRaw`SELECT id FROM users WHERE id = ${id} FOR UPDATE`;
 
 const listQuery = z.object({
-  status: z.enum(["pending", "approved", "rejected"]).transform((s) => s.toUpperCase() as LeaveStatus).optional(),
+  status: z.enum(["pending", "approved", "rejected", "cancelled"]).transform((s) => s.toUpperCase() as LeaveStatus).optional(),
   operator_id: recordId.optional(),
   ...pageQuery.shape,
 });
@@ -64,7 +64,7 @@ leaveRouter.post("/", requireRole(...FIELD_WORK), async (req, res) => {
       if (body.from_date < today()) throw new ApiError(422, "PAST_DATE", "Leave cannot start in the past.");
       const dates = { fromDate: toDate(body.from_date), toDate: toDate(body.to_date) };
       const overlap = await tx.leave.findFirst({
-        where: { operatorId, status: { not: "REJECTED" }, fromDate: { lte: dates.toDate }, toDate: { gte: dates.fromDate } },
+        where: { operatorId, status: { notIn: ["REJECTED", "CANCELLED"] }, fromDate: { lte: dates.toDate }, toDate: { gte: dates.fromDate } },
       });
       if (overlap) throw new ApiError(409, "LEAVE_OVERLAP", "Leave is already requested for some of these days.", { leave_id: overlap.id });
       return leaveView(await tx.leave.create({ data: { operatorId, ...dates, reason: body.reason }, include: parts }));
@@ -116,3 +116,23 @@ const decide = (action: "approve" | "reject"): RequestHandler => async (req, res
 };
 leaveRouter.post("/:id/approve", requireRole(...OFFICE), decide("approve"));
 leaveRouter.post("/:id/reject", requireRole(...OFFICE), decide("reject"));
+
+/** Plans change. Leave that has begun ends yesterday, and leave still to come is taken back completely. */
+leaveRouter.post("/:id/cancel", requireRole(...FIELD_WORK), async (req, res) => {
+  const id = recordId.parse(req.params.id);
+  const { user } = currentAuth(req);
+  const reply = await db.$transaction(async (tx) => {
+    const found = await tx.leave.findFirst({ where: { id, ...(user.role === "OPERATOR" && { operatorId: user.id }) } });
+    if (!found) throw new ApiError(404, "NOT_FOUND", "Leave request not found.");
+    await lockOperator(tx, user.id);
+    if (found.operatorId !== user.id) await lockOperator(tx, found.operatorId);
+    return once(tx, req, `leave/${id}/cancel`, {}, 200, async () => {
+      const leave = await tx.leave.findUniqueOrThrow({ where: { id } });
+      if ((leave.status !== "PENDING" && leave.status !== "APPROVED") || fromDate(leave.toDate) < today()) throw new ApiError(409, "WRONG_STATUS", "This leave is already over or decided.", { status: leave.status.toLowerCase() });
+      const begun = fromDate(leave.fromDate) < today();
+      const yesterday = new Date(toDate(today()).getTime() - 24 * 60 * 60 * 1000);
+      return leaveView(await tx.leave.update({ where: { id }, data: begun ? { toDate: yesterday } : { status: "CANCELLED" }, include: parts }));
+    });
+  });
+  res.status(reply.status).json(reply.body);
+});

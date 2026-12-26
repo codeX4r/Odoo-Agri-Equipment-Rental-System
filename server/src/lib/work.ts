@@ -53,6 +53,32 @@ export async function saveMeter(tx: Prisma.TransactionClient, equipmentId: numbe
   await tx.servicePlan.updateMany({ where: { machine_code: code, meter_hours: { lt: hours } }, data: { meter_hours: hours } });
 }
 
+/** An engine cannot run longer than the clock. Up to 24 hours always pass, because a job may be entered after it was done. */
+export function checkHours(job: Pick<Job, "startedAt" | "meterStart">, meterEnd: Prisma.Decimal | string) {
+  const most = Math.max(24, Math.ceil((Date.now() - job.startedAt.getTime()) / 3_600_000));
+  const highest = job.meterStart.plus(most);
+  if (highest.lt(meterEnd)) {
+    throw new ApiError(422, "TOO_MANY_HOURS", `This reading is more than ${most} hours above the start (${job.meterStart.toFixed(2)}). Check the meter again.`, { highest_reading: highest.toFixed(2) });
+  }
+}
+
+/** Work is over, so its machines and operator can be promised again. The times become what really happened. */
+export async function releaseBooking(tx: Prisma.TransactionClient, booking: { id: number; startAt: Date | null; endAt: Date | null; travelMinutes: number | null }, startedAt: Date) {
+  const now = new Date();
+  const drive = (booking.travelMinutes ?? 30) * 60_000;
+  const early = !booking.startAt || startedAt < booking.startAt;
+  const startAt = early ? startedAt : booking.startAt!;
+  const endAt = booking.endAt && booking.endAt < now ? booking.endAt : now;
+  await tx.slot.updateMany({ where: { bookingId: booking.id, active: true }, data: { released: true, ...(early && { busyFrom: new Date(startAt.getTime() - drive) }), busyUntil: new Date(Math.max(endAt.getTime() + drive, startAt.getTime() + 1)) } });
+  await tx.booking.update({ where: { id: booking.id }, data: { startAt, endAt: new Date(Math.max(endAt.getTime(), startAt.getTime() + 1)) } });
+}
+
+/** Puts a corrected reading on the machine and in its service plan, also when it is lower. */
+export async function setMeter(tx: Prisma.TransactionClient, equipmentId: number, hours: Prisma.Decimal | string) {
+  const { code } = await tx.equipment.update({ where: { id: equipmentId }, data: { meterHours: hours } });
+  await tx.servicePlan.updateMany({ where: { machine_code: code }, data: { meter_hours: hours } });
+}
+
 /** Refuses a change based on an old copy of the job, such as one saved offline. */
 export function checkVersion(req: Request, job: JobRow) {
   const sent = /^"?(\d{1,9})"?$/.exec(req.get("If-Match") ?? "")?.[1];
@@ -96,10 +122,11 @@ export function bookingView(b: BookingRow) {
     rate: amount(b.rate),
     basis: b.basis.toLowerCase(),
     farmer: { id: farmer.id, name: farmer.name, phone: farmer.phone, village: farmer.village },
-    field: { id: b.field.id, name: b.field.name, crop: b.crop ?? b.field.crop, area_acres: amount(b.field.areaAcres) },
+    field: { id: b.field.id, name: b.field.name, crop: b.crop ?? b.field.crop, area_acres: amount(b.acres ?? b.field.areaAcres) },
     group: b.group,
     request_id: b.requestId,
     wait_reason: b.waitReason,
+    continues_id: b.continuesId, // the booking whose unfinished work this is
     resource_ids: b.slots.map((s) => s.resourceId),
     resources: b.slots.map(({ resource: r }) => ({
       id: r.id, kind: r.kind.toLowerCase(), name: r.equipment?.code ?? r.operator?.name ?? null,

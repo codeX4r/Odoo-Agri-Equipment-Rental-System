@@ -87,9 +87,12 @@ function Bills({ farmerId }: { farmerId: number }) {
     <Panel index={3}>
       <PanelTitle
         action={
-          <Button look="plain" onClick={() => setAdding(true)}>
-            {t('Add old due', 'पुराना बकाया जोड़ें')}
-          </Button>
+          <span className="flex flex-wrap items-center gap-3">
+            {data.items.some(({ status }) => status === 'unpaid' || status === 'partial') && <PillLink href={managerPath(`farmers/${farmerId}/statement`)}>{t('One bill for everything', 'सबका एक बिल')}</PillLink>}
+            <Button look="plain" onClick={() => setAdding(true)}>
+              {t('Add old due', 'पुराना बकाया जोड़ें')}
+            </Button>
+          </span>
         }
       >
         {t('Bills', 'बिल')}

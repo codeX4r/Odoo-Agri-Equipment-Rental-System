@@ -82,7 +82,7 @@ else {
         data: {
           fieldId: field.id, service: w.service, basis, rate, status: "COMPLETED", crop: field.crop,
           requestedDate: new Date(startAt.getTime() - (startAt.getTime() % DAY)), receivedAt: new Date(startAt.getTime() - 2 * DAY), startAt, endAt,
-          slots: { create: [...w.chosen.map((r) => r.id), operator.resource!.id].map((resourceId) => ({ resourceId, busyFrom: new Date(startAt.getTime() - HOUR / 2), busyUntil: new Date(endAt.getTime() + HOUR / 2) })) },
+          slots: { create: [...w.chosen.map((r) => r.id), operator.resource!.id].map((resourceId) => ({ resourceId, busyFrom: new Date(startAt.getTime() - HOUR / 2), busyUntil: new Date(endAt.getTime() + HOUR / 2), released: true })) },
         },
       });
       // A job is saved first and finished with its photo afterwards, the way the operator does it.

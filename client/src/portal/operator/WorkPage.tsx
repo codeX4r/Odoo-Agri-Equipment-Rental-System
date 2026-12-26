@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { formatRupees } from '../../rates'
 import { fieldText } from '../farmer/farmer'
 import { named, useDates, useLoad, useSend } from '../live'
+import { ApiError } from '../../api'
 import { Problem, Waiting } from '../liveUi'
 import { useStaff } from '../staff'
 import { Button, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, TextLink } from '../ui'
@@ -18,15 +19,20 @@ export function WorkPage() {
   const { when } = useDates()
   const { data, error, reload } = useLoad<Work>(`/bookings/${id}/work`)
   const { send, busy, failure } = useSend()
+  const [meterEnd, setMeterEnd] = useState('')
+  const [acres, setAcres] = useState<string | null>(null)
+  const [last, setLast] = useState<{ path: string; body: object } | null>(null) // to send again after a second look
   const [badPhoto, setBadPhoto] = useState(false)
   if (!data) return <Waiting error={error} reload={reload} />
 
   const { booking, job, bill } = data
   const { farmer, field, meter } = booking
+  const worked = job && meterEnd ? Math.round((Number(meterEnd) - Number(job.meter_start)) * 100) / 100 : 0
   const photo = job && (job.photo_id ?? job.photos.at(-1)?.id)
 
   /** Loads the job again afterwards. After a failure too, because it may have changed on another phone. */
-  async function act(path: string, body: unknown) {
+  async function act(path: string, body: object) {
+    setLast({ path, body })
     await send(path, body, { version: job?.version })
     reload()
   }
@@ -44,6 +50,9 @@ export function WorkPage() {
     input.value = '' // so the same photo can be chosen again
   }
 
+  const partDone = Number(acres ?? field.area_acres) < Number(field.area_acres)
+  const needsLook = failure instanceof ApiError && ['METER_JUMP', 'TOO_MANY_ACRES'].includes(failure.code) ? failure.code : null
+
   const finish = (job: Job, values: Record<string, string>) =>
     act(`/jobs/${job.id}/finish`, {
       meter_end: values.meter_end,
@@ -52,6 +61,7 @@ export function WorkPage() {
       photo_id: photo,
       ...(values.idle_reason && { idle_reason: values.idle_reason }),
       ...(values.note && { note: values.note }),
+      ...(values.rest === 'later' && { rest_later: true }),
     })
 
   return (
@@ -60,6 +70,11 @@ export function WorkPage() {
         <Status value={named(job?.status ?? booking.status)} />
       </PageHead>
       <Problem error={failure ?? error} />
+      {needsLook && last && (
+        <Button look="plain" disabled={busy} onClick={() => act(last.path, { ...last.body, checked: true })}>
+          {needsLook === 'METER_JUMP' ? t('I looked again. The meter really shows this.', 'मैंने फिर देखा। मीटर पर यही है।') : t('I checked again. The acres are right.', 'मैंने फिर देखा। एकड़ सही हैं।')}
+        </Button>
+      )}
 
       <Panel>
         <PanelTitle
@@ -124,8 +139,19 @@ export function WorkPage() {
         <Panel index={2}>
           <PanelTitle>{t('Finish work', 'काम पूरा करें')}</PanelTitle>
           <StaffForm submit={t('Show to farmer', 'किसान को दिखाएँ')} busy={busy} onSubmit={(values) => finish(job, values)}>
-            <Input name="meter_end" type="number" label={t('Hours on the meter now', 'अब मीटर पर घंटे')} hint={t(`Started at ${job.meter_start}`, `शुरू में ${job.meter_start}`)} min={Number(job.meter_start)} max={9999999} step={0.01} />
-            <Input name="actual_acres" type="number" label={t('Acres done', 'कितने एकड़ हुए')} defaultValue={field.area_acres} min={0} max={999999} step={0.01} />
+            <Input name="meter_end" type="number" label={t('Hours on the meter now', 'अब मीटर पर घंटे')} value={meterEnd} onChange={setMeterEnd} hint={t(`Started at ${job.meter_start}`, `शुरू में ${job.meter_start}`) + (worked > 0 ? t(`. That is ${worked} hours of work.`, `। यानी ${worked} घंटे काम।`) : '')} min={Number(job.meter_start)} max={9999999} step={0.01} />
+            <Input name="actual_acres" type="number" label={t('Acres done', 'कितने एकड़ हुए')} value={acres ?? field.area_acres} onChange={setAcres} hint={t(`The field is ${field.area_acres} acres.`, `खेत ${field.area_acres} एकड़ का है।`)} min={0} max={999999} step={0.01} />
+            {partDone && (
+              <Input
+                name="rest"
+                label={t('And the rest of the field?', 'बाकी खेत का क्या?')}
+                options={[
+                  { value: '', label: t('Nothing more to do', 'और कुछ नहीं करना') },
+                  { value: 'later', label: t('Do it later, at the same place in the queue', 'बाद में करेंगे, कतार में वही नंबर') },
+                ]}
+                optional
+              />
+            )}
             <Input name="idle_hours" type="number" label={t('Hours lost (stuck, waiting)', 'खोया समय, घंटे (फँसे, इंतज़ार)')} defaultValue="0" min={0} step={0.01} />
             <Input name="idle_reason" label={t('Why was time lost?', 'समय क्यों खोया?')} hint={t('Needed when time was lost.', 'समय खोने पर ज़रूरी है।')} maxLength={500} optional />
             <Input name="note" label={t('Note (optional)', 'नोट (ज़रूरी नहीं)')} maxLength={500} optional />
@@ -133,7 +159,20 @@ export function WorkPage() {
         </Panel>
       )}
 
-      {job?.billing && (
+      {job?.status === 'running' && (
+        <Panel index={3}>
+          <PanelTitle>{t('Could not do any work?', 'कोई काम नहीं हो पाया?')}</PanelTitle>
+          <p className="mb-4 text-sm">{t('Use this when rain or a breakdown stopped you before anything was done. The farmer pays nothing and keeps the place in the queue. Your hours are paid.', 'जब बारिश या ख़राबी से कुछ भी काम न हो पाए, तब इसे चुनें। किसान से पैसा नहीं लगेगा और उनका नंबर वही रहेगा। आपके घंटों का वेतन मिलेगा।')}</p>
+          <StaffForm look="danger" submit={t('Stop this work', 'यह काम रोकें')} busy={busy} onSubmit={({ stop_meter, stop_reason }) => act(`/jobs/${job.id}/stop`, { meter_end: stop_meter, reason: stop_reason })}>
+            <Input name="stop_meter" type="number" label={t('Hours on the meter now', 'अब मीटर पर घंटे')} hint={t(`Started at ${job.meter_start}`, `शुरू में ${job.meter_start}`)} min={Number(job.meter_start)} max={9999999} step={0.01} />
+            <Input name="stop_reason" label={t('What happened?', 'क्या हुआ?')} maxLength={500} />
+          </StaffForm>
+        </Panel>
+      )}
+
+      {job?.status === 'stopped' && <Note>{t('This work was stopped. It is back in the queue and the manager will plan it again.', 'यह काम रोक दिया गया है। यह फिर कतार में है और मैनेजर नया समय देंगे।')}</Note>}
+
+      {job?.billing && job.status !== 'stopped' && (
         <Panel index={2}>
           <PanelTitle>{t('Work and amount', 'काम और रकम')}</PanelTitle>
           <Facts

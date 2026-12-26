@@ -19,6 +19,17 @@ export function imageType(bytes: Uint8Array) {
   return null;
 }
 
+/** Voice notes as phones and WhatsApp save them. */
+export function audioType(bytes: Uint8Array) {
+  const at = (from: number, text: string) => Buffer.from(bytes.subarray(from, from + text.length)).toString("latin1") === text;
+  if (at(0, "OggS")) return { ext: "ogg", mime: "audio/ogg" };
+  if (at(4, "ftyp")) return { ext: "m4a", mime: "audio/mp4" };
+  if (at(0, "#!AMR")) return { ext: "amr", mime: "audio/amr" };
+  if (at(0, "ID3") || (bytes[0] === 0xff && (bytes[1]! & 0xe0) === 0xe0)) return { ext: "mp3", mime: "audio/mpeg" };
+  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return { ext: "webm", mime: "audio/webm" };
+  return null;
+}
+
 async function send(method: "GET" | "PUT" | "DELETE", key: string, init: { body?: Uint8Array<ArrayBuffer>; headers?: Record<string, string> } = {}) {
   if (!r2) throw new ApiError(503, "STORAGE_UNAVAILABLE", "Photo storage is not set up.");
   const res = await r2.client.fetch(`${r2.bucket}/${key}`, { method, ...init, signal: AbortSignal.timeout(30_000) }).catch((err: unknown) => {
@@ -38,6 +49,14 @@ export async function saveImage(folder: "jobs", bytes: Uint8Array<ArrayBuffer>) 
   await send("PUT", key, { body: bytes, headers: { "Content-Type": type.mime, "Cache-Control": "public, max-age=31536000, immutable" } });
   return key;
 }
+export async function saveAudio(bytes: Uint8Array<ArrayBuffer>) {
+  const type = audioType(bytes);
+  if (!type) throw new ApiError(422, "BAD_VOICE", "Send a voice note.");
+  const key = `voice/${randomUUID()}.${type.ext}`;
+  await send("PUT", key, { body: bytes, headers: { "Content-Type": type.mime } });
+  return key;
+}
+export const readFile = async (key: string) => Buffer.from(await (await send("GET", key)).arrayBuffer());
 export const readImage = async (key: string) => Buffer.from(await (await send("GET", key)).arrayBuffer());
 export const deleteImage = (key: string) => send("DELETE", key);
 export const imageUrl = (key: string) => `${r2 ? r2.publicUrl : ""}/${key}`;

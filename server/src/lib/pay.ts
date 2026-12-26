@@ -1,7 +1,7 @@
 import { Prisma, type Job, type JobPart } from "../generated/prisma/client.js";
 
-/** Work that counts for pay and for income: the farmer agreed or the manager settled it. */
-export const DONE = { status: { in: ["APPROVED", "INVOICED"] } } satisfies Prisma.JobWhereInput;
+/** Work that counts for pay and for income: the farmer agreed or the manager settled it. Stopped work earned nothing, but its hours are paid. */
+export const DONE = { status: { in: ["APPROVED", "INVOICED", "STOPPED"] } } satisfies Prisma.JobWhereInput;
 /** Operators are paid for every hour on the meter, also when the machine was stuck. Driving there is not on the meter. */
 export const paidHours = (j: Pick<Job, "meterStart" | "meterEnd" | "earlierHours">) => j.meterEnd!.minus(j.meterStart).plus(j.earlierHours);
 type Worked = Pick<Job, "equipmentId" | "meterStart" | "meterEnd" | "earlierHours"> & { earlierParts: Pick<JobPart, "equipmentId" | "meterStart" | "meterEnd">[] };

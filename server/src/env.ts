@@ -14,6 +14,15 @@ const parsed = z
     R2_ACCESS_KEY_ID: optional,
     R2_SECRET_ACCESS_KEY: optional,
     R2_PUBLIC_URL: optional,
+    // Missed calls from a phone provider. Off until both are set.
+    TELEPHONY_SECRET: optional.pipe(z.string().min(16).optional()),
+    TELEPHONY_NUMBER: optional.pipe(z.string().regex(/^[6-9]\d{9}$/).optional()),
+    // SMS or WhatsApp service that sends the waiting messages. Off until both are set.
+    MESSAGE_URL: optional.pipe(z.url({ protocol: /^https?$/ }).optional()),
+    MESSAGE_SECRET: optional.pipe(z.string().min(16).optional()),
+    // Alerts for mechanics while the website is closed. Make them with: npm run push:keys
+    VAPID_PUBLIC_KEY: optional,
+    VAPID_PRIVATE_KEY: optional,
     REDIS_URL: z.string().regex(/^rediss?:\/\//),
     PORT: z.coerce.number().int().default(4000),
     CLIENT_ORIGIN: z.url().default("http://localhost:5173"),

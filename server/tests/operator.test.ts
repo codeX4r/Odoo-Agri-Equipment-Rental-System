@@ -211,11 +211,13 @@ describe("doing the work", () => {
     const job = await started(op, b.id);
     const other = await started(op, elsewhere.id);
     const cases: [object, string][] = [
-      [{ meter_end: "3104" }, "METER_TOO_LOW"], [{ idle_hours: "2.81", idle_reason: "Rain" }, "IDLE_TOO_LONG"],
+      [{ meter_end: "3104" }, "METER_TOO_LOW"], [{ meter_end: "3129.01" }, "TOO_MANY_HOURS"], [{ idle_hours: "2.81", idle_reason: "Rain" }, "IDLE_TOO_LONG"],
       [{ actual_acres: "0" }, "ACRES_REQUIRED"], [{ photo_id: other.photo_id }, "PHOTO_NOT_FOUND"], [{ photo_id: undefined }, "INVALID_INPUT"],
     ];
     for (const [change, code] of cases) expect((await op.post(`${job.path}/finish`, done(job.photo_id, change), 2)).code).toBe(code);
     expect((await op.get(`/bookings/${b.id}/work`)).body.job).toMatchObject({ status: "running", version: 2 });
+    await db.job.update({ where: { bookingId: b.id }, data: { startedAt: new Date(Date.now() - 48 * 60 * 60 * 1000) } }); // work over two days
+    expect((await op.post(`${job.path}/finish`, done(job.photo_id, { meter_end: "3135" }), 2)).status).toBe(200);
   });
 
   test("a machine runs one job at a time, and a booking has one job", async () => {

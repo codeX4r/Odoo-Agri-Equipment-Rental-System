@@ -28,6 +28,7 @@ model User {
   active             Boolean            @default(true)
   createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  pushSubscriptions  PushSubscription[]
   sessions           Session[]
   farmer             Farmer?
   maintenanceEvents  MaintenanceEvent[]
@@ -289,6 +290,7 @@ enum JobStatus {
   DISPUTED
   APPROVED
   INVOICED
+  STOPPED // nothing was done, and the work went back to the queue
 }
 
 enum ApprovalBasis {
@@ -300,6 +302,7 @@ enum LeaveStatus {
   PENDING
   APPROVED
   REJECTED
+  CANCELLED // taken back
 }
 
 /// A ServicePlan with the same code is the workshop's view of this machine.
@@ -346,6 +349,11 @@ model Booking {
   requestId     Int?           @map("request_id")
   groupId       Int?           @map("group_id")
   waitReason    String?        @map("wait_reason") // why it went back to the queue
+  acres         Decimal?       @db.Decimal(8, 2) // when only a part of the field is left to do
+  continuesId   Int?           @unique @map("continues_id") // the booking whose unfinished work this is
+  continues     Booking?       @relation("continues", fields: [continuesId], references: [id], onDelete: Restrict)
+  continuedBy   Booking?       @relation("continues")
+  travelMinutes Int?           @map("travel_minutes") // yard to field, one way, set when it is scheduled
   request       Request?       @relation(fields: [requestId], references: [id], onDelete: Restrict)
   group         Group?         @relation(fields: [groupId], references: [id], onDelete: Restrict)
   field         Field          @relation(fields: [fieldId], references: [id], onDelete: Restrict)
@@ -370,6 +378,7 @@ model Slot {
   busyFrom   DateTime @map("busy_from") @db.Timestamptz(3)
   busyUntil  DateTime @map("busy_until") @db.Timestamptz(3)
   active     Boolean  @default(true)
+  released   Boolean  @default(false) // the work is over, so the time can be promised again
   booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
 
@@ -541,6 +550,9 @@ model Request {
   fieldId     Int?           @map("field_id") // chosen by a signed-in farmer
   field       Field?         @relation(fields: [fieldId], references: [id], onDelete: Restrict)
   toolLoans   ToolLoan[]
+  externalId  String?        @unique @map("external_id") // the phone provider's number for a missed call
+  voiceKey    String?        @map("voice_key") // a voice note in Cloudflare R2
+  voiceType   String?        @map("voice_type")
 
   @@index([status, receivedAt])
   @@map("requests")
@@ -795,7 +807,9 @@ model Notice {
   wasAt     DateTime?  @map("was_at") @db.Timestamptz(3) // the time that no longer holds
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   sentAt    DateTime?  @map("sent_at") @db.Timestamptz(3)
-  sentById  Int?       @map("sent_by")
+  sentById  Int?       @map("sent_by") // empty when it was sent automatically
+  attempts  Int        @default(0) // automatic tries
+  triedAt   DateTime?  @map("tried_at") @db.Timestamptz(3)
   farmer    Farmer     @relation(fields: [farmerId], references: [id], onDelete: Restrict)
   booking   Booking?   @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   invoice   Invoice?   @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
@@ -811,6 +825,29 @@ model Village {
   travelMinutes Int    @map("travel_minutes")
 
   @@map("villages")
+}
+
+/// Drive between two villages, when it is shorter than going through the yard. The names are in alphabetical order.
+model VillageDrive {
+  fromKey String @map("from_key")
+  toKey   String @map("to_key")
+  minutes Int
+
+  @@id([fromKey, toKey])
+  @@map("village_drives")
+}
+
+/// A phone or computer that shows alerts while the website is closed.
+model PushSubscription {
+  endpoint  String   @id
+  userId    Int      @map("user_id")
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 model Loan {

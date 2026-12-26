@@ -1,6 +1,6 @@
 # API contract | v1 draft
 
-REST endpoints for the [MVP](PRD.md). **Everything up to the planned section near the end is built: accounts, farmers, workshop, field work, rates, machines, requests, groups, bookings, dispatch, bills and payments.** Every endpoint starts with `/api/v1`, and the paths below leave it out. For example, `GET /bookings` is `GET /api/v1/bookings`. Adding fields or endpoints stays in v1. A breaking change goes in `/api/v2`. `GET /health` needs no sign-in and returns 200, or 503 when the database or Redis is not reachable. All examples use JSON over HTTPS.
+REST endpoints for the [MVP](PRD.md). **Everything here is built: accounts, farmers, workshop, field work, rates, machines, requests, groups, bookings, dispatch, bills and payments.** Every endpoint starts with `/api/v1`, and the paths below leave it out. For example, `GET /bookings` is `GET /api/v1/bookings`. Adding fields or endpoints stays in v1. A breaking change goes in `/api/v2`. `GET /health` needs no sign-in and returns 200, or 503 when the database or Redis is not reachable. All examples use JSON over HTTPS.
 
 ## Conventions
 
@@ -39,7 +39,7 @@ P1 mechanic actions apply only to assigned tickets and necessary supporting reco
 | POST /auth/password | Signed in | current_password, new_password | user, new csrf_token. Signs out other devices. |
 | GET /users | Owner | type? (`staff` or `farmer`), search?, cursor?, limit? | All staff without paging. `type=farmer` returns farmer accounts in pages. `search` (name or email) applies to farmers only. |
 | POST /users | Owner | name, email, role (`owner`, `manager`, `operator`, `mechanic`), temporary_password, phone? | Staff account (201). They must set their own password at the first sign-in. |
-| PATCH /users/{id} | Owner | name?, role?, active?, temporary_password? | Updated user |
+| PATCH /users/{id} | Owner | name?, role?, active?, temporary_password?, move_bookings? | Updated user. An operator with planned work is refused with 409 `OPERATOR_BOOKED`, unless `move_bookings` (true) returns the work to the queue. |
 
 All five roles can use login, `/auth/me`, logout and password change. The server reads the role from the account. Only the owner creates staff, with `POST /users`. It cannot create a farmer. The owner can rename, block or reset a farmer, but giving a farmer a role returns 409 `FARMER_ACCOUNT`. Assigning the `farmer` role to staff returns 422.
 
@@ -165,10 +165,11 @@ Owners and managers can use all of these for every record. Operators can use the
 |---|---|---|---|
 | GET /bookings | Yes | date?, from?, to?, status?, search?, newest?, late?, operator_id?, equipment_id?, cursor?, limit? | Bookings in order of original receipt, with farmer, field and resources. `date` matches the start day in India, or the requested date while unscheduled. `from` and `to` are the first and last planned day. `search` matches farmer, village or booking number. `newest=true` reverses the order. `late=true` finds scheduled work whose time is over and that nobody started. An operator's filters only narrow their own list. |
 | GET /bookings/{id}/work | Yes | None | `{"booking":{...},"job":null,"bill":null}`, or the job with its version and photo list and the bill's id, total, paid and balance |
-| POST /bookings/{id}/jobs | Yes | meter_start | Running job, version 1. The booking becomes `in_progress`. |
+| POST /bookings/{id}/jobs | Yes | meter_start, checked? | Running job, version 1. `checked` accepts a reading more than 24 hours above the last one. The booking becomes `in_progress`. |
 | POST /jobs/{id}/photos | Yes | filename, content_base64 | Photo ID and new job version. JPEG or PNG up to 5 MB, 10 per job, only while running. |
 | GET /jobs/{id}/photos/{photo_id} | Yes | None | The image. Load it with `fetch` and credentials. |
-| POST /jobs/{id}/finish | Yes | meter_end, idle_hours, actual_acres, photo_id, idle_reason?, note? | Job awaiting approval. `idle_reason` is required when `idle_hours` is above 0. |
+| POST /jobs/{id}/finish | Yes | meter_end, idle_hours, actual_acres, photo_id, idle_reason?, note?, rest_later?, checked? | Job awaiting approval, and its machines are free. `idle_reason` is required when `idle_hours` is above 0. `rest_later` books the acres left at the same place in the queue. `checked` accepts more than 1.1 times the field. |
+| POST /jobs/{id}/stop | Yes | meter_end, reason | Stopped job, when nothing could be done. The farmer pays nothing, a new booking keeps the place in the queue, and the hours are paid. |
 | POST /jobs/{id}/approve | Yes | farmer_confirmed (true) | Approved job. The booking becomes `completed`. |
 | POST /jobs/{id}/dispute | Yes | reason | Disputed job, blocked from billing |
 | POST /jobs/{id}/resolve-dispute | No | idle_hours, actual_acres?, reason | Approved job with `approval_basis` `dispute_resolution`. `farmer_confirmed` stays false. |
@@ -177,6 +178,7 @@ Owners and managers can use all of these for every record. Operators can use the
 | POST /jobs/{id}/collect | Yes | amount, method, reference? | The bill's id, total, paid and balance (201). Takes money for approved work and makes a bill for this job first when there is none. |
 | POST /leave | Yes | from_date, to_date, reason, operator_id? | Pending request. Both days are included. Owners and managers must send `operator_id`. For an operator it is ignored. |
 | POST /leave/{id}/approve | No | None | Approved leave, refused while the operator has booked work on those days |
+| POST /leave/{id}/cancel | Yes | None | Leave taken back. Leave that has begun ends yesterday. |
 | POST /leave/{id}/reject | No | None | Rejected leave |
 | GET /fuel | Yes | equipment_id?, job_id?, cursor?, limit? | Diesel fills, newest first. Operators see only fills they recorded. |
 | POST /fuel | Yes | job_id or equipment_id, litres, cost, filled_at? | Diesel fill. A job fill goes to the job's machine. Without a job, `job_id` is null and an operator can only name a machine they are booked to use. `filled_at` defaults to now. |
@@ -224,6 +226,7 @@ Readings, hours, acres and money are strings with at most 2 decimals. Built endp
 | TOO_LARGE | 413 | The photo is over 5 MB |
 | IDEMPOTENCY_KEY_REQUIRED, VERSION_REQUIRED | 422 | A required header is missing or malformed |
 | METER_TOO_LOW | 422 | Below the previous reading in `last_reading` |
+| TOO_MANY_HOURS | 422 | The end reading, or the last one of a replaced machine, is more hours above the start than have passed since the job began. 24 hours always pass. `highest_reading` holds the limit. |
 | IDLE_TOO_LONG, ACRES_REQUIRED, PHOTO_NOT_FOUND, BAD_PHOTO | 422 | Time lost exceeds the meter hours, acre-based work has no acres, the photo is not on this job, or the file is not a JPEG or PNG |
 | STORAGE_UNAVAILABLE | 503 | Photo storage is not set up or not answering. Nothing was saved. Send the same request again. |
 | PAST_DATE, FUTURE_TIME, BAD_PERIOD, OPERATOR_REQUIRED | 422 | Leave starts before today, diesel was filled in the future, the period is not 1 to 92 days, or no operator was named |
@@ -249,11 +252,16 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | POST /groups/{id}/bookings | requested_date, village, district_id, unit, crop, rows (up to 50) with phone, name?, size? | The group with `added` (201). Books many families at the agreed rate and saves new farmers and fields. A saved farmer needs only the phone. Saves all rows or none. |
 | POST /bookings | field_id, service, requested_date, crop?, request_id?, group_id?, follow_up_id? | Queued booking (201) with `queue_place`. The rate comes from the group or the standard rate, and `received_at` from the group or request. |
 | GET /bookings/{id} | None | booking, queue_place, job, invoice (`id`, `paid`) and history `events` |
-| GET /bookings/{id}/options | start_at, end_at, travel_minutes? | Every resource the work needs, with `reason` null when free, otherwise `booked`, `on_leave`, `in_repair`, `out_of_use` or `stopped`. `waiting_longer` counts people who asked earlier. |
+| GET /bookings/{id}/options | start_at, end_at, travel_minutes? | Every resource the work needs, with `service_hours_left` (below 0 when late) and `reason` null when free, otherwise `booked`, `on_leave`, `in_repair`, `out_of_use` or `stopped`. `waiting_longer` counts people who asked earlier. |
 | POST /bookings/{id}/schedule | start_at, end_at, resource_ids, travel_minutes? (default the time of the village, or 30), early_reason? | Scheduled booking. Replaces an earlier schedule in one step, or changes nothing. |
 | POST /bookings/requeue | booking_ids, reason | All of them back in the queue at their old place, or none |
 | POST /bookings/{id}/change | field_id?, service?, requested_date?, crop? | Corrected booking at the same place in the queue. Only while it is queued. New work gets today's standard rate, and the work of a group or harvest follow-up cannot change. |
 | POST /bookings/{id}/swap | resource_id, old_meter_end, new_meter_start, until | Running job on another machine of the same kind, held until `until` (within 24 hours). The hours on the first machine stay in the job as `earlier_hours`. |
+| POST /bookings/{id}/continue | acres, reason | The rest of finished work as a new booking (201) with the same price and place in the queue. Once for each booking. |
+| POST /jobs/{id}/correct-meter | meter_start, meter_end? (once finished), reason | Job with corrected readings. Hours, pay and the machine follow. Not after the operator is paid, or while hourly work is billed. Hourly work the farmer approved becomes `dispute_resolution`. Needs `If-Match`. |
+| POST /equipment/{id}/meter | meter_hours, reason. **Owner only.** | Machine with a corrected meter, also lower. Refused while it is working. |
+| POST /requests/{id}/voice | content_base64 (OGG, M4A, MP3, AMR or WEBM, up to 5 MB) | Voice note saved (201), one for each request. `GET` on the same path returns the sound. |
+| POST /invoices/farmer/{farmer_id}/payments | amount, method, reference? | One payment for all open bills of a farmer (201), the oldest first |
 | POST /bookings/{id}/cancel | reason | Cancelled booking. Not possible once work has started. |
 | GET /schedule | date? | All machines and operators for one day, and that day's bookings |
 | GET /jobs | status?, cursor?, limit? | Jobs with booking, invoice_id and diesel litres, and `counts` by status |
@@ -266,7 +274,7 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | POST /invoices/old-dues | farmer_id, amount, since?, note? | Old balance as a bill (201). It counts as owed, not as new income. |
 | POST /farmers/import | rows (up to 200) with name, phone, village, district, field_name?, crop?, size?, unit?, old_due?, due_since? | Counts of `farmers`, `known`, `fields` and `dues`, and `problems` by row. Saved farmers keep their details, so the same rows can be sent again. |
 | GET /repairs | None | Open repairs with steps, missing part and `ready_at`, the last 20 fixed, service due within 50 hours and parts below their minimum |
-| GET /messages | status? (`waiting`, `sent`), cursor?, limit? | What farmers should be told, with the booking or bill, and the count `waiting` |
+| GET /messages | status? (`waiting`, `sent`), cursor?, limit? | What farmers should be told, with the Hindi `text`, the booking or bill, the count `waiting`, and `automatic` when a service sends them |
 | POST /messages/{id}/sent | Empty object | Marked as shared |
 | POST /messages/reminders | Empty object | `created` reminders for unpaid bills, except those reminded within 7 days or promised for a later day |
 | GET /reports/diesel | from, to? | Hours, litres and normal litres for each machine. `high` means more than 25% above normal. |
@@ -282,6 +290,12 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | BILL_CANCELLED | 409 | Nothing can change on a cancelled bill |
 | ALREADY_PAID | 409 | The bill needs no promise or reminder |
 | REASON_REQUIRED | 422 | `waiting_longer` people asked earlier for the same work by that day. Send `early_reason`. |
+| REQUEST_USED | 409 | The request is already booked for another phone number |
+| GROUP_FULL | 409 | All families of the group are booked |
+| ALREADY_CONTINUED | 409 | The rest of this work is already booked |
+| ALREADY_PAID_OUT | 409 | The operator is already paid for these hours |
+| METER_JUMP, TOO_MANY_ACRES | 422 | Unusual number. Look again and send `checked`. |
+| NOTHING_LEFT | 422 | The whole field is done, so `rest_later` has nothing to book |
 | WRONG_RESOURCES | 422 | Not exactly one of each resource the work needs |
 | WRONG_SERVICE | 422 | The group agreed a rate for other work |
 | BAD_TIME | 422 | The end is not after the start, or the slot is over 24 hours |
@@ -312,6 +326,9 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | GET /cash | Owner, manager, operator | None | Cash each operator carries with its payments, and the last 20 handovers. Operators see only their own. |
 | POST /cash | Owner, manager | operator_id, amount | Handover (201) of all cash the operator carries. `amount` must match. |
 | GET /villages | Owner, manager | None | Villages of saved farmers with `travel_minutes`, or null |
+| PUT /villages/drive | Owner, manager | from, to, minutes (0 to 240, or null to remove) | Drive between two villages. Without one a machine is planned through the yard. |
+| GET /push | Mechanic | None | `key` for browser alerts, or null when they are off |
+| POST /push, POST /push/off | Mechanic | The browser's subscription, or its endpoint | Breakdown alerts on this device, also while the website is closed |
 | PUT /villages | Owner, manager | name, travel_minutes (0 to 240, one way) | Saved drive. Used for schedules made afterwards. |
 | GET /loans, POST /loans | Owner | equipment_id, bank, emi, next_due, left | Loans with `status` (`due`, `due_today`, `overdue`, `paid`) and the last 12 payments |
 | POST /loans/{id}/payments | Owner | due_on (the instalment shown), paid_on? | Loan with the next due day (201) |
@@ -333,11 +350,11 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | NOTHING_TO_PAY | 409 | The operator has no unpaid approved work |
 | TOO_MANY_REQUESTS | 409 | The farmer already has 10 open requests |
 
-## Telephony integration (planned) · required P0
+## Telephony integration (built, off until a provider is connected)
 
-**POST /integrations/telephony/missed-calls** accepts `provider_event_id`, `business_number`, `caller_number` and `occurred_at` (timestamp with offset), authenticated by the selected provider's signature and freshness checks. An adapter maps the provider's documented event payload to these fields and validates that it represents a missed call. No staff session or browser CSRF token is used for this webhook. Provider-specific header names and payload mapping will be documented once the provider is selected.
+**POST /integrations/telephony/missed-calls** accepts `provider_event_id`, `business_number`, `caller_number` and `occurred_at` (timestamp with offset), signed with `TELEPHONY_SECRET`. `X-Timestamp` holds the Unix time in seconds, at most 5 minutes old, and `X-Signature` the hex HMAC-SHA256 of `timestamp.body`. No staff session or CSRF token is used. A small adapter must map the chosen provider's own format to these fields. That adapter is not built, because no provider is chosen.
 
-Return 201 with `{"request_id":62,"status":"open"}` after committing a new missed-call request. A verified duplicate provider/event ID returns 200 with the same request ID. Reject invalid signatures with 401, a wrong destination number with 403, invalid fields with 422 and changed data under an existing event ID with 409. Return 503 for temporary ingestion failures so the provider can retry. Monitor delivery failures and reconcile using provider history; manual callbacks remain available during outages.
+It answers 503 `TELEPHONY_OFF` until `TELEPHONY_SECRET` and `TELEPHONY_NUMBER` are set. It returns 201 with `{"request_id":62,"status":"open"}` after committing a new missed-call request. A verified duplicate provider/event ID returns 200 with the same request ID. Reject invalid signatures with 401, a wrong destination number with 403, invalid fields with 422 and changed data under an existing event ID with 409. Return 503 for temporary ingestion failures so the provider can retry. Monitor delivery failures and reconcile using provider history; manual callbacks remain available during outages.
 
 ## Seed drill example
 
@@ -392,6 +409,8 @@ Use 400 for malformed JSON, 401 for missing sessions, 403 for denied actions, 40
 {"error":{"code":"RESOURCE_BUSY","message":"Tractor 8 is already reserved.","resource_ids":[8]}}
 ```
 
-Automatic sending of messages is a later release and has no v1 endpoint yet.
+## Automatic messages (built, off until a service is connected)
+
+With `MESSAGE_URL` and `MESSAGE_SECRET` set, the server sends each waiting message after two minutes as `{"id":"notice-12","to":"+91...","kind":"confirmed","text":"..."}`, signed like the missed calls. Any 2xx answer marks it as sent. It tries five times, ten minutes apart, and then leaves the message for staff. The `id` stays the same, so the service can ignore repeats.
 
 [Low-level design](LLD.md) · [Summary](SUMMARY.md)

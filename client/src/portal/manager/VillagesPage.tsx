@@ -6,10 +6,12 @@ import { DataTable, Input, PageHead, Panel, PanelTitle, StaffForm, TextButton } 
 
 type Village = { name: string; farmers: number; travel_minutes: number | null }
 
+type Drive = { from: string; to: string; minutes: number }
+
 /** The drive from the yard to each village. A machine is held for it before and after the work. */
 export function VillagesPage() {
   const { t } = useStaff()
-  const { data, error, reload } = useLoad<{ default_minutes: number; items: Village[] }>('/villages')
+  const { data, error, reload } = useLoad<{ default_minutes: number; items: Village[]; drives: Drive[] }>('/villages')
   const { send, busy, failure } = useSend()
   const [editing, setEditing] = useState<Village | null>(null)
   if (!data) return <Waiting error={error} reload={reload} />
@@ -54,6 +56,49 @@ export function VillagesPage() {
           />
         )}
       </Panel>
+      {data.items.length > 1 && (
+        <Panel index={2}>
+          <PanelTitle>{t('Between two villages', 'दो गाँवों के बीच')}</PanelTitle>
+          <p className="mb-4 text-sm">{t('A machine can go straight from one job to the next. Jobs in the same village need no drive. Without a time here, the drive is planned through the yard.', 'मशीन एक काम से सीधे दूसरे पर जा सकती है। एक ही गाँव में सफ़र नहीं गिना जाता। यहाँ समय न हो तो सफ़र यार्ड होकर गिना जाता है।')}</p>
+          <StaffForm
+            submit={t('Save drive', 'सफ़र सहेजें')}
+            busy={busy}
+            onSubmit={async ({ from, to, between }) => {
+              await send('/villages/drive', { from, to, minutes: Number(between) }, { method: 'PUT' })
+              reload()
+            }}
+          >
+            <Input name="from" label={t('From', 'कहाँ से')} options={data.items.map(({ name }) => ({ value: name, label: name }))} />
+            <Input name="to" label={t('To', 'कहाँ तक')} defaultValue={data.items[1].name} options={data.items.map(({ name }) => ({ value: name, label: name }))} />
+            <Input name="between" type="number" label={t('Minutes', 'मिनट')} min={0} max={240} step={1} />
+          </StaffForm>
+          {!editing && (
+            <div className="mt-4">
+              <Problem error={failure} />
+            </div>
+          )}
+          {data.drives.length > 0 && (
+            <DataTable
+              rows={data.drives}
+              rowKey={(drive) => `${drive.from} ${drive.to}`}
+              columns={[
+                { label: t('Villages', 'गाँव'), value: (drive) => `${drive.from} - ${drive.to}` },
+                { label: t('Minutes', 'मिनट'), value: (drive) => drive.minutes, right: true },
+              ]}
+              actions={(drive) => (
+                <TextButton
+                  onClick={async () => {
+                    await send('/villages/drive', { from: drive.from, to: drive.to, minutes: null }, { method: 'PUT' })
+                    reload()
+                  }}
+                >
+                  {t('Remove', 'हटाएँ')}
+                </TextButton>
+              )}
+            />
+          )}
+        </Panel>
+      )}
     </>
   )
 }

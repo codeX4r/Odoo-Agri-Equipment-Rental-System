@@ -46,16 +46,23 @@ export const toolMessage = (loan: Loan) =>
       : `${hindi(loan.tool.kind)} ${loan.tool.code} लौटाने की तारीख़ ${hindiDay(loan.due_on)} है। देर होने पर ${formatMoney(loan.late_rate)} प्रति दिन लगेगा।`,
   )
 
-/** The whole bill, one line for each job and tool. */
-export function billMessage(invoice: Invoice) {
+const billLines = (invoice: Invoice) => {
   const jobs = invoice.lines.map((line) => `${hindi(line.service)}: ${Number(line.quantity)} ${hindi(line.basis)} × ${formatMoney(line.rate)} = ${formatMoney(line.amount)}`)
   const tools = invoice.tools.map((tool) => {
     const parts = [`किराया ${formatMoney(tool.hire)}`, tool.late_days && `${tool.late_days} दिन देर ${formatMoney(tool.late_charge)}`, Number(tool.extra_damage) && `जमा से ज़्यादा नुक़सान ${formatMoney(tool.extra_damage)}`]
     return `${hindi(tool.kind)} ${tool.code}: ${parts.filter(Boolean).join(' + ')} = ${formatMoney(tool.amount)}`
   })
-  const lines = invoice.old_due ? ['पुराने खाते का बकाया'] : [...jobs, ...tools]
-  const rest = invoice.status === 'paid' ? 'पूरा भुगतान मिल गया। धन्यवाद!' : `मिले ${formatMoney(invoice.paid)}, बाकी ${formatMoney(invoice.balance)}।`
-  return letter(invoice.farmer.name, [`बिल INV-${invoice.id}`, ...lines, `कुल ${formatMoney(invoice.total)}। ${rest}`].join('\n'))
+  return invoice.old_due ? ['पुराने खाते का बकाया'] : [...jobs, ...tools]
 }
+
+/** The whole bill, one line for each job and tool. */
+export function billMessage(invoice: Invoice) {
+  const rest = invoice.status === 'paid' ? 'पूरा भुगतान मिल गया। धन्यवाद!' : `मिले ${formatMoney(invoice.paid)}, बाकी ${formatMoney(invoice.balance)}।`
+  return letter(invoice.farmer.name, [`बिल INV-${invoice.id}`, ...billLines(invoice), `कुल ${formatMoney(invoice.total)}। ${rest}`].join('\n'))
+}
+
+/** Everything a farmer owes in one message. */
+export const statementMessage = (name: string, invoices: Invoice[], owed: string) =>
+  letter(name, [...invoices.flatMap((invoice) => [`बिल INV-${invoice.id} (बाकी ${formatMoney(invoice.balance)})`, ...billLines(invoice)]), `कुल देना है: ${formatMoney(owed)}।`].join('\n'))
 
 export const reminderMessage = (invoice: Invoice) => letter(invoice.farmer.name, `बिल INV-${invoice.id} में ${formatMoney(invoice.balance)} बाकी हैं। कृपया जल्द भुगतान करें।`)

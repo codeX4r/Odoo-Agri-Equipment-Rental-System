@@ -95,6 +95,30 @@ invoicesRouter.post("/:id/payments", async (req, res) => {
   res.status(reply.status).json(reply.body);
 });
 
+/** One payment for everything a farmer owes. The oldest bill is paid first. */
+invoicesRouter.post("/farmer/:farmerId/payments", async (req, res) => {
+  const farmerId = recordId.parse(req.params.farmerId);
+  const body = payBody.parse(req.body);
+  const reply = await writeOnce(req, `invoices/farmer/${farmerId}/payments`, body, 201, async (tx, userId) => {
+    await tx.$queryRaw`SELECT id FROM invoices WHERE farmer_id = ${farmerId} AND cancelled_at IS NULL AND paid < total ORDER BY id FOR UPDATE`;
+    const bills = await tx.invoice.findMany({ where: { farmerId, ...isOpen }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+    const owed = bills.reduce((sum, b) => sum.plus(b.total).minus(b.paid), new Prisma.Decimal(0));
+    let left = new Prisma.Decimal(body.amount);
+    if (owed.lt(left)) throw new ApiError(422, "TOO_MUCH", `Only ₹${owed.toFixed(2)} is left to pay.`, { balance: owed.toFixed(2) });
+    const paid: { invoice_id: number; amount: string }[] = [];
+    for (const b of bills) {
+      if (left.isZero()) break;
+      const amount = Prisma.Decimal.min(left, b.total.minus(b.paid)).toFixed(2);
+      // One transfer has one number, which can only be used once, so the parts are counted.
+      await takePayment(tx, b.id, { ...body, amount, reference: body.reference && (paid.length ? `${body.reference} (${paid.length + 1})` : body.reference) }, userId);
+      paid.push({ invoice_id: b.id, amount });
+      left = left.minus(amount);
+    }
+    return { farmer_id: farmerId, bills: paid, balance: money(owed.minus(body.amount)) };
+  });
+  res.status(reply.status).json(reply.body);
+});
+
 const reasonBody = z.strictObject({ reason: text(500) });
 
 /** A payment typed in by mistake. It stays in the records with the reason, and the balance goes back up. */

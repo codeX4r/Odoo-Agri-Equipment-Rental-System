@@ -48,6 +48,7 @@ export function UsersPage() {
   const [users, setUsers] = useState<SessionUser[] | null>(null)
   const [resetting, setResetting] = useState<SessionUser | null>(null)
   const [adding, setAdding] = useState(false)
+  const [stopping, setStopping] = useState<SessionUser | null>(null) // has booked work
   const [message, setMessage] = useState('')
   const [failure, setFailure] = useState<unknown>(null)
 
@@ -82,9 +83,10 @@ export function UsersPage() {
     }
   }, [type])
 
-  async function change(user: SessionUser, changes: { active: boolean } | { temporary_password: string }, done: string) {
+  async function change(user: SessionUser, changes: { active: boolean; move_bookings?: true } | { temporary_password: string }, done: string) {
     setFailure(null)
     setMessage('')
+    setStopping(null)
     try {
       const updated = await api<SessionUser>('PATCH', `/users/${user.id}`, changes)
       setUsers((list) => list && list.map((item) => (item.id === updated.id ? updated : item)))
@@ -92,6 +94,7 @@ export function UsersPage() {
       setMessage(`${updated.name}: ${done}`)
     } catch (error) {
       setFailure(error)
+      if (error instanceof ApiError && error.code === 'OPERATOR_BOOKED') setStopping(user)
     }
   }
 
@@ -117,6 +120,11 @@ export function UsersPage() {
         {!adding && <Button onClick={() => setAdding(true)}>{t('Add staff', 'स्टाफ़ जोड़ें')}</Button>}
       </PageHead>
       <div role="status">{(failure !== null || message) && <Note>{failure === null ? message : reason}</Note>}</div>
+      {stopping && (
+        <Button look="danger" onClick={() => change(stopping, { active: false, move_bookings: true }, t('stopped. The booked work is back in the queue.', 'बंद किया। तय काम फिर कतार में है।'))}>
+          {t(`Stop ${stopping.name} and return the work to the queue`, `${stopping.name} को बंद करें और काम कतार में भेजें`)}
+        </Button>
+      )}
       {adding && <AddStaff onAdd={add} onCancel={() => setAdding(false)} />}
       {resetting && (
         <Panel key={resetting.id}>

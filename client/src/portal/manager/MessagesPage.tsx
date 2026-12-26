@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { bookingMessage, billMessage, breakdownMessage, cancelledMessage, rainMessage, reminderMessage } from '../farmerMessages'
 import { useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import type { Booking, Page } from '../operator/work'
@@ -12,20 +11,12 @@ type Notice = {
   kind: 'queued' | 'confirmed' | 'rain' | 'breakdown' | 'cancelled' | 'bill' | 'reminder'
   farmer: { id: number; name: string; phone: string }
   booking: Booking | null
-  queue_place: number | null
+  text: string // the Hindi message, the same words whoever sends it
   invoice: Invoice | null
-  was_at: string | null
   created_at: string
   sent_at: string | null
-  sent_by: string | null
-}
-
-function textOf({ kind, booking, queue_place, invoice, was_at }: Notice) {
-  if (invoice) return kind === 'reminder' ? reminderMessage(invoice) : billMessage(invoice)
-  if (kind === 'cancelled') return cancelledMessage(booking!, was_at)
-  // The booking is back in the queue, so the message names the time that no longer holds.
-  if (kind === 'rain' || kind === 'breakdown') return (kind === 'rain' ? rainMessage : breakdownMessage)({ ...booking!, start_at: was_at })
-  return bookingMessage(booking!, queue_place)
+  sent_by: string | null // nobody when it was sent automatically
+  attempts: number
 }
 
 export function MessagesPage() {
@@ -33,7 +24,7 @@ export function MessagesPage() {
   const { when } = useDates()
   const [tab, setTab] = useState<'waiting' | 'sent'>('waiting')
   const [chosen, setChosen] = useState<number | null>(null)
-  const { data, error, reload } = useLoad<Page<Notice> & { waiting: number }>(`/messages?status=${tab}&limit=100`)
+  const { data, error, reload } = useLoad<Page<Notice> & { waiting: number; automatic: boolean }>(`/messages?status=${tab}&limit=100`)
   const { send, busy, failure } = useSend()
   const [prepared, setPrepared] = useState<number | null>(null)
   const rows = data?.items ?? []
@@ -68,6 +59,11 @@ export function MessagesPage() {
           </Note>
         )}
       </div>
+      <Note>
+        {data?.automatic
+          ? t('Messages go out by themselves after two minutes. One that fails five times stays here for you to share.', 'संदेश दो मिनट बाद अपने आप जाते हैं। पाँच बार न जाए तो यहीं रहता है, आप भेजें।')
+          : t('Payment reminders are prepared by themselves for bills older than a week. Share each message on WhatsApp.', 'एक हफ़्ते से पुराने बिल की याद के संदेश अपने आप बनते हैं। हर संदेश WhatsApp पर भेजें।')}
+      </Note>
       <Problem error={failure} />
       <Tabs
         value={tab}
@@ -96,7 +92,7 @@ export function MessagesPage() {
                   value: (notice) => (notice.invoice ? `INV-${notice.invoice.id}` : `BK-${notice.booking!.id}`),
                   show: ({ invoice, booking }) => <TextLink to={managerPath(invoice ? `invoices/${invoice.id}` : `bookings/${booking!.id}`)}>{invoice ? `INV-${invoice.id}` : `BK-${booking!.id}`}</TextLink>,
                 },
-                tab === 'sent' ? { label: t('Shared', 'भेजा'), value: (notice) => `${when(notice.sent_at)}, ${notice.sent_by}` } : { label: t('Since', 'कब से'), value: (notice) => when(notice.created_at) },
+                tab === 'sent' ? { label: t('Shared', 'भेजा'), value: (notice) => `${when(notice.sent_at)}, ${notice.sent_by ?? t('automatically', 'अपने आप')}` } : { label: t('Since', 'कब से'), value: (notice) => when(notice.created_at) },
               ]}
               actions={tab === 'waiting' ? (notice) => <TextButton onClick={() => setChosen(notice.id)}>{t('Open', 'खोलें')}</TextButton> : undefined}
             />
@@ -104,7 +100,7 @@ export function MessagesPage() {
           {selected && (
             <Panel key={selected.id} index={2}>
               <PanelTitle action={<a href={`tel:+91${selected.farmer.phone}`} className="font-semibold text-accent underline underline-offset-4">{selected.farmer.phone}</a>}>{selected.farmer.name}</PanelTitle>
-              <FarmerMessage phone={selected.farmer.phone} text={textOf(selected)} />
+              <FarmerMessage phone={selected.farmer.phone} text={selected.text} />
               <div className="mt-4">
                 <Button disabled={busy} onClick={markSent}>
                   {t('I shared it', 'मैंने भेज दिया')}
