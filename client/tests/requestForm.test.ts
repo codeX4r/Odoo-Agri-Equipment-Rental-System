@@ -5,7 +5,7 @@ import { emptyRequest, parseFieldSize, parsePhone, validateRequest } from '../sr
 const today = '2027-06-15'
 const validRequest = {
   ...emptyRequest,
-  name: 'Lakhan Parmar',
+  name: 'Demo Farmer 9',
   phone: '90000 00109',
   village: 'Manglia',
   machine: 'seedDrill',

@@ -11,9 +11,11 @@ import { FIELD_WORK, OFFICE } from "../lib/work.js";
 /** Operators ask for days off, and a manager or owner decides. */
 export const leaveRouter = Router();
 
-const leaveView = (l: Leave) => ({
+const parts = { operator: { select: { name: true } } } satisfies Prisma.LeaveInclude;
+const leaveView = (l: Leave & { operator: { name: string } }) => ({
   id: l.id,
   operator_id: l.operatorId,
+  operator: l.operator.name,
   from_date: fromDate(l.fromDate),
   to_date: fromDate(l.toDate),
   reason: l.reason,
@@ -36,6 +38,7 @@ leaveRouter.get("/", requireRole(...FIELD_WORK), async (req, res) => {
   const { status, operator_id, cursor, limit } = listQuery.parse(req.query);
   const rows = await db.leave.findMany({
     where: { status, operatorId: user.role === "OPERATOR" ? user.id : operator_id },
+    include: parts,
     orderBy: { id: "desc" },
     take: limit + 1,
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
@@ -64,7 +67,7 @@ leaveRouter.post("/", requireRole(...FIELD_WORK), async (req, res) => {
         where: { operatorId, status: { not: "REJECTED" }, fromDate: { lte: dates.toDate }, toDate: { gte: dates.fromDate } },
       });
       if (overlap) throw new ApiError(409, "LEAVE_OVERLAP", "Leave is already requested for some of these days.", { leave_id: overlap.id });
-      return leaveView(await tx.leave.create({ data: { operatorId, ...dates, reason: body.reason } }));
+      return leaveView(await tx.leave.create({ data: { operatorId, ...dates, reason: body.reason }, include: parts }));
     });
   });
   res.status(reply.status).json(reply.body);
@@ -105,6 +108,7 @@ const decide = (action: "approve" | "reject"): RequestHandler => async (req, res
       return leaveView(await tx.leave.update({
         where: { id },
         data: { status: action === "approve" ? "APPROVED" : "REJECTED", decidedAt: new Date(), decidedById: user.id },
+        include: parts,
       }));
     });
   });

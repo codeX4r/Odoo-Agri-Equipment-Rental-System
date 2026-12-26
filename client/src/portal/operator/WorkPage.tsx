@@ -1,0 +1,175 @@
+import { useState, type ChangeEvent } from 'react'
+import { useParams } from 'react-router'
+import { formatRupees } from '../../rates'
+import { named, useDates, useLoad, useSend } from '../live'
+import { Problem, Waiting } from '../liveUi'
+import { useStaff } from '../staff'
+import { Button, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, TextLink } from '../ui'
+import { DieselForm } from './DieselForm'
+import { machinesOf, photoUrl, smallJpeg, type Job, type Work } from './work'
+
+/** One job from start to the farmer's answer. Each step appears when the one before is saved. */
+export function WorkPage() {
+  const { id } = useParams()
+  const { t, label } = useStaff()
+  const { when } = useDates()
+  const { data, error, reload } = useLoad<Work>(`/bookings/${id}/work`)
+  const { send, busy, failure } = useSend()
+  const [badPhoto, setBadPhoto] = useState(false)
+  if (!data) return <Waiting error={error} reload={reload} />
+
+  const { booking, job } = data
+  const { farmer, field, meter } = booking
+  const photo = job && (job.photo_id ?? job.photos.at(-1)?.id)
+
+  /** Loads the job again afterwards. After a failure too, because it may have changed on another phone. */
+  async function act(path: string, body: unknown) {
+    await send(path, body, { version: job?.version })
+    reload()
+  }
+
+  async function addPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.target
+    const file = input.files?.[0]
+    if (!file || !job) return
+    setBadPhoto(false)
+    try {
+      await act(`/jobs/${job.id}/photos`, { filename: 'field.jpg', content_base64: await smallJpeg(file) })
+    } catch {
+      setBadPhoto(true)
+    }
+    input.value = '' // so the same photo can be chosen again
+  }
+
+  const finish = (job: Job, values: Record<string, string>) =>
+    act(`/jobs/${job.id}/finish`, {
+      meter_end: values.meter_end,
+      idle_hours: values.idle_hours,
+      actual_acres: values.actual_acres,
+      photo_id: photo,
+      ...(values.idle_reason && { idle_reason: values.idle_reason }),
+      ...(values.note && { note: values.note }),
+    })
+
+  return (
+    <>
+      <PageHead title={t(`Job for ${farmer.name}`, `${farmer.name} का काम`)} body={`${label(booking.service)} · ${farmer.village}`}>
+        <Status value={named(job?.status ?? booking.status)} />
+      </PageHead>
+      <Problem error={failure ?? error} />
+
+      <Panel>
+        <PanelTitle
+          action={
+            <a href={`tel:+91${farmer.phone}`} className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4">
+              {t('Call farmer', 'किसान को फ़ोन करें')}
+            </a>
+          }
+        >
+          {t('Work', 'काम')}
+        </PanelTitle>
+        <Facts
+          items={[
+            [t('Field', 'खेत'), `${label(field.crop)}, ${field.area_acres} ${t('acres', 'एकड़')}`],
+            [t('Machines', 'मशीनें'), machinesOf(booking)],
+            [t('Leave yard by', 'यार्ड से निकलें'), when(booking.leave_at)],
+            [t('Start', 'शुरू'), when(booking.start_at)],
+          ]}
+        />
+      </Panel>
+
+      {!job && booking.status === 'scheduled' && (
+        <Panel index={1}>
+          <PanelTitle>{t('Start work', 'काम शुरू करें')}</PanelTitle>
+          <StaffForm submit={t('Start work', 'काम शुरू करें')} busy={busy} onSubmit={({ meter_start }) => act(`/bookings/${booking.id}/jobs`, { meter_start })}>
+            <Input
+              name="meter_start"
+              type="number"
+              label={t(`Hours on the meter of ${meter?.equipment ?? 'the machine'}`, `${meter?.equipment ?? 'मशीन'} के मीटर पर घंटे`)}
+              hint={meter?.last_reading ? t(`Last reading: ${meter.last_reading}`, `पिछली रीडिंग: ${meter.last_reading}`) : undefined}
+              min={0}
+              max={9999999}
+              step={0.01}
+            />
+          </StaffForm>
+        </Panel>
+      )}
+
+      {job && (
+        <Panel index={1}>
+          <PanelTitle>{t('Photo of the finished field', 'पूरे हुए खेत की फ़ोटो')}</PanelTitle>
+          {photo ? (
+            <img src={photoUrl(job, photo)} alt={t('The finished field', 'पूरा हुआ खेत')} className="max-h-80 rounded-lg border border-ink" />
+          ) : (
+            <p className="text-sm">{t('Needed before you can finish.', 'काम पूरा करने से पहले ज़रूरी है।')}</p>
+          )}
+          {job.status === 'running' && (
+            <label className="mt-4 block text-sm font-semibold">
+              {busy ? t('Please wait…', 'कृपया रुकें…') : photo ? t('Take another photo', 'दूसरी फ़ोटो लें') : t('Take a photo', 'फ़ोटो लें')}
+              <input type="file" accept="image/*" capture="environment" disabled={busy} onChange={addPhoto} className="mt-2 block min-h-11 w-full text-sm" />
+            </label>
+          )}
+          {badPhoto && (
+            <p role="alert" className="mt-2 text-sm font-semibold text-error">
+              {t('This photo could not be read. Take another one.', 'यह फ़ोटो पढ़ी नहीं जा सकी। दूसरी लें।')}
+            </p>
+          )}
+        </Panel>
+      )}
+
+      {job?.status === 'running' && photo && (
+        <Panel index={2}>
+          <PanelTitle>{t('Finish work', 'काम पूरा करें')}</PanelTitle>
+          <StaffForm submit={t('Show to farmer', 'किसान को दिखाएँ')} busy={busy} onSubmit={(values) => finish(job, values)}>
+            <Input name="meter_end" type="number" label={t('Hours on the meter now', 'अब मीटर पर घंटे')} hint={t(`Started at ${job.meter_start}`, `शुरू में ${job.meter_start}`)} min={Number(job.meter_start)} max={9999999} step={0.01} />
+            <Input name="actual_acres" type="number" label={t('Acres done', 'कितने एकड़ हुए')} defaultValue={field.area_acres} min={0} max={999999} step={0.01} />
+            <Input name="idle_hours" type="number" label={t('Hours lost (stuck, waiting)', 'खोया समय, घंटे (फँसे, इंतज़ार)')} defaultValue="0" min={0} step={0.01} />
+            <Input name="idle_reason" label={t('Why was time lost?', 'समय क्यों खोया?')} hint={t('Needed when time was lost.', 'समय खोने पर ज़रूरी है।')} maxLength={500} optional />
+            <Input name="note" label={t('Note (optional)', 'नोट (ज़रूरी नहीं)')} maxLength={500} optional />
+          </StaffForm>
+        </Panel>
+      )}
+
+      {job?.billing && (
+        <Panel index={2}>
+          <PanelTitle>{t('Work and amount', 'काम और रकम')}</PanelTitle>
+          <Facts
+            items={[
+              [t('Meter', 'मीटर'), `${job.meter_start} - ${job.meter_end}`],
+              [t('Hours lost, not charged', 'खोया समय, पैसा नहीं लगेगा'), `${job.approved_idle_hours ?? job.idle_hours}${job.idle_reason ? ` (${job.idle_reason})` : ''}`],
+              [t('Acres done', 'एकड़'), job.actual_acres],
+              [t('Rate', 'दर'), `${formatRupees(Number(job.billing.rate))} / ${label(job.billing.basis)}`],
+              [t('Total', 'कुल'), <strong key="total" className="text-xl">{formatRupees(Number(job.billing.amount))}</strong>],
+            ]}
+          />
+        </Panel>
+      )}
+
+      {job?.status === 'awaiting_approval' && (
+        <Panel index={3}>
+          <PanelTitle>{t('Hand the phone to the farmer', 'फ़ोन किसान को दें')}</PanelTitle>
+          <p className="mb-4 text-lg font-semibold">{farmer.name} जी, क्या यह काम और रकम सही है?</p>
+          <Button disabled={busy} onClick={() => act(`/jobs/${job.id}/approve`, { farmer_confirmed: true })}>
+            हाँ, सही है
+          </Button>
+          <div className="mt-6 border-t border-ink/15 pt-4">
+            <StaffForm look="danger" submit="नहीं, गलत है" busy={busy} onSubmit={({ reason }) => act(`/jobs/${job.id}/dispute`, { reason })}>
+              <Input name="reason" label={t('If not, what is wrong?', 'अगर नहीं, तो क्या गलत है?')} hint={t('The manager will settle it before a bill is made.', 'बिल बनने से पहले मैनेजर इसे सुलझाएँगे।')} maxLength={500} />
+            </StaffForm>
+          </div>
+        </Panel>
+      )}
+      {job?.status === 'disputed' && (
+        <Note>
+          {t('The farmer did not agree. The manager will settle it.', 'किसान सहमत नहीं हुए। मैनेजर इसे सुलझाएँगे।')} “{job.dispute_reason}”
+        </Note>
+      )}
+      {(job?.status === 'approved' || job?.status === 'invoiced') && (
+        <Note>
+          {t('This job is approved and finished.', 'यह काम मंज़ूर और पूरा हो गया है।')} <TextLink to="/portal/operator">{t('My jobs', 'मेरे काम')}</TextLink>
+        </Note>
+      )}
+      {job && <DieselForm target={{ job_id: job.id }} title={t('Diesel for this job', 'इस काम का डीज़ल')} />}
+    </>
+  )
+}

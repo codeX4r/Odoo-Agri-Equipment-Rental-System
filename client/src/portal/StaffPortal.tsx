@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
+import { ApprovalsPage } from './manager/ApprovalsPage'
 import { AssignPage } from './manager/AssignPage'
 import { BookingPage } from './manager/BookingPage'
 import { BookingsPage } from './manager/BookingsPage'
@@ -58,6 +59,7 @@ export default function StaffPortal({ role }: { role: 'manager' | 'owner' }) {
           <Route path="tools/return/:id" element={<ReturnToolPage />} />
           <Route path="harvest" element={<HarvestPage />} />
           <Route path="messages" element={<MessagesPage />} />
+          <Route path="approvals" element={<ApprovalsPage />} />
           <Route path="*" element={<Navigate to="/portal/manager" replace />} />
         </Routes>
       ) : (

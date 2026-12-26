@@ -4,11 +4,13 @@ Dharti Agri Rentals serves about 1,200 farmers across 40 villages near Indore. R
 
 **Our solution** is one mobile-friendly workspace where staff can follow a rental from the first call to the final payment. Farmers receive Hindi confirmations and itemized bills. Owners can see which machines earn money and which villages have unpaid balances.
 
-**Available now** — The [authentication API](AUTH.md) supports email and password for four staff roles and a demo farmer. Farmers can create their own accounts. Staff accounts are set up in advance and controlled by the owner. Farmer records, fields and bigha conversion are also available through the API. The screens and the other rental workflows below are planned.
+**Available now** — The [authentication API](AUTH.md) supports email and password for four staff roles and a demo farmer. Farmers can create their own accounts. Staff accounts are set up in advance and controlled by the owner. The website signs people in with these accounts and opens the portal for their role.
 
-Mechanics can use the [workshop API](API_CONTRACT.md#mechanic-endpoints-built) to report breakdowns, track repairs, plan service by engine hours, manage spare parts and review machine history. Meter readings are entered manually.
+Farmers can save their details and fields in the farmer portal, with bigha converted to acres. Staff can manage farmer records through the API.
 
-Operators can use the [field work API](API_CONTRACT.md#operator-endpoints-built) to record their assigned work, photos and diesel, see their hours and ask for leave.
+Mechanics can use the mechanic portal and [workshop API](API_CONTRACT.md#mechanic-endpoints-built) to report breakdowns, track repairs, plan service by engine hours, manage spare parts and review machine history. Meter readings are entered manually.
+
+Operators can use the operator portal and [field work API](API_CONTRACT.md#operator-endpoints-built) to record their assigned work, photos and diesel, see their hours and ask for leave. This needs a connection for now. Managers and owners answer leave requests and disputes on the website.
 
 ## What we will build
 
@@ -23,7 +25,7 @@ Operators can use the [field work API](API_CONTRACT.md#operator-endpoints-built)
 
 **Access (agreed)** — Owner manages all actions. Manager manages all operational roles except Owner-only administration. Operators access assigned jobs; mechanics access assigned tickets; farmers access their own records. See the [role permissions](PRD.md#role-permissions).
 
-**Still to connect** — The public landing page, request form, sign-in screen, Manager portal and Owner portal exist in `client/` as a demo. They show example data, do not check real accounts and lose changes on reload. They do not use the API yet. The mechanic, operator and farmer screens, dispatch, billing, offline sync and telephony capture are not built.
+**Still to connect** — Except for “Leave & disputes” and “Users & roles”, the Manager and Owner pages show example data and lose changes on reload. The public request form does not send anything. Booking creation, dispatch, billing, offline sync and telephony capture are not built.
 
 ## Project documents
 

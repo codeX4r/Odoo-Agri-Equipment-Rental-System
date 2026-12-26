@@ -1,13 +1,19 @@
-import { useState } from 'react'
-import type { User } from '../data'
+import { useEffect, useState } from 'react'
+import { api, ApiError, type SessionUser } from '../../api'
+import { useSession } from '../../session'
+import { shortestPassword } from '../../signInForm'
 import { useStaff } from '../staff'
-import { Button, DataTable, Input, Note, PageHead, Panel, PanelTitle, StaffForm, TextButton } from '../ui'
+import { DataTable, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton } from '../ui'
 
+/** Real accounts from the server. Nobody can add staff here: only farmers create accounts, on the sign-in page. */
 export function UsersPage() {
-  const { data, save, t, label } = useStaff()
-  const [adding, setAdding] = useState(false)
-  const [problem, setProblem] = useState('')
-  const { users } = data
+  const { t, label } = useStaff()
+  const { user: me } = useSession()
+  const [type, setType] = useState<'staff' | 'farmer'>('staff')
+  const [users, setUsers] = useState<SessionUser[] | null>(null)
+  const [resetting, setResetting] = useState<SessionUser | null>(null)
+  const [message, setMessage] = useState('')
+  const [failure, setFailure] = useState<unknown>(null)
 
   const yes = t('Yes', 'हाँ')
   const no = t('No', 'नहीं')
@@ -24,51 +30,102 @@ export function UsersPage() {
     { action: t('Rates, profit, loans and users', 'दर, कमाई, क़र्ज़, उपयोगकर्ता'), access: [yes, no, no, no, no] },
   ]
 
-  function add({ name, role, login }: Record<string, string>) {
-    if (users.some((user) => user.login === login)) return setProblem(t('This sign-in is already used.', 'यह साइन इन पहले से है।'))
-    save({ ...data, users: [...users, { name, role, login, active: true }] }, ['Added user', 'उपयोगकर्ता जोड़ा'], name, role)
-    setAdding(false)
+  const reason =
+    failure instanceof ApiError && failure.code !== 'UNREACHABLE'
+      ? `${t('Not done.', 'नहीं हुआ।')} ${failure.message}`
+      : t('The server is not answering. Please try again.', 'सर्वर से जवाब नहीं मिला। कृपया फिर कोशिश करें।')
+
+  useEffect(() => {
+    let current = true // ignores an answer that arrives after the tab changed
+    api<{ items: SessionUser[] }>('GET', `/users?type=${type}&limit=100`).then(
+      ({ items }) => current && setUsers(items),
+      (error) => current && setFailure(error),
+    )
+    return () => {
+      current = false
+    }
+  }, [type])
+
+  async function change(user: SessionUser, changes: { active: boolean } | { temporary_password: string }, done: string) {
+    setFailure(null)
+    setMessage('')
+    try {
+      const updated = await api<SessionUser>('PATCH', `/users/${user.id}`, changes)
+      setUsers((list) => list && list.map((item) => (item.id === updated.id ? updated : item)))
+      setResetting(null)
+      setMessage(`${updated.name}: ${done}`)
+    } catch (error) {
+      setFailure(error)
+    }
   }
 
-  const toggle = (user: User) =>
-    save(
-      { ...data, users: users.map((item) => (item === user ? { ...item, active: !item.active } : item)) },
-      user.active ? ['Stopped user', 'उपयोगकर्ता बंद किया'] : ['Allowed user', 'उपयोगकर्ता चालू किया'],
-      user.name,
-      user.role,
-    )
+  const toggle = (user: SessionUser) =>
+    change(user, { active: !user.active }, user.active ? t('stopped and signed out', 'बंद और साइन आउट किया') : t('can sign in again', 'फिर साइन इन कर सकते हैं'))
 
   return (
     <>
-      <PageHead title={t('Users & roles', 'उपयोगकर्ता और भूमिका')} body={t('Who can sign in and what they can do', 'कौन साइन इन कर सकता है और क्या कर सकता है')}>
-        <Button onClick={() => setAdding(true)}>{t('Add user', 'उपयोगकर्ता जोड़ें')}</Button>
-      </PageHead>
-      <Note>{t('Sign-in is not connected yet, so this list does not control access. No invites are sent.', 'साइन इन अभी जुड़ा नहीं है, इसलिए यह सूची पहुँच नहीं रोकती। कोई निमंत्रण नहीं भेजा जाता।')}</Note>
-      {adding && (
-        <Panel>
-          <PanelTitle>{t('Add user', 'उपयोगकर्ता जोड़ें')}</PanelTitle>
-          <StaffForm submit={t('Save user', 'सहेजें')} onSubmit={add} onCancel={() => setAdding(false)}>
-            <Input name="name" label={t('Name', 'नाम')} />
-            <Input name="role" label={t('Role', 'भूमिका')} defaultValue="Operator" options={['Manager', 'Mechanic', 'Operator'].map((value) => ({ value, label: label(value) }))} />
-            <Input name="login" label={t('Mobile number or email', 'मोबाइल नंबर या ईमेल')} onChange={() => setProblem('')} />
-            <p role="alert" className="font-semibold text-error">
-              {problem}
-            </p>
+      <PageHead title={t('Users & roles', 'उपयोगकर्ता और भूमिका')} body={t('Who can sign in and what they can do', 'कौन साइन इन कर सकता है और क्या कर सकता है')} />
+      <Note>{t('These are real accounts and changes are saved. Staff accounts are set up in advance. Farmers create their own.', 'ये असली खाते हैं और बदलाव सहेजे जाते हैं। स्टाफ़ के खाते पहले से बने हैं। किसान अपना खाता ख़ुद बनाते हैं।')}</Note>
+      <div role="status">{(failure !== null || message) && <Note>{failure === null ? message : reason}</Note>}</div>
+      {resetting && (
+        <Panel key={resetting.id}>
+          <PanelTitle>
+            {t('Temporary password for', 'अस्थायी पासवर्ड:')} {resetting.name}
+          </PanelTitle>
+          <StaffForm
+            submit={t('Set password', 'पासवर्ड सेट करें')}
+            onSubmit={({ password }) => change(resetting, { temporary_password: password }, t('temporary password set. Tell them yourself.', 'अस्थायी पासवर्ड सेट हुआ। उन्हें ख़ुद बताएँ।'))}
+            onCancel={() => setResetting(null)}
+          >
+            <Input
+              name="password"
+              label={t('Temporary password', 'अस्थायी पासवर्ड')}
+              hint={t('At least 10 characters. They must change it when they sign in.', 'कम से कम 10 अक्षर। साइन इन करने पर उन्हें इसे बदलना होगा।')}
+              minLength={shortestPassword}
+              maxLength={128}
+              autoComplete="off"
+            />
           </StaffForm>
         </Panel>
       )}
       <Panel index={1}>
-        <DataTable
-          rows={users}
-          rowKey={(user) => user.login}
-          columns={[
-            { label: t('Name', 'नाम'), value: (user) => user.name },
-            { label: t('Role', 'भूमिका'), value: (user) => label(user.role) },
-            { label: t('Sign-in', 'साइन इन'), value: (user) => user.login },
-            { label: t('Status', 'स्थिति'), value: (user) => (user.active ? 'Active' : 'Stopped'), look: 'status' },
+        <Tabs
+          value={type}
+          options={[
+            { value: 'staff', label: t('Staff', 'स्टाफ़') },
+            { value: 'farmer', label: t('Farmers (first 100)', 'किसान (पहले 100)') },
           ]}
-          actions={(user) => user.role !== 'Owner' && <TextButton onClick={() => toggle(user)}>{user.active ? t('Stop', 'बंद करें') : t('Allow again', 'फिर चालू करें')}</TextButton>}
+          onChange={(next) => {
+            if (next === type) return
+            setType(next)
+            setUsers(null)
+            setResetting(null)
+            setMessage('')
+            setFailure(null)
+          }}
         />
+        {users ? (
+          <DataTable
+            rows={users}
+            rowKey={(user) => user.id}
+            columns={[
+              { label: t('Name', 'नाम'), value: (user) => user.name },
+              { label: t('Role', 'भूमिका'), value: (user) => label(user.role[0].toUpperCase() + user.role.slice(1)) },
+              { label: t('Sign-in', 'साइन इन'), value: (user) => user.email },
+              { label: t('Status', 'स्थिति'), value: (user) => (user.active ? 'Active' : 'Stopped'), look: 'status' },
+            ]}
+            actions={(user) =>
+              user.id !== me?.id && (
+                <>
+                  <TextButton onClick={() => toggle(user)}>{user.active ? t('Stop', 'बंद करें') : t('Allow again', 'फिर चालू करें')}</TextButton>
+                  <TextButton onClick={() => setResetting(user)}>{t('Reset password', 'पासवर्ड बदलें')}</TextButton>
+                </>
+              )
+            }
+          />
+        ) : (
+          failure === null && <p className="py-6 text-sm text-muted">{t('Loading…', 'लोड हो रहा है…')}</p>
+        )}
       </Panel>
       <Panel index={2}>
         <PanelTitle>{t('What each role can do', 'कौन क्या कर सकता है')}</PanelTitle>

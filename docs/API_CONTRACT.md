@@ -171,7 +171,7 @@ Owners and managers can use all of these for every record. Operators can use the
 | POST /jobs/{id}/approve | Yes | farmer_confirmed (true) | Approved job. The booking becomes `completed`. |
 | POST /jobs/{id}/dispute | Yes | reason | Disputed job, blocked from billing |
 | POST /jobs/{id}/resolve-dispute | No | idle_hours, reason | Approved job with `approval_basis` `dispute_resolution`. `farmer_confirmed` stays false. |
-| GET /leave | Yes | status?, operator_id?, cursor?, limit? | Leave requests, newest first. Operators see only their own. |
+| GET /leave | Yes | status?, operator_id?, cursor?, limit? | Leave requests, newest first, with `operator_id` and the `operator` name. Operators see only their own. |
 | POST /leave | Yes | from_date, to_date, reason, operator_id? | Pending request. Both days are included. Owners and managers must send `operator_id`. For an operator it is ignored. |
 | POST /leave/{id}/approve | No | None | Approved leave, refused while the operator has booked work on those days |
 | POST /leave/{id}/reject | No | None | Rejected leave |

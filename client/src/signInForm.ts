@@ -1,21 +1,46 @@
-import { parsePhone, withLatinDigits } from './requestForm.ts'
+import { parsePhone } from './requestForm.ts'
 
 export const roles = ['owner', 'manager', 'mechanic', 'operator', 'farmer'] as const
 export type Role = (typeof roles)[number]
 
-export type StaffForm = { login: string; password: string }
-export type StaffErrors = Partial<Record<keyof StaffForm, 'required' | 'login'>>
+export type AccountField = 'name' | 'email' | 'phone' | 'password' | 'newPassword'
+export type AccountError = 'required' | 'email' | 'phone' | 'short' | 'same'
+export type AccountForm = Partial<Record<AccountField, string>>
 
-const looksLikeEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)
+/** Same limit as the server. */
+export const shortestPassword = 10
 
-export function validateStaff({ login, password }: StaffForm): StaffErrors {
-  const errors: StaffErrors = {}
+/** Checks only the fields that are on the form, in the order they are shown. The phone is optional. */
+export function validateAccount(form: AccountForm, isNewAccount = false) {
+  const errors: Partial<Record<AccountField, AccountError>> = {}
+  const { name, email, phone, password, newPassword } = form
 
-  if (!login.trim()) errors.login = 'required'
-  else if (!parsePhone(login) && !looksLikeEmail(login.trim())) errors.login = 'login'
-  if (!password) errors.password = 'required'
+  if (name !== undefined && !name.trim()) errors.name = 'required'
+  if (email !== undefined) {
+    if (!email.trim()) errors.email = 'required'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = 'email'
+  }
+  if (phone?.trim() && !parsePhone(phone)) errors.phone = 'phone'
+  if (password !== undefined) {
+    if (!password) errors.password = 'required'
+    else if (isNewAccount && password.length < shortestPassword) errors.password = 'short'
+  }
+  if (newPassword !== undefined) {
+    if (!newPassword) errors.newPassword = 'required'
+    else if (newPassword.length < shortestPassword) errors.newPassword = 'short'
+    else if (newPassword === password) errors.newPassword = 'same'
+  }
 
   return errors
 }
 
-export const isOneTimeCode = (input: string) => /^\d{4}$/.test(withLatinDigits(input).trim())
+const problems = {
+  WRONG_LOGIN: 'wrongLogin',
+  WRONG_PASSWORD: 'wrongPassword',
+  ALREADY_EXISTS: 'exists',
+  TOO_MANY_ATTEMPTS: 'tooMany',
+  INVALID_INPUT: 'invalid',
+} as const
+
+/** Which message to show for a server error code. */
+export const problemFor = (code: string) => problems[code as keyof typeof problems] ?? 'unavailable'

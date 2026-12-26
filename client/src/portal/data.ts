@@ -72,7 +72,6 @@ export type Loan = { machine: string; bank: string; emi: number; due: string; le
 export type Harvest = { farmer_id: number; harvested: string; acres: number; status: string; next: string }
 export type Message = { id: number; farmer_id: number; kind: MessageKind; ref: string; sent: boolean }
 export type MessageKind = 'confirmed' | 'rain' | 'breakdown' | 'bill' | 'reminder' | 'tool' | 'straw' | 'queue'
-export type User = { name: string; role: string; login: string; active: boolean }
 export type LogEntry = { time: string; user: string; action: Words; record: string; details: string }
 
 export const demoNow = new Date(seed.demo_now)
@@ -102,7 +101,7 @@ export const demoData = {
   loans: seed.loans as Loan[],
   subsidy: { ...seed.subsidy, stepsDone: 3 },
 
-  // The records below appear only in wireframes M12 to M18, O9 and O11.
+  // The records below appear only in wireframes M12 to M18 and O11.
   payments: [{ invoice_id: 71, date: '15 Jun', amount: 1000, method: 'UPI', reference: 'DEMO-71' }] as Payment[],
   harvests: [
     { farmer_id: 6, harvested: '22 Mar', acres: 6, status: 'Not contacted', next: 'Call today' },
@@ -119,18 +118,11 @@ export const demoData = {
     { id: 4, farmer_id: 2, kind: 'reminder', ref: 'INV-66', sent: false },
     { id: 5, farmer_id: 1, kind: 'bill', ref: 'INV-71', sent: true },
   ] as Message[],
-  users: [
-    { name: 'Demo Owner', role: 'Owner', login: 'owner@dharti.example', active: true },
-    { name: 'Demo Manager', role: 'Manager', login: 'manager@dharti.example', active: true },
-    { name: 'Demo Mechanic', role: 'Mechanic', login: 'mechanic@dharti.example', active: true },
-    { name: 'Vikram Singh', role: 'Operator', login: '90000 00206', active: true },
-    { name: 'Mukesh Yadav', role: 'Operator', login: '90000 00201', active: true },
-  ] as User[],
   log: [
-    { time: '15 Jun 10:06', user: 'OP-1 Mukesh', action: ['Finished job', 'काम पूरा किया'], record: 'J-57', details: 'Meter 1,846.0, idle 1.0 hour, 3.10 acres' },
+    { time: '15 Jun 10:06', user: 'Demo Operator 1', action: ['Finished job', 'काम पूरा किया'], record: 'J-57', details: 'Meter 1,846.0, idle 1.0 hour, 3.10 acres' },
     { time: '15 Jun 09:31', user: 'Demo Manager', action: ['Recorded payment', 'भुगतान दर्ज किया'], record: 'INV-71', details: '₹1,000 by UPI, reference DEMO-71' },
     { time: '15 Jun 09:15', user: 'Demo Manager', action: ['Made bill', 'बिल बनाया'], record: 'INV-71', details: '3 acres × ₹900 = ₹2,700' },
-    { time: '15 Jun 09:12', user: 'Ramesh Patel', action: ['Approved work', 'काम मंज़ूर किया'], record: 'J-56', details: '3 acres, approved on operator phone' },
+    { time: '15 Jun 09:12', user: 'Demo Farmer 1', action: ['Approved work', 'काम मंज़ूर किया'], record: 'J-56', details: '3 acres, approved on operator phone' },
     { time: '15 Jun 07:52', user: 'Demo Manager', action: ['Returned to queue', 'कतार में वापस भेजा'], record: 'BK-52', details: 'Reason: T-05 breakdown' },
     { time: '15 Jun 07:40', user: 'Operator', action: ['Reported breakdown', 'ख़राबी बताई'], record: 'T-05', details: 'Hydraulic hose burst' },
     { time: '13 Jun 16:20', user: 'Demo Manager', action: ['Refunded deposit', 'जमा रकम लौटाई'], record: 'BS-03', details: '₹1,000 less ₹250 damage = ₹750' },

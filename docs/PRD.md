@@ -2,9 +2,9 @@
 
 **Goal** — Give Dharti staff a shared schedule and farmers a bill they can verify. Preserve the history of each request, job and payment.
 
-## Mechanic backend available today
+## Mechanic workshop available today
 
-Mechanics share a workshop queue. Enter a machine's service threshold and meter reading, then report a breakdown or start service. A reading 80 hours past service appears first ahead of machines due soon. A missing belt keeps the repair open until the mechanic receives stock, resumes work and records its use. Closing the ticket deducts stock once and adds its cost to machine history. The buying list shows the quantities and cost to reach minimum stock.
+Mechanics share a workshop queue in the mechanic portal. Enter a machine's service threshold and meter reading, then report a breakdown or start service. A reading 80 hours past service appears first ahead of machines due soon. A missing belt keeps the repair open until the mechanic receives stock, resumes work and records its use. Closing the ticket deducts stock once and adds its cost to machine history. The buying list shows the quantities and cost to reach minimum stock.
 
 The P1 fleet integrations below still need operator reports and readings, attachments, dispatch blocks, reassignment and notifications. The workshop does not change rental availability.
 
@@ -14,23 +14,32 @@ Managers handle intake, dispatch and collections. Operators record assigned work
 
 ### Website available today
 
-The website has a public landing page, request form, sign-in screen and demo Manager and Owner portals. It is not connected to the API. The form checks answers but does not send or save them. Changes in the portals stay in the browser until reload, without real sign-in or access control.
+People sign in on the website with a real account, and each person can open only the portal for their role. An owner can also open the Manager portal.
+
+| Portal | Saved through the API today | Still example data or not built |
+|---|---|---|
+| Public site | Farmer registration, sign-in and password change | The request form checks answers but does not send them |
+| Farmer | Own details and fields | Requests, bookings, bills and tool hire |
+| Operator | Assigned work, photo, farmer's answer, diesel, hours and leave | Offline work, breakdown reports and pay |
+| Mechanic | Repairs, service plan, spare parts and machine history | Assigned tickets |
+| Manager | Leave requests and disputed work | All other pages. Their changes are lost on reload. |
+| Owner | Accounts: stop, allow again and temporary password | All other pages. Their changes are lost on reload. |
 
 ### Sign-in available today
 
 The [API](AUTH.md) accepts email and password for the owner, manager, operator, mechanic and demo farmer. All five can view their own account, change their password and sign out. Only the owner can list and edit staff. The staff list excludes farmers.
 
-A farmer can create their own account through the API. No other role can be created this way. Staff accounts are already in the system and the owner, as admin, controls them.
+A farmer can create their own account on the website. No other role can be created this way. Staff accounts are already in the system and the owner, as admin, controls them.
 
-The demo farmer can test sign-in before the P2 portal exists. A rental will still be possible without a farmer account. SMS codes and self-service screens remain planned.
+A rental will still be possible without a farmer account. SMS codes remain planned.
 
 ### Farmer records available today
 
-Managers and owners can save farmers and fields, and find them by name, village or phone. Bigha is converted to acres once using the district factor. A signed-in farmer can add their own profile and fields. Staff link a returning farmer's account after a phone call. Requests, booking creation, bills and tool hire are not built yet.
+Through the API, managers and owners can save farmers and fields, and find them by name, village or phone. Bigha is converted to acres once using the district factor. A signed-in farmer can add their own profile and fields on the website. Staff link a returning farmer's account after a phone call. Requests, booking creation, bills and tool hire are not built yet.
 
 ### Field work available today
 
-Through the API, operators can see their assigned bookings, record meter readings, time lost, acres and photos, capture the farmer's answer, log diesel, see their hours and ask for leave. A manager or owner settles disputes and decides leave. Repeating a request after a lost connection does not record the work twice. Breakdown reports, operator pay, the phone screens, dispatch and billing are planned, so bookings come from demo data for now.
+In the operator portal, operators can see their assigned bookings, record meter readings, time lost, acres and photos, capture the farmer's answer, log diesel, see their hours and ask for leave. A manager or owner settles disputes and decides leave on the “Leave & disputes” page. Repeating a request after a lost connection does not record the work twice. Breakdown reports, operator pay, offline work, dispatch and billing are planned, so bookings come from demo data for now.
 
 ## Role permissions
 

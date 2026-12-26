@@ -1,21 +1,27 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isOneTimeCode, validateStaff } from '../src/signInForm.ts'
+import { problemFor, validateAccount } from '../src/signInForm.ts'
 
-test('staff can use a mobile number or an email', () => {
-  for (const login of ['90000 00100', 'manager@dharti.example', ' manager@dharti.example ']) {
-    assert.deepEqual(validateStaff({ login, password: 'secret' }), {}, login)
-  }
+test('sign-in needs an email and a password of any length', () => {
+  for (const email of ['manager@dharti.example', ' manager@dharti.example ']) assert.deepEqual(validateAccount({ email, password: '12345' }), {}, email)
+  assert.deepEqual(validateAccount({ email: ' ', password: '' }), { email: 'required', password: 'required' })
+  for (const email of ['manager', 'manager@dharti', '90000 00100']) assert.deepEqual(validateAccount({ email, password: 'x' }), { email: 'email' }, email)
 })
 
-test('staff form reports missing and wrong answers', () => {
-  assert.deepEqual(validateStaff({ login: ' ', password: '' }), { login: 'required', password: 'required' })
-  for (const login of ['manager', 'manager@dharti', '12345']) {
-    assert.deepEqual(validateStaff({ login, password: 'secret' }), { login: 'login' }, login)
-  }
+test('a new farmer account needs a name and a long password, and the phone is optional', () => {
+  const form = { name: 'Demo Farmer', email: 'new@dharti.example', phone: '', password: '1234567890' }
+  assert.deepEqual(validateAccount(form, true), {})
+  assert.deepEqual(validateAccount({ ...form, phone: '९०००० ००१०१' }, true), {})
+  assert.deepEqual(validateAccount({ ...form, name: ' ', phone: '123', password: '123456789' }, true), { name: 'required', phone: 'phone', password: 'short' })
 })
 
-test('a one-time code has exactly four digits', () => {
-  for (const code of ['4277', '४२७७', ' 4277 ']) assert.equal(isOneTimeCode(code), true, code)
-  for (const code of ['', '427', '42777', '42a7']) assert.equal(isOneTimeCode(code), false, code)
+test('a changed password must be long and different', () => {
+  assert.deepEqual(validateAccount({ password: '12345', newPassword: '1234567890' }), {})
+  assert.deepEqual(validateAccount({ password: '12345', newPassword: '12345' }), { newPassword: 'short' })
+  assert.deepEqual(validateAccount({ password: '1234567890', newPassword: '1234567890' }), { newPassword: 'same' })
+})
+
+test('unknown server errors never look like a wrong password', () => {
+  assert.equal(problemFor('WRONG_LOGIN'), 'wrongLogin')
+  for (const code of ['UNREACHABLE', 'SERVICE_UNAVAILABLE', 'SERVER_ERROR']) assert.equal(problemFor(code), 'unavailable')
 })

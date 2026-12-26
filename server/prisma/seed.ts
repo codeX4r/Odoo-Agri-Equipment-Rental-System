@@ -1,4 +1,4 @@
-/** Demo accounts, districts, farmers, fields and work for the demo operator. Safe to run again because existing records are left alone. */
+/** Demo accounts, districts, farmers, fields, operator work and workshop. Safe to run again because existing records are left alone. */
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { db } from "../src/db.js";
@@ -35,6 +35,8 @@ console.log(`Demo accounts added: ${count} of ${demo.length}`);
 const sample = JSON.parse(readFileSync(new URL("../../docs/wireframes/seed-data.json", import.meta.url), "utf8")) as {
   districts: { name: string }[];
   farmers: { id: number; phone: string; village: string; district: string }[];
+  machines: { code: string; kind: string; meter: number; next_service: number }[];
+  parts: { name: string; fits: string; stock: number; minimum: number; cost: number }[];
   fields: { farmer_id: number; crop: string; input_area: number; unit: "bigha" | "acre" }[];
 };
 const malwa = await db.bighaSize.findUniqueOrThrow({ where: { code: "mp-malwa" } });
@@ -103,4 +105,36 @@ const bookings = await db.$transaction(async (tx) => {
   return work.length;
 }, { timeout: 30_000 });
 console.log(`Demo bookings added: ${bookings}`);
+
+// Service plans, spare parts and two open repairs for the demo mechanic, only when the workshop is empty.
+const workshop = await db.$transaction(async (tx) => {
+  if ((await tx.servicePlan.count()) || (await tx.sparePart.count())) return false;
+  const mechanic = await tx.user.findUniqueOrThrow({ where: { email: "mechanic@dharti.example" } });
+  const type = (kind: string) => kind[0]!.toUpperCase() + kind.slice(1);
+  await tx.servicePlan.createMany({
+    data: sample.machines.map((m) => ({
+      machine_code: m.code, machine_type: type(m.kind), meter_hours: m.meter, next_service_hours: m.next_service,
+      before_season: m.kind === "tractor" ? "Sowing, June" : "Wheat, March",
+    })),
+  });
+  await tx.sparePart.createMany({
+    data: sample.parts.map((p) => ({ name: p.name, fits: p.fits, stock: p.stock, minimum: p.minimum, unit_price: p.cost })),
+  });
+  const belt = await tx.sparePart.findFirstOrThrow({ where: { name: "Harvester drive belt" } });
+  const meter = (code: string) => sample.machines.find((m) => m.code === code)!.meter;
+  await tx.maintenanceTicket.create({
+    data: {
+      machine_code: "T-05", kind: "breakdown", status: "reported", issue: "Hydraulic hose burst", location: "Hatod", meter_hours: meter("T-05"),
+      events: { create: { mechanic_id: mechanic.id, status: "reported" } },
+    },
+  });
+  await tx.maintenanceTicket.create({
+    data: {
+      machine_code: "HV-02", kind: "service", status: "waiting_for_part", issue: "Service overdue, belt worn", meter_hours: meter("HV-02"),
+      events: { create: [{ mechanic_id: mechanic.id, status: "in_repair" }, { mechanic_id: mechanic.id, status: "waiting_for_part", needed_part_id: belt.id }] },
+    },
+  });
+  return true;
+}, { timeout: 30_000 });
+console.log(workshop ? "Demo workshop added" : "Workshop already has records");
 await db.$disconnect();

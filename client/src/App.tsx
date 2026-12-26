@@ -3,16 +3,19 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { content, type Language } from './content'
 import { LandingPage } from './pages/LandingPage'
-import { PortalComingPage } from './pages/PortalComingPage'
+import { PasswordPage } from './pages/PasswordPage'
 import { RequestPage } from './pages/RequestPage'
 import { SignInPage } from './pages/SignInPage'
 import { StaffStore } from './portal/StaffStore'
+import { RequireRole, SessionProvider } from './SessionProvider'
 import { Footer } from './sections/Footer'
 import { Header } from './sections/Header'
 import { useDocumentLanguage } from './useDocumentLanguage'
 
 // Farmers visiting the public site do not download the staff pages.
 const StaffPortal = lazy(() => import('./portal/StaffPortal'))
+const LivePortal = lazy(() => import('./portal/LivePortal'))
+const livePortals = ['mechanic', 'operator', 'farmer'] as const
 
 /** The router does not scroll by itself. Go to the linked section, or to the top of a new page. */
 function ScrollToLocation() {
@@ -53,22 +56,35 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
         <ScrollToLocation />
-        <StaffStore>
-          <Suspense>
-            <Routes>
-              <Route element={<PublicLayout language={language} onSwitchLanguage={() => setLanguage(language === 'hi' ? 'en' : 'hi')} />}>
-                {/* The key restarts the landing animations when the language changes. */}
-                <Route path="/" element={<LandingPage key={language} text={text} />} />
-                <Route path="/request" element={<RequestPage text={text} />} />
-                <Route path="/sign-in" element={<SignInPage text={text} />} />
-                <Route path="/portal/:role" element={<PortalComingPage text={text} />} />
-              </Route>
-              <Route path="/portal/manager/*" element={<StaffPortal role="manager" />} />
-              <Route path="/portal/owner/*" element={<StaffPortal role="owner" />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-        </StaffStore>
+        <SessionProvider>
+          <StaffStore>
+            <Suspense>
+              <Routes>
+                <Route element={<PublicLayout language={language} onSwitchLanguage={() => setLanguage(language === 'hi' ? 'en' : 'hi')} />}>
+                  {/* The key restarts the landing animations when the language changes. */}
+                  <Route path="/" element={<LandingPage key={language} text={text} />} />
+                  <Route path="/request" element={<RequestPage text={text} />} />
+                  <Route path="/sign-in" element={<SignInPage text={text} />} />
+                  <Route path="/password" element={<PasswordPage text={text} />} />
+                </Route>
+                <Route path="/portal/manager/*" element={<RequireRole role="manager"><StaffPortal role="manager" /></RequireRole>} />
+                <Route path="/portal/owner/*" element={<RequireRole role="owner"><StaffPortal role="owner" /></RequireRole>} />
+                {livePortals.map((role) => (
+                  <Route
+                    key={role}
+                    path={`/portal/${role}/*`}
+                    element={
+                      <RequireRole role={role}>
+                        <LivePortal role={role} language={language} setLanguage={setLanguage} />
+                      </RequireRole>
+                    }
+                  />
+                ))}
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </StaffStore>
+        </SessionProvider>
       </BrowserRouter>
     </MotionConfig>
   )

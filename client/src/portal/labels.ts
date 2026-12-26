@@ -78,6 +78,19 @@ export const labels: Record<string, Words> = {
   Operator: ['Operator', 'ऑपरेटर'],
   Cash: ['Cash', 'नकद'],
 
+  Farmer: ['Farmer', 'किसान'],
+  Reported: ['Reported', 'सूचना मिली'],
+  'Waiting for part': ['Waiting for part', 'पुर्ज़े का इंतज़ार'],
+  Fixed: ['Fixed', 'ठीक हुआ'],
+  Service: ['Service', 'सर्विस'],
+  'Due soon': ['Due soon', 'जल्द करनी है'],
+  Low: ['Low', 'कम'],
+  'Out of stock': ['Out of stock', 'ख़त्म'],
+  Approved: ['Approved', 'मंज़ूर'],
+  Disputed: ['Disputed', 'विवाद'],
+  Pending: ['Waiting for an answer', 'जवाब बाकी'],
+  Rejected: ['Refused', 'नामंज़ूर'],
+
   confirmed: ['Booking confirmed', 'बुकिंग पक्की'],
   rain: ['Date moved', 'तारीख़ आगे बढ़ी'],
   breakdown: ['Machine broke down', 'मशीन ख़राब हुई'],
@@ -90,9 +103,9 @@ export const labels: Record<string, Words> = {
 /** Badge colours. Values without an entry are plain. */
 export const statusColors: Record<string, string> = Object.fromEntries(
   Object.entries({
-    'bg-leaf text-white': ['Completed', 'Paid', 'Available', 'Free', 'Returned', 'Sent', 'Active', 'OK', 'Invoiced', 'Converted', 'In store'],
-    'bg-amber': ['In progress', 'Running', 'Working', 'On job', 'Queued', 'Partial', 'Due today', 'Awaiting approval', 'Callback', 'To confirm', 'Due', 'In repair'],
+    'bg-leaf text-white': ['Completed', 'Paid', 'Available', 'Free', 'Returned', 'Sent', 'Active', 'OK', 'Invoiced', 'Converted', 'In store', 'Approved', 'Fixed'],
+    'bg-amber': ['In progress', 'Running', 'Working', 'On job', 'Queued', 'Partial', 'Due today', 'Awaiting approval', 'Callback', 'To confirm', 'Due', 'In repair', 'Waiting for part', 'Due soon', 'Low', 'Pending'],
     'bg-sky': ['Scheduled', 'Booked', 'New', 'Out'],
-    'bg-error text-white': ['Breakdown', 'Overdue', 'Unpaid', 'No job', 'Not contacted', 'Service due'],
+    'bg-error text-white': ['Breakdown', 'Overdue', 'Unpaid', 'No job', 'Not contacted', 'Service due', 'Disputed', 'Out of stock', 'Reported'],
   }).flatMap(([color, values]) => values.map((value) => [value, color])),
 )

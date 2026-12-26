@@ -14,18 +14,18 @@
     {"service": "tool", "label": "Small Tool", "rate": 300, "basis": "day", "source": "brief", "deposit": 1000}
   ],
   "farmers": [
-    {"id": 1, "name": "Ramesh Patel", "phone": "90000 00101", "village": "Sanwer", "district": "Indore"},
-    {"id": 2, "name": "Sunita Chouhan", "phone": "90000 00102", "village": "Depalpur", "district": "Indore"},
-    {"id": 3, "name": "Mohan Lal Patidar", "phone": "90000 00103", "village": "Palia", "district": "Indore"},
-    {"id": 4, "name": "Iqbal Khan", "phone": "90000 00104", "village": "Betma", "district": "Indore"},
-    {"id": 5, "name": "Geeta Bai Malviya", "phone": "90000 00105", "village": "Hatod", "district": "Indore"},
-    {"id": 6, "name": "Rajesh Dangi", "phone": "90000 00106", "village": "Gautampura", "district": "Indore"},
-    {"id": 7, "name": "Kamla Solanki", "phone": "90000 00107", "village": "Sanwer", "district": "Indore"},
-    {"id": 8, "name": "Harish Verma", "phone": "90000 00108", "village": "Kampel", "district": "Indore"},
-    {"id": 9, "name": "Lakhan Parmar", "phone": "90000 00109", "village": "Manglia", "district": "Indore"},
-    {"id": 10, "name": "Savitri Yadav", "phone": "90000 00110", "village": "Tonk Khurd", "district": "Dewas"},
-    {"id": 11, "name": "Arjun Kushwah", "phone": "90000 00111", "village": "Depalpur", "district": "Indore"},
-    {"id": 12, "name": "Nirmala Patidar", "phone": "90000 00112", "village": "Palia", "district": "Indore"}
+    {"id": 1, "name": "Demo Farmer 1", "phone": "90000 00101", "village": "Sanwer", "district": "Indore"},
+    {"id": 2, "name": "Demo Farmer 2", "phone": "90000 00102", "village": "Depalpur", "district": "Indore"},
+    {"id": 3, "name": "Demo Farmer 3", "phone": "90000 00103", "village": "Palia", "district": "Indore"},
+    {"id": 4, "name": "Demo Farmer 4", "phone": "90000 00104", "village": "Betma", "district": "Indore"},
+    {"id": 5, "name": "Demo Farmer 5", "phone": "90000 00105", "village": "Hatod", "district": "Indore"},
+    {"id": 6, "name": "Demo Farmer 6", "phone": "90000 00106", "village": "Gautampura", "district": "Indore"},
+    {"id": 7, "name": "Demo Farmer 7", "phone": "90000 00107", "village": "Sanwer", "district": "Indore"},
+    {"id": 8, "name": "Demo Farmer 8", "phone": "90000 00108", "village": "Kampel", "district": "Indore"},
+    {"id": 9, "name": "Demo Farmer 9", "phone": "90000 00109", "village": "Manglia", "district": "Indore"},
+    {"id": 10, "name": "Demo Farmer 10", "phone": "90000 00110", "village": "Tonk Khurd", "district": "Dewas"},
+    {"id": 11, "name": "Demo Farmer 11", "phone": "90000 00111", "village": "Depalpur", "district": "Indore"},
+    {"id": 12, "name": "Demo Farmer 12", "phone": "90000 00112", "village": "Palia", "district": "Indore"}
   ],
   "fields": [
     {"id": 1, "farmer_id": 1, "crop": "Soybean", "input_area": 4.8, "unit": "bigha", "area_acres": 3.0},
@@ -60,25 +60,25 @@
     {"resource_id": 11, "code": "SD-1"}, {"resource_id": 12, "code": "SD-2"}, {"resource_id": 13, "code": "SD-3"}, {"resource_id": 14, "code": "SD-4"}, {"resource_id": 15, "code": "SD-5"}
   ],
   "operators": [
-    {"resource_id": 18, "code": "OP-1", "name": "Mukesh Yadav", "phone": "90000 00201", "hours_june": 72, "status": "Free"},
-    {"resource_id": 19, "code": "OP-2", "name": "Dinesh Malviya", "phone": "90000 00202", "hours_june": 65, "status": "Free"},
-    {"resource_id": 20, "code": "OP-3", "name": "Kailash Verma", "phone": "90000 00203", "hours_june": 78, "status": "On job"},
-    {"resource_id": 21, "code": "OP-4", "name": "Santosh Chouhan", "phone": "90000 00204", "hours_june": 61, "status": "On job"},
-    {"resource_id": 22, "code": "OP-5", "name": "Rakesh Solanki", "phone": "90000 00205", "hours_june": 48, "status": "Free"},
-    {"resource_id": 23, "code": "OP-6", "name": "Vikram Singh", "phone": "90000 00206", "hours_june": 80, "status": "Free"},
-    {"resource_id": 24, "code": "OP-7", "name": "Jitendra Parmar", "phone": "90000 00207", "hours_june": 57, "status": "Booked"},
-    {"resource_id": 25, "code": "OP-8", "name": "Bharat Dangi", "phone": "90000 00208", "hours_june": 52, "status": "Free"},
-    {"resource_id": 26, "code": "OP-9", "name": "Suresh Kushwah", "phone": "90000 00209", "hours_june": 30, "status": "On leave"},
-    {"resource_id": 27, "code": "OP-10", "name": "Anil Rathore", "phone": "90000 00210", "hours_june": 26, "status": "On leave"}
+    {"resource_id": 18, "code": "OP-1", "name": "Demo Operator 1", "phone": "90000 00201", "hours_june": 72, "status": "Free"},
+    {"resource_id": 19, "code": "OP-2", "name": "Demo Operator 2", "phone": "90000 00202", "hours_june": 65, "status": "Free"},
+    {"resource_id": 20, "code": "OP-3", "name": "Demo Operator 3", "phone": "90000 00203", "hours_june": 78, "status": "On job"},
+    {"resource_id": 21, "code": "OP-4", "name": "Demo Operator 4", "phone": "90000 00204", "hours_june": 61, "status": "On job"},
+    {"resource_id": 22, "code": "OP-5", "name": "Demo Operator 5", "phone": "90000 00205", "hours_june": 48, "status": "Free"},
+    {"resource_id": 23, "code": "OP-6", "name": "Demo Operator 6", "phone": "90000 00206", "hours_june": 80, "status": "Free"},
+    {"resource_id": 24, "code": "OP-7", "name": "Demo Operator 7", "phone": "90000 00207", "hours_june": 57, "status": "Booked"},
+    {"resource_id": 25, "code": "OP-8", "name": "Demo Operator 8", "phone": "90000 00208", "hours_june": 52, "status": "Free"},
+    {"resource_id": 26, "code": "OP-9", "name": "Demo Operator 9", "phone": "90000 00209", "hours_june": 30, "status": "On leave"},
+    {"resource_id": 27, "code": "OP-10", "name": "Demo Operator 10", "phone": "90000 00210", "hours_june": 26, "status": "On leave"}
   ],
   "operator_rate_per_hour": 120,
   "group": {"id": 7, "code": "GR-07", "name": "Palia village group", "contact_farmer_id": 3, "families": 20, "service": "seed_drill", "agreed_rate": 850},
   "requests": [
     {"id": 61, "channel": "missed_call", "phone": "90000 00161", "received_at": "15 Jun 14:05", "who": "Unknown number", "need": "Not known yet", "status": "New"},
-    {"id": 60, "channel": "whatsapp", "phone": "90000 00160", "received_at": "15 Jun 13:20", "who": "Deepak Patidar, Palia", "need": "Seed drill, asks to go first", "status": "New"},
-    {"id": 59, "channel": "call", "phone": "90000 00107", "received_at": "15 Jun 11:45", "who": "Kamla Solanki, Sanwer", "need": "Battery sprayer, 2 days", "status": "New"},
+    {"id": 60, "channel": "whatsapp", "phone": "90000 00160", "received_at": "15 Jun 13:20", "who": "Demo Caller, Palia", "need": "Seed drill, asks to go first", "status": "New"},
+    {"id": 59, "channel": "call", "phone": "90000 00107", "received_at": "15 Jun 11:45", "who": "Demo Farmer 7, Sanwer", "need": "Battery sprayer, 2 days", "status": "New"},
     {"id": 58, "channel": "missed_call", "phone": "90000 00158", "received_at": "15 Jun 09:10", "who": "Unknown number", "need": "Called back once, no answer", "status": "Callback"},
-    {"id": 57, "channel": "whatsapp", "phone": "90000 00109", "received_at": "15 Jun 08:30", "who": "Lakhan Parmar, Manglia", "need": "Seed drill, date missing", "status": "Callback"}
+    {"id": 57, "channel": "whatsapp", "phone": "90000 00109", "received_at": "15 Jun 08:30", "who": "Demo Farmer 9, Manglia", "need": "Seed drill, date missing", "status": "Callback"}
   ],
   "bookings": [
     {"id": 41, "farmer_id": 9, "field_id": 9, "service": "rotavator", "rate": 1000, "received_at": "10 Jun 08:10", "date": "14 Jun", "start": 7, "end": 11, "tractor": "T-02", "drill": null, "operator": "OP-2", "status": "Completed"},

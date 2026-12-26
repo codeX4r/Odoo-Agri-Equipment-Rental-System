@@ -26,9 +26,18 @@
   --radius-card: 14px;
 }
 
-/* The Manager accent is blue. The Owner accent is purple. */
+/* The Manager accent is blue. Every other portal has its own. */
 [data-role='owner'] {
   --color-accent: #5b3bb5;
+}
+[data-role='mechanic'] {
+  --color-accent: #8a3d0c;
+}
+[data-role='operator'] {
+  --color-accent: #0b6152;
+}
+[data-role='farmer'] {
+  --color-accent: #3d5c10;
 }
 
 html {

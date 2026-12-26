@@ -4,21 +4,8 @@ import { toTime } from './data.ts'
 import { bookingOf, dueOf, farmerOf, queueOf, rateOf, totalOf } from './rules.ts'
 import { labels } from './labels.ts'
 
-/** The records store names in English letters. Farmers read their first name in Hindi. */
-const hindiNames: Record<string, string> = {
-  'Ramesh Patel': 'रमेश',
-  'Sunita Chouhan': 'सुनीता',
-  'Mohan Lal Patidar': 'मोहन लाल',
-  'Iqbal Khan': 'इक़बाल',
-  'Geeta Bai Malviya': 'गीता',
-  'Rajesh Dangi': 'राजेश',
-  'Kamla Solanki': 'कमला',
-  'Harish Verma': 'हरीश',
-  'Lakhan Parmar': 'लखन',
-  'Savitri Yadav': 'सावित्री',
-  'Arjun Kushwah': 'अर्जुन',
-  'Nirmala Patidar': 'निर्मला',
-}
+/** The records store names in English letters. Farmers read theirs in Hindi. */
+const hindiName = (name: string) => name.replace('Demo Farmer', 'डेमो किसान')
 
 const hindiDay = (day: string) => new Date(toTime(day)).toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 
@@ -33,7 +20,7 @@ const hindi = (value: string) => labels[value]?.[1] ?? value
 export function messageText(data: Data, { farmer_id, kind, ref }: Pick<Message, 'farmer_id' | 'kind' | 'ref'>) {
   const { name } = farmerOf(data, farmer_id)
   const id = Number(ref.split('-')[1])
-  const greeting = `नमस्ते ${hindiNames[name] ?? name} जी,`
+  const greeting = `नमस्ते ${hindiName(name)} जी,`
   const signature = '- धरती एग्री रेंटल्स'
 
   function body() {

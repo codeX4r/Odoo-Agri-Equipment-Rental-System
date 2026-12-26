@@ -17,7 +17,7 @@ The page follows the layout and motion of a reference landing page chosen by the
 | `orange` | `#fb6a07` | Main action and one highlighted card per group |
 | `peach`, `amber`, `sky` | `#fdbb8b`, `#fcc06a`, `#c4e6fb` | Steps and small stickers |
 | `error` | `#a3210f` | Form error text and borders |
-| `accent` | `#155a9c` Manager, `#5b3bb5` Owner | Role tag and text links in the staff portals |
+| `accent` | `#155a9c` Manager, `#5b3bb5` Owner, `#8a3d0c` Mechanic, `#0b6152` Operator, `#3d5c10` Farmer | Role tag and text links in the portals |
 | `leaf` | `#3f7d5a` | Connecting line, money paid and focus outline |
 
 - **Headings:** Instrument Serif for English and condensed Noto Serif Devanagari for Hindi. Use the `display` class once per page and `heading` for sections.
@@ -96,16 +96,17 @@ The request page at `/request` follows wireframe P2 and the sign-in page at `/si
 
 ## Staff screens
 
-The Manager portal follows wireframes M1 to M18 and the Owner portal O1 to O11. Build later staff screens the same way, from the parts in [ui.tsx](../client/src/portal/ui.tsx):
+The Manager portal follows wireframes M1 to M18, the Owner portal O1 to O11, the mechanic portal C1 to C5, the operator portal OP1 to OP8 and the farmer portal F1 to F8, as far as the API supports them. Build later screens the same way, from the parts in [ui.tsx](../client/src/portal/ui.tsx):
 
 - **Look:** same colours, cards and buttons as the public site, but smaller headings, tighter spacing and no clouds, tilt or character. Each role gets one accent colour, used only for its tag and text links. The open menu item is `sky`.
-- **Language:** staff screens open in English with a Hindi switch. The public site keeps its own choice. Farmer names, villages and typed notes stay as they were saved.
+- **Language:** staff screens open in English with a Hindi switch. The public site keeps its own choice, and the farmer portal follows it. Farmer names, villages and typed notes stay as they were saved.
 - **Motion:** the same steps, but faster. The heading sharpens, cards rise 16px in 0.3s and their lines follow. Use `Panel`, `rowIn`, `barIn` and `panelStagger` (0.04s). Everything is readable in under a second. Figures do not count up.
 - **Colour has a meaning:** `amber` is waiting or in progress, `peach` is money owed, `leaf` is done, `sky` is scheduled and `error` is a breakdown. Always show the words as well.
 - **Figures:** work them out from the records. Never type a total into the page.
 - **Tables:** use `DataTable`. It adds search, filters and CSV export when asked. Below 1024px each row becomes a block with a label above each value.
 - **Forms:** use `StaffForm` and `Input`. They open inside the page, and the browser checks required values and limits. Changes that need a reason always ask for it.
-- **After a change:** a `sky` notice confirms it and says that demo changes are lost on reload. Every change goes in the activity log.
+- **Real records:** load with `useLoad` and save with `useSend` from [live.ts](../client/src/portal/live.ts). Show `Waiting` while loading and `Problem` for errors. Load again after saving. A manager or owner page that uses real records gets `live: true` in [menus.ts](../client/src/portal/menus.ts), which hides the “Sample data” tag.
+- **After a change to example data:** a `sky` notice confirms it and says that demo changes are lost on reload. Every such change goes in the activity log.
 - **Phones:** the menu opens from a button. Only the schedule scrolls sideways.
 - **Messages to farmers:** show the full Hindi text before sharing. WhatsApp opens without a number, because the demo numbers are not real.
 

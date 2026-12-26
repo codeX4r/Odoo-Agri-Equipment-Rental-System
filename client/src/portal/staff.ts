@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
-import { useLocation } from 'react-router'
 import type { Language } from '../content'
+import { useSession } from '../session'
 import { toTime, type Data, type LogEntry, type Words } from './data'
 import { labels } from './labels'
 
@@ -18,11 +18,11 @@ export const StaffContext = createContext<StaffState | null>(null)
 /** Demo data, saving and text for the staff pages. */
 export function useStaff() {
   const state = useContext(StaffContext)
-  const { pathname } = useLocation()
+  const session = useSession()
   if (!state) throw new Error('useStaff needs StaffStore')
 
   const { language, commit } = state
-  const user = pathname.startsWith('/portal/owner') ? 'Demo Owner' : 'Demo Manager'
+  const user = session.user?.name ?? ''
   const t = (english: string, hindi: string) => (language === 'hi' ? hindi : english)
 
   return {

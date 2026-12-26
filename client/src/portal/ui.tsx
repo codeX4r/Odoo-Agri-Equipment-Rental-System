@@ -209,6 +209,9 @@ type InputProps = {
   min?: string | number
   max?: string | number
   step?: string | number
+  minLength?: number
+  maxLength?: number
+  autoComplete?: string
   onChange?: (value: string) => void
 }
 
@@ -243,9 +246,9 @@ export function Input({ label, hint, options, optional, onChange, type = 'text',
   )
 }
 
-type FormProps = { children: ReactNode; submit: string; look?: ButtonProps['look']; onSubmit: (values: Record<string, string>) => void; onCancel?: () => void }
+type FormProps = { busy?: boolean; children: ReactNode; submit: string; look?: ButtonProps['look']; onSubmit: (values: Record<string, string>) => void; onCancel?: () => void }
 
-export function StaffForm({ children, submit, look, onSubmit, onCancel }: FormProps) {
+export function StaffForm({ children, submit, look, busy, onSubmit, onCancel }: FormProps) {
   const { t } = useStaff()
 
   return (
@@ -259,7 +262,9 @@ export function StaffForm({ children, submit, look, onSubmit, onCancel }: FormPr
     >
       <div className="grid gap-4 @md:grid-cols-2">{children}</div>
       <div className="mt-5 flex flex-wrap gap-3">
-        <Button look={look}>{submit}</Button>
+        <Button look={look} disabled={busy}>
+          {submit}
+        </Button>
         {onCancel && (
           <Button look="plain" onClick={onCancel}>
             {t('Cancel', 'रहने दें')}

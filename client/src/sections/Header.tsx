@@ -3,8 +3,11 @@ import { Link } from 'react-router'
 import { PillLink } from '../components/PillLink'
 import type { Content } from '../content'
 import { easeOut, heroTiming } from '../motion'
+import { homeOf, useSession } from '../session'
 
 export function Header({ text, onSwitchLanguage }: { text: Content; onSwitchLanguage: () => void }) {
+  const { user } = useSession()
+
   return (
     <motion.header
       className="relative z-20 mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-5 sm:px-8"
@@ -29,8 +32,8 @@ export function Header({ text, onSwitchLanguage }: { text: Content; onSwitchLang
         <button type="button" onClick={onSwitchLanguage} className="min-h-11 cursor-pointer px-2 text-sm font-semibold underline underline-offset-4">
           {text.switchLanguage}
         </button>
-        <Link to="/sign-in" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4">
-          {text.signIn}
+        <Link to={user ? homeOf(user) : '/sign-in'} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4">
+          {user ? text.myPortal : text.signIn}
         </Link>
         {/* Phones have no room for this. The hero shows the same button. */}
         <div className="hidden sm:block">

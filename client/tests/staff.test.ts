@@ -34,9 +34,9 @@ test('money owed leaves out paid bills and adds up by village', () => {
 
 test('search finds farmers by name, phone and booking number', () => {
   const names = (query: string) => searchFarmers(demoData, query).map((farmer) => farmer.name)
-  assert.deepEqual(names('patidar'), ['Mohan Lal Patidar', 'Nirmala Patidar'])
-  assert.deepEqual(names('9000000108'), ['Harish Verma'])
-  assert.deepEqual(names('bk-42'), ['Ramesh Patel'])
+  assert.deepEqual(names('FARMER 12'), ['Demo Farmer 12'])
+  assert.deepEqual(names('9000000108'), ['Demo Farmer 8'])
+  assert.deepEqual(names('bk-42'), ['Demo Farmer 1'])
   for (const query of ['BK-4', ' ', '+ ', 'nobody']) assert.deepEqual(names(query), [], query)
 })
 
@@ -149,7 +149,7 @@ test('season totals add up', () => {
 })
 
 test('messages use the farmer, time and balance', () => {
-  assert.match(messageText(demoData, { farmer_id: 1, kind: 'confirmed', ref: 'BK-42' }), /^नमस्ते रमेश जी,\nसीड ड्रिल की बुकिंग 15 जून को सुबह 6 बजे .* ₹900 प्रति एकड़/)
+  assert.match(messageText(demoData, { farmer_id: 1, kind: 'confirmed', ref: 'BK-42' }), /^नमस्ते डेमो किसान 1 जी,\nसीड ड्रिल की बुकिंग 15 जून को सुबह 6 बजे .* ₹900 प्रति एकड़/)
   assert.match(messageText(demoData, { farmer_id: 1, kind: 'bill', ref: 'INV-71' }), /₹2,700.*बाकी ₹1,700/)
   assert.match(messageText(demoData, { farmer_id: 8, kind: 'queue', ref: 'BK-49' }), /नंबर 1 है/)
 })

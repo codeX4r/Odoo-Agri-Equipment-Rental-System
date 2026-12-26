@@ -1,158 +1,79 @@
 import { motion } from 'motion/react'
-import { useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Navigate, useLocation } from 'react-router'
+import { api, type Session } from '../api'
+import { AccountForm } from '../components/AccountForm'
 import { Card } from '../components/Card'
 import { Farmer } from '../components/Farmer'
-import { Field } from '../components/Field'
-import { fieldProps } from '../components/fieldProps'
-import { SubmitButton } from '../components/SubmitButton'
 import { Heading } from '../components/Words'
 import type { Content } from '../content'
 import { cardIn, detailIn, formStagger, popIn, spring, stagger } from '../motion'
 import { parsePhone } from '../requestForm'
-import { isOneTimeCode, roles, validateStaff } from '../signInForm'
+import { homeOf, useSession } from '../session'
+import { roles } from '../signInForm'
 
 type PageText = Content['signInPage']
 
 /** The farmer jumps up from behind the card edge. */
 const popUp = { hidden: { y: 300 }, shown: { y: 0, transition: spring } }
 
-const textButton = 'min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4'
+/** Signing in changes the session. SignInPage then opens the right portal. */
+function SignInForm({ page, email }: { page: PageText; email: string }) {
+  const { start } = useSession()
 
-function Notice({ children }: { children: string }) {
   return (
-    <motion.p
-      role="status"
-      className="rounded-lg border border-ink bg-sky px-4 py-3 text-sm font-medium"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={spring}
+    <AccountForm
+      page={page}
+      submit={page.signIn}
+      fields={[
+        { name: 'email', label: page.email, autoComplete: 'username', value: email },
+        { name: 'password', label: page.password, autoComplete: 'current-password', autoFocus: email !== '' },
+      ]}
+      send={async ({ email, password }) => start(await api<Session>('POST', '/auth/login', { email, password }))}
     >
-      {children}
-    </motion.p>
+      <motion.p variants={detailIn} className="text-sm text-muted">
+        {page.forgot}
+      </motion.p>
+    </AccountForm>
   )
 }
 
-function StaffForm({ page }: { page: PageText }) {
-  const formRef = useRef<HTMLFormElement>(null)
-  const [form, setForm] = useState({ login: '', password: '' })
-  const [submitted, setSubmitted] = useState(false)
-  const [notice, setNotice] = useState<'signIn' | 'reset' | null>(null)
-  const errors = submitted ? validateStaff(form) : {}
-  const loginError = errors.login && page.errors[errors.login]
-  const passwordError = errors.password && page.errors[errors.password]
-
-  function change(name: keyof typeof form, value: string) {
-    setForm({ ...form, [name]: value })
-    setNotice(null)
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    setSubmitted(true)
-
-    const [firstInvalid] = Object.keys(validateStaff(form))
-    setNotice(firstInvalid ? null : 'signIn')
-    if (firstInvalid) formRef.current?.querySelector<HTMLElement>(`#${firstInvalid}`)?.focus()
-  }
+/** Only farmers can create an account. The server always gives it the farmer role. */
+function RegisterForm({ page }: { page: PageText }) {
+  const { start } = useSession()
 
   return (
-    <motion.form ref={formRef} variants={stagger(formStagger, 0.1)} initial="hidden" animate="shown" noValidate onSubmit={submit} className="space-y-5">
-      <Field id="login" label={page.login} error={loginError}>
-        <input {...fieldProps('login', loginError)} autoComplete="username" value={form.login} onChange={(event) => change('login', event.target.value)} />
-      </Field>
-      <Field id="password" label={page.password} error={passwordError}>
-        <input
-          {...fieldProps('password', passwordError)}
-          type="password"
-          autoComplete="current-password"
-          value={form.password}
-          onChange={(event) => change('password', event.target.value)}
-        />
-      </Field>
-
-      <motion.div variants={detailIn} className="flex flex-wrap items-center justify-between gap-x-4">
-        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-          <input type="checkbox" className="size-5 accent-orange" />
-          {page.remember}
-        </label>
-        <button type="button" onClick={() => setNotice('reset')} className={textButton}>
-          {page.forgot}
-        </button>
-      </motion.div>
-
-      <SubmitButton>{page.signIn}</SubmitButton>
-      {notice && <Notice>{page.notices[notice]}</Notice>}
+    <AccountForm
+      page={page}
+      submit={page.register}
+      isNewAccount
+      fields={[
+        { name: 'name', label: page.name, autoComplete: 'name' },
+        { name: 'email', label: page.email, autoComplete: 'username' },
+        { name: 'phone', label: page.phone, autoComplete: 'tel' },
+        { name: 'password', label: page.password, hint: page.passwordHint, autoComplete: 'new-password' },
+      ]}
+      send={async ({ name, email, phone, password }) => {
+        await api('POST', '/auth/register', { name, email, password, ...(phone.trim() && { phone: parsePhone(phone) }) })
+        start(await api<Session>('POST', '/auth/login', { email, password }))
+      }}
+    >
       <motion.p variants={detailIn} className="text-sm text-muted">
         {page.newAccounts}
       </motion.p>
-    </motion.form>
-  )
-}
-
-function FarmerForm({ page }: { page: PageText }) {
-  const [phone, setPhone] = useState('')
-  const [code, setCode] = useState('')
-  const [step, setStep] = useState<'phone' | 'code'>('phone')
-  const [submitted, setSubmitted] = useState(false)
-  const valid = step === 'phone' ? parsePhone(phone) !== null : isOneTimeCode(code)
-  const error = submitted && !valid ? page.errors[step] : undefined
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!valid || step === 'code') {
-      setSubmitted(true)
-      if (!valid) event.currentTarget.querySelector('input')?.focus()
-      return
-    }
-
-    setSubmitted(false)
-    setStep('code')
-  }
-
-  function changePhone() {
-    setStep('phone')
-    setCode('')
-    setSubmitted(false)
-  }
-
-  if (step === 'phone') {
-    return (
-      <motion.form key="phone" variants={stagger(formStagger, 0.1)} initial="hidden" animate="shown" noValidate onSubmit={submit} className="space-y-5">
-        <Field id="farmerPhone" label={page.phone} hint={page.phoneHint} error={error}>
-          <input {...fieldProps('farmerPhone', error)} type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
-        </Field>
-        <SubmitButton>{page.sendCode}</SubmitButton>
-      </motion.form>
-    )
-  }
-
-  return (
-    <motion.form key="code" variants={stagger(formStagger, 0.1)} initial="hidden" animate="shown" noValidate onSubmit={submit} className="space-y-5">
-      <Notice>{page.notices.code}</Notice>
-      <Field id="code" label={page.code} hint={`${page.codeFor} ${parsePhone(phone)}`} error={error}>
-        <input
-          {...fieldProps('code', error)}
-          autoFocus
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={4}
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-        />
-      </Field>
-      <SubmitButton>{page.signIn}</SubmitButton>
-      {submitted && valid && <Notice>{page.notices.signIn}</Notice>}
-      <button type="button" onClick={changePhone} className={textButton}>
-        {page.changePhone}
-      </button>
-    </motion.form>
+    </AccountForm>
   )
 }
 
 export function SignInPage({ text }: { text: Content }) {
   const page = text.signInPage
-  const [tab, setTab] = useState<'staff' | 'farmer'>('staff')
+  const [tab, setTab] = useState<'signIn' | 'register'>('signIn')
+  const [demoEmail, setDemoEmail] = useState('')
+  const { user } = useSession()
+  const { state } = useLocation()
+
+  // Go back to the page that asked for sign-in. It sends people on when it is not theirs.
+  if (user) return <Navigate to={user.must_change_password ? homeOf(user) : (state?.from ?? homeOf(user))} replace />
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 px-4 pt-6 pb-24 sm:px-8 sm:pt-10 lg:grid-cols-[1.1fr_1fr]">
@@ -162,7 +83,7 @@ export function SignInPage({ text }: { text: Content }) {
         </motion.h2>
 
         <motion.div variants={detailIn} role="group" aria-label={page.tabsLabel} className="mt-5 mb-6 grid grid-cols-2 gap-1 rounded-full border border-ink bg-sand p-1">
-          {(['staff', 'farmer'] as const).map((name) => (
+          {(['signIn', 'register'] as const).map((name) => (
             <button
               key={name}
               type="button"
@@ -176,7 +97,7 @@ export function SignInPage({ text }: { text: Content }) {
           ))}
         </motion.div>
 
-        {tab === 'staff' ? <StaffForm page={page} /> : <FarmerForm page={page} />}
+        {tab === 'signIn' ? <SignInForm key={demoEmail} page={page} email={demoEmail} /> : <RegisterForm page={page} />}
 
         <motion.section variants={stagger(formStagger, 0.4)} className="mt-7 border-t border-ink/15 pt-5">
           <motion.h3 variants={detailIn} className="font-semibold">
@@ -188,12 +109,16 @@ export function SignInPage({ text }: { text: Content }) {
           <ul className="mt-4 flex flex-wrap gap-2">
             {roles.map((role) => (
               <motion.li key={role} variants={popIn}>
-                <Link
-                  to={`/portal/${role}`}
-                  className="inline-flex min-h-11 items-center rounded-full border border-dashed border-ink px-4 text-sm font-semibold transition-colors hover:bg-amber"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('signIn')
+                    setDemoEmail(`${role}@dharti.example`)
+                  }}
+                  className="inline-flex cursor-pointer min-h-11 items-center rounded-full border border-dashed border-ink px-4 text-sm font-semibold transition-colors hover:bg-amber"
                 >
                   {page.roles[role].name}
-                </Link>
+                </button>
               </motion.li>
             ))}
           </ul>

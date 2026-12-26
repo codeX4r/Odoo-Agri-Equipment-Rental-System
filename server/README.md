@@ -2,7 +2,7 @@
 
 Express 5, TypeScript, Prisma 7, PostgreSQL on Neon and Redis. Needs Node.js 24.11 or newer.
 
-Staff and farmers can sign in with email and password. Farmers register through `POST /api/v1/auth/register`. No endpoint creates staff. Owners can edit, block and reset existing staff. Managers and owners keep farmer records, mechanics run the workshop, and operators record assigned work and diesel, see their hours and ask for leave. The web client, booking creation and bills are planned. See [how authentication works](../docs/AUTH.md) for a walkthrough.
+Staff and farmers can sign in with email and password. Farmers register through `POST /api/v1/auth/register`. No endpoint creates staff. Owners can edit, block and reset existing staff. Managers and owners keep farmer records, mechanics run the workshop, and operators record assigned work and diesel, see their hours and ask for leave. The [website](../client/README.md) uses this API. Booking creation and bills are planned. See [how authentication works](../docs/AUTH.md) for a walkthrough.
 
 ## Setup
 
@@ -25,7 +25,7 @@ npm run dev                 http://localhost:4000/api/v1/health
 
 The seed adds missing accounts using `SEED_PASSWORD` from `.env` (5–128 characters). Rerunning it preserves existing accounts and passwords. Demo users skip the first password change. Farmer registration, password changes and temporary passwords through the API still require 10–128 characters.
 
-The seed also adds two scheduled seed drill bookings for the demo operator, one today and one tomorrow, unless bookings already exist.
+The seed also adds two scheduled seed drill bookings for the demo operator, one today and one tomorrow, unless bookings already exist. When the workshop is empty, it adds 12 service plans, 6 spare parts and 2 open repairs for the demo mechanic.
 
 Use an isolated development database. Production mode refuses to seed demo users, but switching modes does not remove existing accounts. Remove them before deployment.
 

@@ -1,7 +1,10 @@
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
-import { Link, NavLink } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
+import { SignOutButton } from '../components/SignOutButton'
 import { easeOut } from '../motion'
+import { useSession } from '../session'
+import type { Role } from '../signInForm'
 import { useDocumentLanguage } from '../useDocumentLanguage'
 import { demoNow } from './data'
 import { FarmerSearch } from './FarmerSearch'
@@ -37,13 +40,29 @@ function SavedNotice() {
   )
 }
 
-export function StaffLayout({ role, children }: { role: 'manager' | 'owner'; children: ReactNode }) {
-  const { language, setLanguage, notice, t } = useStaff()
+export function StaffLayout({ role, children }: { role: Role; children: ReactNode }) {
+  const { language, setLanguage, notice, t, label } = useStaff()
+  const { user } = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   useDocumentLanguage(language)
 
   const home = `/portal/${role}`
-  const changeRole = t('Change role', 'भूमिका बदलें')
+  const { pathname } = useLocation()
+  const isOffice = role === 'manager' || role === 'owner'
+  const isSample = isOffice && !menus[role].some(({ path, live }) => live && pathname === `${home}/${path}`)
+  const account = (
+    <>
+      {user?.role === 'owner' && (
+        <Link to={role === 'owner' ? '/portal/manager' : '/portal/owner'} className={linkStyle}>
+          {role === 'owner' ? t('Manager pages', 'मैनेजर के पेज') : t('Owner pages', 'मालिक के पेज')}
+        </Link>
+      )}
+      <Link to="/password" className={linkStyle}>
+        {t('Password', 'पासवर्ड')}
+      </Link>
+      <SignOutButton label={t('Sign out', 'साइन आउट')} failed={t('Not signed out. Try again.', 'साइन आउट नहीं हुआ। फिर कोशिश करें।')} className={linkStyle} />
+    </>
+  )
   const sampleClock = (
     <>
       {demoNow.toLocaleString(`${language}-IN`, {
@@ -65,16 +84,14 @@ export function StaffLayout({ role, children }: { role: 'manager' | 'owner'; chi
           <img src="/favicon.svg" alt="" className="size-8" />
           Dharti
           <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs text-white tracking-normal">
-            {role === 'owner' ? t('Owner', 'मालिक') : t('Manager', 'मैनेजर')}
+            {label(role[0].toUpperCase() + role.slice(1))}
           </span>
         </Link>
         <div className="order-last w-full md:order-none md:mx-auto md:w-80">
-          <FarmerSearch />
+          {isOffice ? <FarmerSearch /> : <p className="truncate text-sm font-medium">{user?.name}</p>}
         </div>
-        <p className="hidden text-right text-sm xl:block">{sampleClock}</p>
-        <Link to="/sign-in" className={`max-lg:ml-auto max-sm:hidden ${linkStyle}`}>
-          {changeRole}
-        </Link>
+        {isSample && <p className="hidden text-right text-sm xl:block">{sampleClock}</p>}
+        <div className="flex flex-wrap items-center gap-4 max-lg:ml-auto max-sm:hidden">{account}</div>
         <button
           type="button"
           aria-expanded={menuOpen}
@@ -104,19 +121,17 @@ export function StaffLayout({ role, children }: { role: 'manager' | 'owner'; chi
               </NavLink>
             </li>
           ))}
-          <li className="flex gap-5 px-3 lg:mt-2 lg:border-t lg:border-ink/20 lg:pt-2">
+          <li className="flex flex-wrap gap-x-5 px-3 max-lg:col-span-full lg:mt-2 lg:border-t lg:border-ink/20 lg:pt-2">
             <button type="button" onClick={() => setLanguage(language === 'hi' ? 'en' : 'hi')} className={linkStyle}>
               {t('हिन्दी', 'English')}
             </button>
-            <Link to="/sign-in" className={`sm:hidden ${linkStyle}`}>
-              {changeRole}
-            </Link>
+            <span className="contents sm:hidden">{account}</span>
           </li>
         </ul>
       </nav>
 
       <main className={`min-w-0 px-4 py-6 sm:px-6 ${notice ? 'pb-28' : ''}`}>
-        <p className="mb-4 text-sm xl:hidden print:hidden">{sampleClock}</p>
+        {isSample && <p className="mb-4 text-sm xl:hidden print:hidden">{sampleClock}</p>}
         <div className="mx-auto max-w-7xl space-y-4">{children}</div>
       </main>
       <div role="status">

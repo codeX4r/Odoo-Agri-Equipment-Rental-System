@@ -324,7 +324,7 @@ describe("leave", () => {
   test("an operator asks for themselves only, and sees only their own requests", async () => {
     const [op, other, manager] = [await signedIn("OPERATOR"), await signedIn("OPERATOR"), await signedIn("MANAGER")];
     const mine = await op.post("/leave", { ...ask, operator_id: other.id });
-    expect(mine).toMatchObject({ status: 201, body: { ...ask, operator_id: op.id, status: "pending", decided_by: null } });
+    expect(mine).toMatchObject({ status: 201, body: { ...ask, operator_id: op.id, operator: "OPERATOR", status: "pending", decided_by: null } });
     expect((await op.post("/leave", { ...ask, from_date: "2099-06-27", to_date: "2099-06-30" })).code).toBe("LEAVE_OVERLAP");
     expect((await op.post("/leave", { ...ask, to_date: "2099-06-24" })).code).toBe("INVALID_INPUT");
     expect((await op.post("/leave", { ...ask, from_date: "2020-01-01" })).code).toBe("PAST_DATE");

@@ -1,0 +1,64 @@
+import { useContext } from 'react'
+import { Navigate, Route, Routes } from 'react-router'
+import type { Language } from '../content'
+import { FarmerFieldsPage } from './farmer/FarmerFieldsPage'
+import { FarmerHomePage } from './farmer/FarmerHomePage'
+import { FarmerProfilePage } from './farmer/FarmerProfilePage'
+import { MechanicHomePage } from './mechanic/MechanicHomePage'
+import { MachineHistoryPage } from './mechanic/MachineHistoryPage'
+import { PartsPage } from './mechanic/PartsPage'
+import { ServicePage } from './mechanic/ServicePage'
+import { TicketPage } from './mechanic/TicketPage'
+import { TicketsPage } from './mechanic/TicketsPage'
+import { DieselPage } from './operator/DieselPage'
+import { HoursPage } from './operator/HoursPage'
+import { LeavePage } from './operator/LeavePage'
+import { MyJobsPage } from './operator/MyJobsPage'
+import { WorkPage } from './operator/WorkPage'
+import { StaffContext } from './staff'
+import { StaffLayout } from './StaffLayout'
+
+type Props = { role: 'mechanic' | 'operator' | 'farmer'; language: Language; setLanguage: (language: Language) => void }
+
+/** Portals that read and save real records through the API. */
+export default function LivePortal({ role, language, setLanguage }: Props) {
+  const staff = useContext(StaffContext)!
+  // Farmers keep the language they chose on the public site. Staff keep the staff language.
+  const words = role === 'farmer' ? { ...staff, language, setLanguage } : staff
+
+  return (
+    <StaffContext value={words}>
+      <StaffLayout role={role}>
+        <Routes>
+          {role === 'mechanic' && (
+            <>
+              <Route index element={<MechanicHomePage />} />
+              <Route path="tickets" element={<TicketsPage />} />
+              <Route path="tickets/:id" element={<TicketPage />} />
+              <Route path="service" element={<ServicePage />} />
+              <Route path="parts" element={<PartsPage />} />
+              <Route path="history" element={<MachineHistoryPage />} />
+            </>
+          )}
+          {role === 'operator' && (
+            <>
+              <Route index element={<MyJobsPage />} />
+              <Route path="jobs/:id" element={<WorkPage />} />
+              <Route path="diesel" element={<DieselPage />} />
+              <Route path="hours" element={<HoursPage />} />
+              <Route path="leave" element={<LeavePage />} />
+            </>
+          )}
+          {role === 'farmer' && (
+            <>
+              <Route index element={<FarmerHomePage />} />
+              <Route path="fields" element={<FarmerFieldsPage />} />
+              <Route path="profile" element={<FarmerProfilePage />} />
+            </>
+          )}
+          <Route path="*" element={<Navigate to={`/portal/${role}`} replace />} />
+        </Routes>
+      </StaffLayout>
+    </StaffContext>
+  )
+}

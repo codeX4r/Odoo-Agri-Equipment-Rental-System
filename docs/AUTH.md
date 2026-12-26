@@ -91,6 +91,6 @@ For a well-formed request to an owner-only route, [requireRole](../server/src/li
 
 ## What is still planned?
 
-This is an API demo. The website, booking creation, bills and SMS codes are future work. Operators already see [only their assigned work](API_CONTRACT.md#operator-endpoints-built). There is no email verification or password recovery route. An owner can issue a temporary password to another staff member or a farmer.
+The website uses this sign-in. Booking creation, bills and SMS codes are future work. Operators already see [only their assigned work](API_CONTRACT.md#operator-endpoints-built). There is no email verification or password recovery route. An owner can issue a temporary password to another staff member or a farmer.
 
 [Account endpoints and error codes](API_CONTRACT.md) · [Staff routes](../server/src/routes/users.ts) · [Automated tests](../server/tests/auth.test.ts)
