@@ -6,23 +6,46 @@
 
 [Open the full-size booking diagram](diagrams/lld.svg)
 
-Proposed Odoo models for the [architecture](HLD.md). Each row has an internal ID. Foreign keys below use the suffix `_id`.
+PostgreSQL tables for the [architecture](HLD.md), managed with Prisma. Each row has an internal ID. Foreign keys below use the suffix `_id`.
 
 ## Data model
 
-| Model | Key fields and constraints |
+### Built
+
+| Table | Key fields and constraints |
 |---|---|
-| res.partner extension | farmer flag, name, phone, village, district |
-| agri.field | farmer_id, crop, input_area, unit, acres_per_unit, area_acres. Save the factor used at entry. |
-| agri.request | phone, channel, received_at, group_id, status, booking_id. Allow incomplete callbacks. |
-| agri.resource | kind, equipment_id or operator_id, status. One resource per physical asset or operator. |
-| agri.booking | field_id, service, requested_date, received_at, group_id, rate, basis, status. Derive farmer from field. |
-| agri.slot | booking_id, resource_id, busy_from, busy_until, active. Include travel and calendar blocks. |
-| agri.job | unique booking_id, meter_start, meter_end, idle_hours, actual_acres, photo_id, approved_at, status |
-| agri.fuel | job_id, equipment_id, litres, cost, filled_at |
-| account.move extension | unique job_id on rental invoices. Use standard Odoo payment reconciliation for balances. |
-| agri.tool.loan | tool_id, farmer_id, due_date, returned_at, condition_out, condition_in, deposit, damage, refund |
-| maintenance.request extension | equipment_id, meter_hours, next_service_hours, mechanic_id, parts, status |
+| users | name, unique email (required, lower case, used to sign in), optional unique phone (10 digits, contact only), role, password_hash, must_change_password, active |
+| sessions | token_hash (primary key), user_id, expires_at. Only a hash of the cookie is stored. |
+
+Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use email and password. The demo farmer is a row in `users`. The rental profile and its link to this account are planned.
+
+### Account rules
+
+- Only farmers can create an account through the API. The server sets the role to `FARMER` and rejects unknown fields, including `role`. Owner, manager, operator and mechanic accounts already exist in the system, and no endpoint creates them.
+- Hash passwords individually with Argon2id. New and temporary passwords through the API require 10–128 characters. Only the non-production seed allows 5–128 characters and sets `must_change_password` to false for new demo accounts.
+- Each login creates a separate 12-hour session. Logout ends that session. A password change clears all sessions and issues a fresh one to the caller. Blocking staff, setting a temporary password or submitting a role update revokes all sessions for that user.
+- A temporary password permits viewing the current account, changing the password and signing out. Other protected routes require a password change first.
+- Only owners list and update staff. Farmers are excluded from the staff list and staff writes. Owners cannot block themselves, assign themselves a role or reset their own password through staff management. A transaction locks owner rows and requires at least one active owner after an update.
+- Within a 15-minute window, five failed logins block further attempts for that email and IP pair. Fifty failures block the IP across emails. Registration allows 50 requests per IP in the same window. Counters are kept in Redis with a 15-minute expiry, not in PostgreSQL. If Redis is down, login and registration return 503 while existing sessions keep working.
+
+See the [authentication walkthrough](AUTH.md) for the order of checks and error cases.
+
+### Planned
+
+| Table | Key fields and constraints |
+|---|---|
+| farmer | optional user_id for portal access, name, phone, village, district |
+| field | farmer_id, crop, input_area, unit, acres_per_unit, area_acres. Save the factor used at entry. |
+| request | phone, channel, received_at, group_id, status, booking_id. Allow incomplete callbacks. |
+| resource | kind, equipment_id or operator_id, status. One resource per physical asset or operator. |
+| booking | field_id, service, requested_date, received_at, group_id, rate, basis, status. Derive farmer from field. |
+| slot | booking_id, resource_id, busy_from, busy_until, active. Include travel and calendar blocks. |
+| job | unique booking_id, meter_start, meter_end, idle_hours, actual_acres, photo_id, approved_at, status |
+| fuel | job_id, equipment_id, litres, cost, filled_at |
+| invoice | unique job_id, farmer_id, quantity, rate, total, status. Balance = total less payments. |
+| payment | invoice_id, amount, method, unique UPI reference, received_at |
+| tool_loan | tool_id, farmer_id, due_date, returned_at, condition_out, condition_in, deposit, damage, refund |
+| maintenance_ticket | equipment_id, meter_hours, next_service_hours, mechanic_id, parts, status |
 
 ## State transitions
 

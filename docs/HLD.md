@@ -1,8 +1,10 @@
 # High-level design
 
-**Proposed architecture** — One Odoo application backed by PostgreSQL. A single transaction can reserve a tractor, implement and operator together. Odoo provides user management, access rules, attachments, invoicing and scheduled tasks.
+**Architecture** — One Node.js API (Express, TypeScript and Prisma) backed by PostgreSQL on Neon, with a separate web client. Redis holds only the short-lived sign-in and registration attempt counters. A single transaction can reserve a tractor, implement and operator together.
 
-![Staff use six Odoo modules backed by PostgreSQL and attachments, with optional farmer notifications.](diagrams/hld.svg)
+**Status** — The [accounts API](AUTH.md) in `server/` supports email and password for staff and farmers. Farmers can register themselves. Staff accounts are set up in advance and controlled by the owner. The web client and rental modules in the diagram are planned.
+
+![Staff use one Node.js API with six modules backed by PostgreSQL and attachments, with optional farmer notifications.](diagrams/hld.svg)
 
 [Open the full-size architecture diagram](diagrams/hld.svg)
 
@@ -10,12 +12,13 @@
 
 | Module | Owns | Uses |
 |---|---|---|
-| Intake | Fields, district conversions, callback queue and groups | Odoo contacts |
+| Accounts (built) | Farmer registration, staff and farmer sign-in, sessions, password changes and owner control of existing staff accounts | PostgreSQL, Redis for attempt limits |
+| Intake | Farmers, fields, district conversions, callback queue and groups | Staff accounts |
 | Dispatch | Rates, availability, queue, travel buffers and reservations | Equipment and operator calendars |
 | Field work | Measurements, downtime, photos, approval and fuel | Confirmed booking |
-| Fleet | Tool custody, deposits, service, breakdowns and spares | Odoo Maintenance and Inventory |
-| Finance | Invoices, receipts, balances and later wages, loans and subsidies | Odoo Invoicing and Accounting |
-| Reporting | Machine earnings, running expenses, idle time and village dues | Jobs, costs, availability and posted accounting entries |
+| Fleet | Tool custody, deposits, service, breakdowns and spares | Equipment register and jobs |
+| Finance | Invoices, receipts, balances and later wages, loans and subsidies | Approved jobs |
+| Reporting | Machine earnings, running expenses, idle time and village dues | Jobs, costs, availability and posted invoices |
 
 ## How a rental moves through the system
 
@@ -26,11 +29,12 @@
 
 ## Reliability and access
 
-- Apply Odoo access rights and record rules to both web actions and API calls. Restrict attachments to authorized records.
+- Check the role on the server for every route. Limit operators and farmers to their own records in the query itself. Restrict attachments to authorized records.
+- Sessions are stored in PostgreSQL, so blocking a person or changing their role signs them out at once.
 - Keep booking and billing rules in shared server methods. Database constraints protect simultaneous writes.
 - Queue outbound messages with the business change. Retry failed delivery independently and expose failures to staff.
 - Back up PostgreSQL and the attachment store together. Test restoration before deployment.
 
-**Repository layout** — Proposed Odoo add-ons live in `server/`. Reserve `client/` for the future public website and farmer portal. The first release uses Odoo views.
+**Repository layout** — The API lives in `server/`. The staff portals, and later the public website and farmer portal, will live in `client/`.
 
 [Requirements](PRD.md) · [Implementation details](LLD.md) · [API](API_CONTRACT.md)

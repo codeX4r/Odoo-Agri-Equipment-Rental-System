@@ -133,10 +133,10 @@ for i, (p, t, items) in enumerate(maps):
     x = 30 + i * 278; c, ti = PORTAL[p]; f.line([(x + 126, 146), (x + 126, 176)], GREY, True, 2)
     f.rect(x, 178, 252, 44, c, c); f.text(x, 191, t, 15, "#ffffff", "center", 252)
     for j, s in enumerate(items): f.rect(x, 236 + j * 34, 252, 27, c, ti); f.text(x + 12, 242 + j * 34, s, 13)
-f.rect(30, 672, 1642, 60, GREY, SOFT, strokeWidth=2); f.text(30, 693, "One Odoo application  +  PostgreSQL  +  private photo storage   (SMS and WhatsApp sending come later)", 15, INK, "center", 1642)
+f.rect(30, 672, 1642, 60, GREY, SOFT, strokeWidth=2); f.text(30, 693, "One Node.js API  +  PostgreSQL  +  private photo storage   (SMS and WhatsApp sending come later)", 15, INK, "center", 1642)
 f.text(30, 752, "Mechanics and operators see only their own work. Farmers see only their own fields, bookings and bills.", 13, MUTE)
 notes(f, "All releases", "Manager, operator and owner screens cover the P0 flow. The farmer portal and public website are P2: until then staff enter requests and farmers approve on the operator's phone.",
-      "Staff screens use Odoo views in the first release. Reserve client/ for the public website and farmer portal.")
+      "The API lives in server/. All portals and the public website live in client/.")
 
 def flow(name, title, lanes, steps, links, foot, *nt, w=2000):
     """steps: key -> (lane, column, text, kind). links: (from, to, label?)."""
@@ -219,11 +219,11 @@ f = place("L1 · Sign in", color="#6741d9", tint="#f3f0ff")
 f.rect(0, 0, 1280, 64, LINE, "#ffffff", r=False); f.rect(28, 14, 36, 36, G, GT); f.text(28, 25, "Logo", 11, G, "center", 36); f.text(76, 22, "Dharti Agri Rentals", 18)
 f.rect(60, 110, 540, 560, "#f3f0ff", "#f3f0ff"); f.text(100, 150, "One sign-in page for\neveryone at Dharti", 28); f.para(100, 236, "• Owner sees money, machines and staff\n• Manager sees bookings, jobs and dues\n• Mechanic sees repairs and spare parts\n• Operator sees only assigned jobs\n• Farmer sees only their own bookings", 460, 15); f.photo(100, 380, 460, 250, "Illustration")
 f.card(680, 110, 520, 560); f.text(710, 136, "Sign in", 22); f.tabs(["Staff", "Farmer (OTP)"], 0, 710, 176, 460)
-f.field(710, 228, "Mobile number or email", "manager@dharti.example", 460, 42); f.field(710, 306, "Password", "••••••••", 460, 42); f.check(710, 386, "Remember me", False); f.text(710, 386, "Forgot password?", 13, "#6741d9", "right", 460); f.btn(710, 424, "Sign in", "main", 460, 46, 15)
+f.field(710, 228, "Email", "manager@dharti.example", 460, 42); f.field(710, 306, "Password", "••••••••", 460, 42); f.check(710, 386, "Remember me", False); f.text(710, 386, "Forgot password?", 13, "#6741d9", "right", 460); f.btn(710, 424, "Sign in", "main", 460, 46, 15)
 f.line([(710, 500), (1170, 500)]); f.text(710, 516, "Demo accounts (seed data)", 12, MUTE)
 for i, s in enumerate(["Owner", "Manager", "Mechanic", "Operator", "Farmer"]): f.rect(710 + i * 93, 540, 86, 30, "#6741d9", "#f3f0ff"); f.text(710 + i * 93, 548, s, 12, "#6741d9", "center", 86)
-f.text(710, 596, "New staff accounts are created by the owner.", 13, MUTE); f.rect(0, 744, 1280, 56, "#343a40", "#343a40", r=False); f.text(28, 763, "Dharti Agri Rentals  ·  Phone 90000 00100", 13, "#ffffff")
-notes(f, "P0 staff  ·  P2 farmer", "Staff use an Odoo session. The role opens the right portal after sign-in.", "Show the demo account buttons only in the hackathon build.", "Farmers sign in with a one-time code sent to their saved number.")
+f.text(710, 596, "Only farmers can create an account. Staff use the one given to them.", 13, MUTE); f.rect(0, 744, 1280, 56, "#343a40", "#343a40", r=False); f.text(28, 763, "Dharti Agri Rentals  ·  Phone 90000 00100", 13, "#ffffff")
+notes(f, "P0 staff  ·  P2 farmer", "Staff get a secure session cookie. The role opens the right portal after sign-in.", "Show the demo account buttons only in the hackathon build.", "Farmers sign in with a one-time code sent to their saved number.")
 
 # =================================================================== manager
 C = PORTAL["Manager"][0]
@@ -446,12 +446,12 @@ for i, (s, t) in enumerate((("Applied", "10 Jan"), ("Papers checked", "02 Feb"),
 f.text(274, 612, f"Price {rs(su['price'])}  ×  40%  =  {rs(su['claim'])}", 16, C); f.btn(274, 656, "Upload letter"); f.btn(396, 656, "Update step", "main")
 notes(f, "P2", "The claim stays open until the money is received. Dates, prices and lenders are sample data.", "This screen records loan payments. It does not pay the bank.")
 
-f = desk("Owner", "O9", "Users & Roles", "Who can sign in and what they can do", "Users & Roles", ("+ Add User", "main"))
-f.table(258, 142, [("Name", 170), ("Role", 100), ("Sign-in", 200), ("Status", 100), ("Action", 130)], [["Demo Owner", "Owner", "owner@dharti.example", ("b", "Active"), ("l", "Edit")], ["Demo Manager", "Manager", "manager@dharti.example", ("b", "Active"), ("l", "Edit    Stop")], ["Demo Mechanic", "Mechanic", "mechanic@dharti.example", ("b", "Active"), ("l", "Edit    Stop")], ["Vikram Singh", "Operator", "90000 00206", ("b", "Active"), ("l", "Edit    Stop")], ["Mukesh Yadav", "Operator", "90000 00201", ("b", "Active"), ("l", "Edit    Stop")]], 40)
-f.card(974, 142, 278, 240, "Add user"); f.field(990, 176, "Name", "", 246); f.field(990, 242, "Role", "Operator", 246, select=True); f.btn(990, 320, "Send invite", "main", 246, 40)
+f = desk("Owner", "O9", "Users & Roles", "Who can sign in and what they can do", "Users & Roles")
+f.table(258, 142, [("Name", 170), ("Role", 100), ("Sign-in", 200), ("Status", 100), ("Action", 130)], [["Demo Owner", "Owner", "owner@dharti.example", ("b", "Active"), ("l", "Edit")], ["Demo Manager", "Manager", "manager@dharti.example", ("b", "Active"), ("l", "Edit    Stop")], ["Demo Mechanic", "Mechanic", "mechanic@dharti.example", ("b", "Active"), ("l", "Edit    Stop")], ["Vikram Singh", "Operator", "operator@dharti.example", ("b", "Active"), ("l", "Edit    Stop")], ["Mukesh Yadav", "Operator", "mukesh@dharti.example", ("b", "Active"), ("l", "Edit    Stop")]], 40)
+f.card(974, 142, 278, 240, "Edit user"); f.field(990, 176, "Name", "Vikram Singh", 246); f.field(990, 242, "Role", "Operator", 246, select=True); f.btn(990, 320, "Save changes", "main", 246, 40)
 f.text(258, 404, "What each role can do", 16); Y, N, O = ("t", "Yes", "#2b8a3e"), ("t", "No", MUTE), ("t", "Own only", "#e67700")
 f.table(258, 432, [("Action", 294), ("Owner", 140), ("Manager", 140), ("Mechanic", 140), ("Operator", 140), ("Farmer", 140)], [["Book and schedule", Y, Y, N, N, ("t", "Request only", "#e67700")], ["Record work", N, N, N, O, N], ["Approve work", N, N, N, N, O], ["Make bills and take payment", Y, Y, N, N, N], ["See bills", Y, Y, N, N, O], ["Repairs and spare parts", ("t", "View", GREY), ("t", "View", GREY), Y, ("t", "Report only", "#e67700"), N], ["Rates, profit, loans and users", Y, N, N, N, N]], 40)
-notes(f, "P0", "The server checks these rules on every request, not only the menu.", "Group rates are the one price a manager can change.")
+notes(f, "P0", "Staff accounts are already in the system. The owner edits or stops them here.", "The server checks these rules on every request, not only the menu.", "Group rates are the one price a manager can change.")
 
 f = desk("Owner", "O10", "Reports", "Choose, preview, then share", "Reports")
 rp = [("Machine profit", "Income, costs and busy hours"), ("Dues by village", "Who owes and since when"), ("Daily summary", "Jobs, bills and money received"), ("Operator hours and pay", "By operator and period"), ("Diesel use", "By machine and job"), ("Tool rentals", "Late, damaged and returned")]

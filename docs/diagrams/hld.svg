@@ -12,7 +12,7 @@
 <path d="M248 134v30" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
 <path d="M712 134v30" fill="none" stroke="#547682" stroke-width="2.5" marker-end="url(#end)"/>
 <rect x="28" y="168" width="904" height="298" rx="13" fill="#def4eb" stroke="#99cabc"/>
-<text x="480" y="205" font-size="27" fill="#086555" font-weight="700">One Odoo application</text>
+<text x="480" y="205" font-size="27" fill="#086555" font-weight="700">One Node.js application</text>
 <text x="480" y="234" font-size="19" fill="#425e6c" font-weight="400">Web and mobile screens  ·  Role-based access  ·  Shared business rules</text>
 <rect x="48" y="254" width="276" height="80" rx="13" fill="#ffffff" stroke="#c5d5d7"/>
 <text x="186" y="286" font-size="22" fill="#153344" font-weight="700">Intake</text>

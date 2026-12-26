@@ -6,6 +6,14 @@
 
 Managers handle intake, dispatch and collections. Operators record assigned work on phones. Farmers confirm measurements and receive messages and bills. Mechanics maintain the fleet. Owners control access, pricing and financial reporting.
 
+### Sign-in available today
+
+The [API](AUTH.md) accepts email and password for the owner, manager, operator, mechanic and demo farmer. All five can view their own account, change their password and sign out. Only the owner can list and edit staff. The staff list excludes farmers.
+
+A farmer can create their own account through the API. No other role can be created this way. Staff accounts are already in the system and the owner, as admin, controls them.
+
+The demo farmer can test sign-in before the P2 portal exists. A rental will still be possible without a farmer account. SMS codes and self-service screens remain planned.
+
 ## Delivery priorities
 
 | Release | Required capability | Acceptance check |

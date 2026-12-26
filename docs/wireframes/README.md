@@ -1,6 +1,6 @@
 # Wireframes
 
-Planned screens for every Dharti portal. Nothing here is built yet.
+Planned screens for every Dharti portal. The OTP screens in L1 and F1 show a future option. The [current API](../AUTH.md) uses email and password for all five demo roles, including the farmer. Farmers can already register through the API. Staff accounts are set up in advance, so O9 has no add button. There is no SMS service, sign-in screen or registration screen yet.
 
 **To open** — Go to [excalidraw.com](https://excalidraw.com), choose **Open** and select [dharti-wireframes.excalidraw](dharti-wireframes.excalidraw).
 
