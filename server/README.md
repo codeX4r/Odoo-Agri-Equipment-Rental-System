@@ -58,6 +58,6 @@ When hosting, set `NODE_ENV=production`, `CLIENT_ORIGIN` and `TRUST_PROXY` (numb
 
 Register it in `src/routes/v1.ts`, so its path starts with `/api/v1`.
 
-Protect every business route with `requireRole("OWNER", "MANAGER")` from `src/lib/session.ts`. An operator route must also filter by the signed-in operator, because a role alone does not limit them to their own jobs.
+Use the appropriate `requireRole` guard from `src/lib/session.ts`. The [workshop routes](../docs/API_CONTRACT.md#mechanic-endpoints-built) require `MECHANIC`. Start with a service plan and add spare parts before recording usage. An operator route must also filter by the signed-in operator, because a role alone does not limit them to their own jobs.
 
 [API contract](../docs/API_CONTRACT.md) · [Architecture](../docs/HLD.md)

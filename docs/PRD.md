@@ -2,6 +2,12 @@
 
 **Goal** — Give Dharti staff a shared schedule and farmers a bill they can verify. Preserve the history of each request, job and payment.
 
+## Mechanic backend available today
+
+Mechanics share a workshop queue. Enter a machine's service threshold and meter reading, then report a breakdown or start service. A reading 80 hours past service appears first ahead of machines due soon. A missing belt keeps the repair open until the mechanic receives stock, resumes work and records its use. Closing the ticket deducts stock once and adds its cost to machine history. The buying list shows the quantities and cost to reach minimum stock.
+
+The P1 fleet integrations below still need operator reports and readings, attachments, dispatch blocks, reassignment and notifications. The workshop does not change rental availability.
+
 ## Users
 
 Managers handle intake, dispatch and collections. Operators record assigned work on phones. Farmers confirm measurements and receive messages and bills. Mechanics maintain the fleet. Owners control access, pricing and financial reporting.

@@ -23,6 +23,13 @@ PostgreSQL tables for the [architecture](HLD.md), managed with Prisma. Each row 
 
 Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use email and password. A farmer can have an account in `users`, a rental record in `farmers`, or both linked by `user_id`.
 
+### Workshop rules
+
+- `service_plans` uses an uppercase machine code as its key until the equipment register exists. Meters cannot decrease. Remaining hours below zero are overdue, 0 through 50 are due soon.
+- `maintenance_tickets` snapshots the opening meter. A partial unique index allows one unfinished ticket per machine. Breakdowns start at `reported`, service at `in_repair`. Reported or waiting tickets enter repair. Repairs can enter `waiting_for_part` or finish as `fixed`. Each transition appends a timestamp and the signed-in mechanic to `maintenance_events`.
+- Closing requires every requested part and, for service, a new threshold above the meter. Conditional updates protect status and stock. Deduct `spare_parts` in ID order, snapshot quantities and INR unit prices in `part_usage` and store the total on the ticket. A failure rolls back the entire write.
+- `mechanic_requests` stores the submitted JSON and response under the mechanic, route and idempotency key in that same transaction.
+
 ### Account rules
 
 - Only farmers can create an account through the API. The server sets the role to `FARMER` and rejects unknown fields, including `role`. Owner, manager, operator and mechanic accounts already exist in the system, and no endpoint creates them.
@@ -55,7 +62,6 @@ See the [authentication walkthrough](AUTH.md) for the order of checks and error 
 | invoice | unique job_id, farmer_id, quantity, rate, total, status. Balance = total less payments. |
 | payment | invoice_id, amount, method, unique UPI reference, received_at |
 | tool_loan | tool_id, farmer_id, due_date, returned_at, condition_out, condition_in, deposit, damage, refund |
-| maintenance_ticket | equipment_id, meter_hours, next_service_hours, mechanic_id, parts, status |
 
 ## State transitions
 

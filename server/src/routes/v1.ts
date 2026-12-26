@@ -3,6 +3,7 @@ import { authRouter } from "./auth.js";
 import { bighaSizesRouter } from "./bigha-sizes.js";
 import { districtsRouter } from "./districts.js";
 import { farmersRouter } from "./farmers.js";
+import { mechanicRouter } from "./mechanic.js";
 import { myFarmerRouter } from "./my-farmer.js";
 import { usersRouter } from "./users.js";
 
@@ -14,3 +15,4 @@ v1.use("/bigha-sizes", bighaSizesRouter);
 v1.use("/districts", districtsRouter);
 v1.use("/farmers", farmersRouter);
 v1.use("/me/farmer", myFarmerRouter);
+v1.use("/mechanic", mechanicRouter);
