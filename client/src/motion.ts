@@ -95,6 +95,11 @@ export const barIn: Variants = {
   shown: { scaleX: 1, transition: { duration: 0.4, ease: easeOut } },
 }
 
+export const columnIn: Variants = {
+  hidden: { scaleY: 0 },
+  shown: { scaleY: 1, transition: { duration: 0.4, ease: easeOut } },
+}
+
 /** A bill feeds out of its slot. `custom` is the delay in seconds. */
 export const paperIn: Variants = {
   hidden: { y: '-100%' },

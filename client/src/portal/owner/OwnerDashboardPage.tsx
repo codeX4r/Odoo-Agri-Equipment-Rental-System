@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { formatMoney } from '../../rates'
+import { chartColors } from '../chartColors'
+import { PairBars, PieChart } from '../Charts'
 import { SideLink, SideList } from '../dashboard'
 import { addDays, todayInIndia, useDates, useLoad } from '../live'
 import { Waiting } from '../liveUi'
@@ -44,6 +46,7 @@ function Results({ money, dues, machines, loans }: { money: Money; dues: Summary
   const { date } = useDates()
   const due = loans.filter(({ next_due }) => next_due && next_due <= addDays(todayInIndia(), 30))
   const byIncome = money.machines.toSorted((a, b) => Number(b.income) - Number(a.income))
+  const earning = byIncome.filter(({ income, cost }) => Number(income) > 0 || Number(cost) > 0).slice(0, 8)
   const broken = machines.filter(({ status }) => status === 'breakdown' || status === 'in_repair')
   const late = machines.filter((machine) => !broken.includes(machine) && machine.meter_hours && machine.next_service_hours && Number(machine.meter_hours) > Number(machine.next_service_hours))
 
@@ -73,6 +76,15 @@ function Results({ money, dues, machines, loans }: { money: Money; dues: Summary
         <div className="grid min-w-0 gap-5 xl:col-span-2">
           <Panel index={3}>
             <PanelTitle action={<TextLink to={ownerPath('profit')}>{t('Details', 'पूरा देखें')}</TextLink>}>{t('Which machines made money?', 'किस मशीन ने कमाया?')}</PanelTitle>
+            {earning.length > 0 && (
+              <div className="mb-5">
+                <PairBars
+                  names={[t('Income', 'कमाई'), t('Running cost', 'चलाने का ख़र्च')]}
+                  colors={[chartColors.blue, chartColors.orange]}
+                  items={earning.map(({ code, income, cost }) => ({ label: code, values: [Number(income), Number(cost)] }))}
+                />
+              </div>
+            )}
             <DataTable
               rows={byIncome}
               rowKey={(machine) => machine.code}
@@ -91,13 +103,22 @@ function Results({ money, dues, machines, loans }: { money: Money; dues: Summary
           </Panel>
           <Panel index={5}>
             <PanelTitle>{t('Money in', 'मिली रकम')}</PanelTitle>
+            {received > 0 && (
+              <div className="mb-4">
+                <PieChart
+                  total={t('Total received', 'कुल मिले')}
+                  items={[
+                    { label: t('Cash', 'नकद'), value: Number(money.received_cash), color: chartColors.blue },
+                    { label: 'UPI', value: Number(money.received_upi), color: chartColors.orange },
+                    { label: t('Online', 'ऑनलाइन'), value: Number(money.received_online), color: chartColors.sky },
+                  ]}
+                />
+              </div>
+            )}
             <Facts
               items={[
                 [t('Billed', 'बिल बने'), `${formatMoney(money.billed)} (${money.bills})`],
                 [t('Tools returned, on those bills', 'लौटे औज़ार, इन्हीं बिलों में'), formatMoney(money.tool_income)],
-                [t('Received in cash', 'नकद मिले'), formatMoney(money.received_cash)],
-                [t('Received by UPI', 'UPI से मिले'), formatMoney(money.received_upi)],
-                [t('Received online', 'ऑनलाइन मिले'), formatMoney(money.received_online)],
                 [t('Total received', 'कुल मिले'), <strong key="total">{formatMoney(String(received))}</strong>],
                 [t('Loan EMIs paid', 'चुकाई गई किस्तें'), `- ${formatMoney(money.loan_payments)}`],
               ]}
@@ -105,6 +126,19 @@ function Results({ money, dues, machines, loans }: { money: Money; dues: Summary
           </Panel>
         </div>
         <div className="grid min-w-0 gap-5">
+          {Number(money.cost) > 0 && (
+            <Panel index={4}>
+              <PanelTitle action={<TextLink to={ownerPath('expenses')}>{t('Details', 'पूरा देखें')}</TextLink>}>{t('Where the money goes', 'ख़र्च कहाँ होता है')}</PanelTitle>
+              <PieChart
+                total={t('Running cost', 'चलाने का ख़र्च')}
+                items={[
+                  { label: t('Diesel', 'डीज़ल'), value: Number(money.diesel), color: chartColors.blue },
+                  { label: t('Repairs', 'मरम्मत'), value: Number(money.repairs), color: chartColors.orange },
+                  { label: t('Wages', 'वेतन'), value: Number(money.wages), color: chartColors.sky },
+                ]}
+              />
+            </Panel>
+          )}
           <Panel index={4}>
             <PanelTitle action={<TextLink to={ownerPath('dues')}>{t('Details', 'पूरा देखें')}</TextLink>}>{t('Who still owes us?', 'किस पर बकाया है?')}</PanelTitle>
             {dues.owed_by_village.length ? (

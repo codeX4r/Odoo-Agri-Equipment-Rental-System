@@ -68,7 +68,7 @@ export function PaymentReceipt({
             </motion.p>
           ) : (
             <p className="rounded-lg border border-ink/20 bg-cream px-4 py-3 text-center text-sm">
-              {t(`Receipt for ${formatMoney(payment.amount)}. ${formatMoney(remaining.toFixed(2))} is still left to pay.`, `${formatMoney(payment.amount)} की रसीद। अभी ${formatMoney(remaining.toFixed(2))} देना बाकी है।`)}
+              {t('Amount paid', 'दी गई रकम')}: {formatMoney(payment.amount)} · {t('Remaining to pay', 'देना बाकी')}: {formatMoney(remaining.toFixed(2))}
             </p>
           )}
         </div>

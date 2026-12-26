@@ -41,4 +41,6 @@ The owner records loan EMIs and follows the 40% subsidy claim step by step. A jo
 
 ## Crop and weather alerts
 
+The manager and owner dashboards show machines, planned jobs, income, costs and payments as pie and bar charts.
+
 Everyone sees the weather now and for the next 7 days in a small card below the menu. It also gives a suggestion: farmers with a crop in season see possible crop effects, and staff a tip for the week. The farmer's advice suggests relevant services from the business when rain is less likely. Managers see a seasonal equipment and servicing reminder on their dashboard. Optional city forecasts and explanations are available while the site is open. There is no delivery or alert history.

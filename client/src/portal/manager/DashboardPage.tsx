@@ -3,9 +3,11 @@ import { motion } from 'motion/react'
 import { api } from '../../api'
 import { rowIn } from '../../motion'
 import { formatMoney } from '../../rates'
+import { chartColors } from '../chartColors'
+import { DayColumns, PieChart } from '../Charts'
 import { Progress, SideLink, SideList, Timeline } from '../dashboard'
 import { workIcons } from '../icons'
-import { named, todayInIndia, useDates, useLoad } from '../live'
+import { addDays, dayInIndia, named, todayInIndia, useDates, useLoad } from '../live'
 import { Waiting } from '../liveUi'
 import type { Leave } from '../operator/leave'
 import type { Booking, Page } from '../operator/work'
@@ -18,8 +20,24 @@ import type { Tool } from './tools'
 
 const channelColors: Record<string, string> = { missed_call: 'bg-error', website: 'bg-sky', whatsapp: 'bg-leaf', call: 'bg-amber' }
 
+/** How many jobs start on each of the next 7 days. */
+async function loadWeek() {
+  const today = todayInIndia()
+  const days = Array.from({ length: 7 }, (_, index) => ({ day: addDays(today, index), count: 0 }))
+  let cursor: number | null = null
+  do {
+    const page: Page<Booking> = await api('GET', `/bookings?from=${today}&to=${days[6].day}&limit=100${cursor ? `&cursor=${cursor}` : ''}`)
+    for (const { status, start_at } of page.items) {
+      const day = status !== 'cancelled' && start_at && days.find((item) => item.day === dayInIndia(start_at))
+      if (day) day.count++
+    }
+    cursor = page.next_cursor
+  } while (cursor)
+  return days
+}
+
 async function loadToday() {
-  const [requests, queue, schedule, machines, jobs, leave, money, tools, harvests, messages, late] = await Promise.all([
+  const [requests, queue, schedule, machines, jobs, leave, money, tools, harvests, messages, late, week] = await Promise.all([
     api<RequestList>('GET', '/requests?limit=100'),
     api<Page<Booking>>('GET', '/bookings?status=queued&limit=100'),
     api<{ resources: Resource[]; bookings: Booking[] }>('GET', `/schedule?date=${todayInIndia()}`),
@@ -31,6 +49,7 @@ async function loadToday() {
     api<{ waiting: number }>('GET', '/follow-ups'),
     api<{ waiting: number }>('GET', '/messages?limit=1'),
     api<Page<Booking>>('GET', '/bookings?late=true&limit=100'),
+    loadWeek(),
   ])
   return {
     requests,
@@ -44,21 +63,30 @@ async function loadToday() {
     harvests: harvests.waiting,
     messages: messages.waiting,
     late: late.items.length,
+    week,
     now: Date.now(),
   }
 }
 
 export function DashboardPage() {
   const { t, label } = useStaff()
-  const { when, date, span } = useDates()
+  const { when, date, span, weekday, dayNumber } = useDates()
   const { data, error, reload } = useLoad('manager dashboard', loadToday)
   if (!data) return <Waiting error={error} reload={reload} />
 
-  const { requests, queue, bookings, machines, jobs, leaves, money, lateTools, harvests, messages, late, now } = data
+  const { requests, queue, bookings, machines, jobs, leaves, money, lateTools, harvests, messages, late, week, now } = data
   const isBusy = (code: string) =>
     bookings.some((booking) => booking.status !== 'completed' && Date.parse(booking.leave_at!) <= now && Date.parse(booking.back_at!) > now && booking.resources.some(({ name }) => name === code))
   const tractors = machines.filter(({ kind }) => kind === 'tractor')
   const free = tractors.filter(({ code, status }) => status === 'available' && !isBusy(code))
+  const inUse = machines.filter(({ status }) => status !== 'out_of_use')
+  const groups = { work: 0, free: 0, service: 0, workshop: 0 }
+  for (const { code, status } of inUse) {
+    if (status === 'breakdown' || status === 'in_repair') groups.workshop++
+    else if (status === 'working' || isBusy(code)) groups.work++
+    else if (status === 'available') groups.free++
+    else groups.service++
+  }
   const missed = requests.items.filter(({ channel }) => channel === 'missed_call').length
   const completed = bookings.filter(({ status }) => status === 'completed').length
   const broken = machines.filter(({ status, booking_ids }) => (status === 'breakdown' || status === 'in_repair') && booking_ids.length > 0)
@@ -142,6 +170,10 @@ export function DashboardPage() {
             </div>
           </Panel>
           <Panel index={5}>
+            <PanelTitle action={<TextLink to={managerPath('schedule')}>{t('Open schedule', 'समय-सारणी खोलें')}</TextLink>}>{t('Jobs starting in the next 7 days', 'अगले 7 दिन में शुरू होने वाले काम')}</PanelTitle>
+            <DayColumns days={week.map(({ day, count }) => ({ key: day, name: weekday(day), number: dayNumber(day), count }))} />
+          </Panel>
+          <Panel index={5}>
             <PanelTitle action={<TextLink to={managerPath('invoices')}>{t('All dues', 'सभी बकाया')}</TextLink>}>{t('Money owed by village', 'गाँव के हिसाब से बकाया')}</PanelTitle>
             {money.owed_by_village.length === 0 ? (
               <p className="text-sm text-muted">{t('Nobody owes anything.', 'किसी का कुछ बाकी नहीं है।')}</p>
@@ -152,6 +184,21 @@ export function DashboardPage() {
           </Panel>
         </div>
         <div className="grid min-w-0 gap-5">
+          {inUse.length > 0 && (
+            <Panel index={4}>
+              <PanelTitle>{t('Machines now', 'मशीनें अभी')}</PanelTitle>
+              <PieChart
+                total={t('Machines', 'मशीनें')}
+                format={String}
+                items={[
+                  { label: t('At work', 'काम पर'), value: groups.work, color: chartColors.blue },
+                  { label: t('Free', 'खाली'), value: groups.free, color: chartColors.sky },
+                  { label: t('Returning or in service', 'लौट रही या सर्विस में'), value: groups.service, color: chartColors.orange },
+                  { label: t('In the workshop', 'वर्कशॉप में'), value: groups.workshop, color: chartColors.red },
+                ]}
+              />
+            </Panel>
+          )}
           <Panel index={5}>
             <PanelTitle>{t('Waiting for you', 'आपका इंतज़ार')}</PanelTitle>
             <SideList>

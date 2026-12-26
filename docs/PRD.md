@@ -153,4 +153,6 @@ Every portal shows a small weather card below the menu, and inside the menu on s
 
 The farmer card may suggest a seed drill, water pump or harvester when the business offers it and rain is less likely. A tap opens the editable request form with the matching field and machine, a blank date and a pump note for tool rentals. Only submitting creates a request. City forecasts are approximate. Check field conditions before booking.
 
+The manager's dashboard has a pie chart of what the machines are doing now and a bar chart of the jobs starting in the next 7 days. The owner's dashboard has bars of income and running cost for the 8 machines that earned the most, a pie chart of the running cost (diesel, repairs, wages) and one of the money received (cash, UPI, online), for the chosen period.
+
 Managers see one seasonal reminder on their dashboard when saved crops suggest work this month or next. It lists possible equipment needs and links to the workshop to check servicing. It never creates a booking, sends a message or claims a farmer requested equipment.

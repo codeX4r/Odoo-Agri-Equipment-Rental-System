@@ -36,6 +36,7 @@ export function FarmerBillsPage() {
   const owed = sum(data.invoices, ({ balance }) => Number(balance))
   const printingReceipt = typeof printed === 'object' ? printed.receipt : null
   const justApproved = payId ? data.invoices.find(({ id, status, payments }) => id === payId && status === 'unpaid' && payments.length === 0) : null
+  const approvedBill = `INV-${justApproved?.id}`
   const shownReceipt = receipt && {
     invoice: data.invoices.find(({ id }) => id === receipt.invoice.id) ?? receipt.invoice,
     paymentId: receipt.paymentId,
@@ -61,8 +62,8 @@ export function FarmerBillsPage() {
         <div className="print:hidden">
           <Note>
             {data.online_payment
-              ? t(`Work approved and marked finished. Enter the amount you want to pay for INV-${justApproved.id} below.`, `काम मंज़ूर और पूरा हो गया है। नीचे INV-${justApproved.id} के लिए जितनी रकम देनी हो, उतनी लिखें।`)
-              : t(`Work approved and marked finished. Bill INV-${justApproved.id} is ready.`, `काम मंज़ूर और पूरा हो गया है। बिल INV-${justApproved.id} तैयार है।`)}
+              ? t(`Work approved and marked finished. Enter the amount you want to pay for ${approvedBill} below.`, `काम मंज़ूर और पूरा हो गया है। नीचे ${approvedBill} के लिए जितनी रकम देनी हो, उतनी लिखें।`)
+              : t(`Work approved and marked finished. Bill ${approvedBill} is ready.`, `काम मंज़ूर और पूरा हो गया है। बिल ${approvedBill} तैयार है।`)}
           </Note>
         </div>
       )}
