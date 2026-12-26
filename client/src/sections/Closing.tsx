@@ -1,9 +1,11 @@
 import { motion } from 'motion/react'
+import { MovingPicture } from '../components/MovingPicture'
 import { PillLink } from '../components/PillLink'
 import { Card } from '../components/Card'
 import { BodyText, Heading } from '../components/Words'
 import { samplePhone, type Content } from '../content'
 import { blurIn, cardStagger, detailIn, inView, popIn, riseIn, stagger } from '../motion'
+import { PhoneArt } from '../portal/art'
 
 const photos = [
   { name: 'egrets', size: 'mt-10 h-24 sm:h-36' },
@@ -40,13 +42,16 @@ export function Closing({ text }: { text: Content }) {
 
       <Heading lines={closing.title} />
       <BodyText className="mx-auto mt-4 max-w-md">{closing.body}</BodyText>
-      <Card className="mx-auto mt-8 w-fit bg-amber px-8 py-4">
-        <motion.p variants={detailIn} className="text-sm">
-          {closing.phone}
-        </motion.p>
-        <motion.p variants={popIn} className="mt-1 text-3xl font-semibold tabular-nums">
-          {samplePhone}
-        </motion.p>
+      <Card className="mx-auto mt-8 flex w-fit items-center gap-4 bg-amber p-3 pr-6">
+        <MovingPicture art={PhoneArt} className="w-24 -rotate-3 bg-sky" />
+        <div>
+          <motion.p variants={detailIn} className="text-sm">
+            {closing.phone}
+          </motion.p>
+          <motion.p variants={popIn} className="mt-1 text-2xl font-semibold tabular-nums sm:text-3xl">
+            {samplePhone}
+          </motion.p>
+        </div>
       </Card>
       <motion.div variants={blurIn} initial="hidden" whileInView="shown" viewport={inView} className="blur-in mt-7 flex flex-wrap justify-center gap-3">
         <PillLink href="/request">{text.request}</PillLink>

@@ -16,7 +16,7 @@ export function ApproveWork({ booking, job, onChanged }: { booking: Booking; job
   }
 
   return (
-    <Panel className="border-l-8 border-orange bg-white p-4 sm:p-5">
+    <Panel className="border-t-4 border-t-accent bg-white p-4 sm:p-5">
       <PanelTitle>{t('Is this work and amount right?', 'क्या यह काम और रकम सही है?')}</PanelTitle>
       {job.photo_id && <img src={photoUrl(job, job.photo_id)} alt={t('The finished field', 'पूरा हुआ खेत')} className="mb-4 max-h-72 rounded-lg border border-ink" />}
       <Facts

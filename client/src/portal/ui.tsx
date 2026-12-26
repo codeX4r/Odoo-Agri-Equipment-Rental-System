@@ -1,12 +1,16 @@
+import { ArrowUpRight } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { DatePicker } from '../components/DatePicker'
 import { fieldProps } from '../components/fieldProps'
 import { BodyText, Heading } from '../components/Words'
 import { barIn, panelIn, panelStagger, rowIn, stagger } from '../motion'
 import { formatRupees } from '../rates'
 import { downloadCsv } from './csv'
 import { statusColors } from './labels'
+import { todayInIndia } from './live'
+import { artOf } from './pageArt'
 import { useStaff } from './staff'
 
 type PanelProps = { children: ReactNode; className?: string; index?: number }
@@ -38,7 +42,8 @@ export function TextButton({ onClick, children }: { onClick: () => void; childre
   )
 }
 
-const buttonColors = { main: 'border-solid bg-orange', plain: 'border-dashed bg-cream', danger: 'border-solid bg-white text-error' }
+const buttonColors = { main: 'border-ink bg-ink text-cream hover:bg-ink/85', plain: 'border-ink/30 bg-white hover:border-ink', danger: 'border-error bg-white text-error' }
+const buttonStyle = 'inline-flex min-h-11 cursor-pointer items-center gap-3 border px-4 text-sm font-semibold transition-colors'
 
 type ButtonProps = { children: ReactNode; onClick?: () => void; look?: keyof typeof buttonColors; disabled?: boolean }
 
@@ -49,10 +54,20 @@ export function Button({ children, onClick, look = 'main', disabled }: ButtonPro
       type={onClick ? 'button' : 'submit'}
       onClick={onClick}
       disabled={disabled}
-      className={`min-h-11 cursor-pointer rounded-full border border-ink px-5 text-sm font-semibold shadow-hard active:translate-x-0.5 active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${buttonColors[look]}`}
+      className={`${buttonStyle} disabled:cursor-not-allowed disabled:opacity-50 ${buttonColors[look]}`}
     >
       {children}
     </button>
+  )
+}
+
+/** A link that looks like a button. */
+export function ButtonLink({ to, children, look = 'main' }: { to: string; children: ReactNode; look?: 'main' | 'plain' }) {
+  return (
+    <Link to={to} className={`${buttonStyle} whitespace-nowrap ${buttonColors[look]}`}>
+      {children}
+      <ArrowUpRight aria-hidden className="size-4" />
+    </Link>
   )
 }
 
@@ -65,18 +80,30 @@ export function PanelTitle({ children, action }: { children: ReactNode; action?:
   )
 }
 
+/** The banner of a page. The moving drawing beside it follows from the address. */
 export function PageHead({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  const [Art, tile] = artOf(useLocation().pathname) ?? []
+
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <Heading as="h1" lines={[title]} className="text-4xl" />
-        <BodyText delay={0.05} className="mt-1">
-          {body}
-        </BodyText>
+    <div className="flex min-h-36 bg-sand print:min-h-0 print:bg-transparent">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-4 p-5 sm:px-7 print:p-0">
+        <div>
+          <Heading as="h1" lines={[title]} className="text-3xl sm:text-4xl" />
+          <BodyText delay={0.05} className="mt-1">
+            {body}
+          </BodyText>
+        </div>
+        <motion.div variants={stagger(panelStagger, 0.1)} initial="hidden" animate="shown" className="flex flex-wrap gap-3 print:hidden">
+          {children}
+        </motion.div>
       </div>
-      <motion.div variants={stagger(panelStagger, 0.1)} initial="hidden" animate="shown" className="flex flex-wrap gap-3 print:hidden">
-        {children}
-      </motion.div>
+      {Art && (
+        <div className={`relative w-24 shrink-0 overflow-hidden sm:w-52 print:hidden ${tile}`}>
+          <div className="absolute inset-x-0 bottom-0 h-full max-h-40 pt-3">
+            <Art />
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -84,18 +111,28 @@ export function PageHead({ title, body, children }: { title: string; body: strin
 export function Status({ value }: { value: string }) {
   const { label } = useStaff()
   return (
-    <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${statusColors[value] ?? 'bg-sand'}`}>{label(value)}</span>
+    <Chip color={statusColors[value]}>{label(value)}</Chip>
   )
 }
 
-type Figure = { label: string; value: string | number; note?: string; to?: string; color?: string }
+/** A small white label. The dot repeats its meaning in colour. */
+export function Chip({ color = 'bg-muted', children }: { color?: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-white px-2 py-1 text-xs font-semibold whitespace-nowrap">
+      <span aria-hidden className={`size-2 rounded-full ${color}`} />
+      {children}
+    </span>
+  )
+}
+
+type Figure = { label: string; value: ReactNode; note?: string; to?: string; color?: string; art?: ReactNode }
 
 const figureColumns: Record<number, string> = { 3: 'sm:grid-cols-3', 4: 'md:grid-cols-4', 5: 'md:grid-cols-5' }
 
 export function Figures({ items }: { items: Figure[] }) {
   return (
     <div className={`grid grid-cols-2 gap-3 ${figureColumns[items.length]}`}>
-      {items.map(({ label, value, note, to, color = 'bg-cream' }, index) => {
+      {items.map(({ label, value, note, to, color = 'bg-cream', art }, index) => {
         const parts = (
           <>
             <motion.span variants={rowIn} className="block text-sm font-medium">
@@ -118,7 +155,10 @@ export function Figures({ items }: { items: Figure[] }) {
                 {parts}
               </Link>
             ) : (
-              <div className="p-4">{parts}</div>
+              <div className={`relative overflow-hidden p-4 ${art ? (items.length > 3 ? 'lg:min-h-44' : 'min-h-28') : ''}`}>
+                {parts}
+                {art && <div className="absolute right-0 bottom-0 h-24 w-32 max-lg:hidden">{art}</div>}
+              </div>
             )}
           </Panel>
         )
@@ -127,19 +167,22 @@ export function Figures({ items }: { items: Figure[] }) {
   )
 }
 
-type TabsProps<Value extends string> = { value: Value; options: { value: Value; label: string; count?: number }[]; onChange: (value: Value) => void }
+type TabsProps<Value extends string> = { label?: string; value: Value; options: { value: Value; label: string; count?: number }[]; onChange: (value: Value) => void }
 
-export function Tabs<Value extends string>({ value, options, onChange }: TabsProps<Value>) {
+export function Tabs<Value extends string>({ label, value, options, onChange }: TabsProps<Value>) {
+  const pill = useId()
+
   return (
-    <div role="group" className="flex flex-wrap gap-2 print:hidden">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2 print:hidden">
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className="min-h-11 cursor-pointer rounded-full border border-ink bg-cream px-4 text-sm font-semibold aria-pressed:bg-amber"
+          className="relative isolate min-h-11 cursor-pointer border border-ink/30 bg-white px-4 text-sm font-semibold hover:border-ink aria-pressed:border-ink"
         >
+          {value === option.value && <motion.span aria-hidden layoutId={pill} transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }} className="absolute inset-0 -z-10 bg-amber" />}
           {option.label}
           {option.count !== undefined && ` (${option.count})`}
         </button>
@@ -169,7 +212,7 @@ export function Bars({ items, format = formatRupees }: { items: { label: string;
       {items.map(({ label, value }) => (
         <motion.li key={label} variants={rowIn} className="grid grid-cols-[6rem_1fr_5.5rem] items-center gap-3">
           <span>{label}</span>
-          <motion.span variants={barIn} className="h-4 origin-left rounded-r bg-orange" style={{ width: `${(value / largest) * 100}%` }} />
+          <motion.span variants={barIn} className="h-2 origin-left bg-accent" style={{ width: `${(value / largest) * 100}%` }} />
           <span className="text-right font-semibold tabular-nums">{format(value)}</span>
         </motion.li>
       ))}
@@ -194,7 +237,7 @@ export function Steps({ items }: { items: { label: string; note?: string; done: 
 }
 
 export function Note({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg border border-ink bg-sky px-4 py-3 text-sm font-medium">{children}</p>
+  return <p className="bg-sky px-4 py-3 text-sm font-medium">{children}</p>
 }
 
 type InputProps = {
@@ -215,9 +258,11 @@ type InputProps = {
   onChange?: (value: string) => void
 }
 
-/** A labelled input, or a list when it has `options`. The browser checks required values and limits. */
+/** A labelled input, a calendar for `type="date"`, or a list when it has `options`. The browser checks required values and limits. */
 export function Input({ label, hint, options, optional, onChange, type = 'text', ...props }: InputProps) {
   const id = useId()
+  const { language } = useStaff()
+  const [day, setDay] = useState(String(props.defaultValue ?? ''))
   const shared = {
     ...fieldProps(id),
     ...props,
@@ -238,6 +283,18 @@ export function Input({ label, hint, options, optional, onChange, type = 'text',
             </option>
           ))}
         </select>
+      ) : type === 'date' ? (
+        <DatePicker
+          id={id}
+          name={props.name}
+          language={language}
+          value={props.value ?? day}
+          onChange={onChange ?? setDay}
+          today={todayInIndia()}
+          min={props.min as string}
+          max={props.max as string}
+          required={!optional}
+        />
       ) : (
         <input {...shared} type={type} step={props.step ?? (type === 'number' ? 'any' : undefined)} />
       )}
@@ -402,7 +459,7 @@ export function DataTable<Row>({ rows, columns, rowKey, actions, highlight, sear
         </motion.div>
       )}
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto overflow-y-hidden">
         <table role="table" className="w-full text-left text-sm max-lg:block">
           <thead role="rowgroup" className="text-muted max-lg:sr-only">
             <tr role="row">

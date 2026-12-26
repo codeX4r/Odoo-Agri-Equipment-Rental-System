@@ -64,7 +64,7 @@ export default function App() {
                 <Route element={<PublicLayout language={language} onSwitchLanguage={() => setLanguage(language === 'hi' ? 'en' : 'hi')} />}>
                   {/* The key restarts the landing animations when the language changes. */}
                   <Route path="/" element={<LandingPage key={language} text={text} />} />
-                  <Route path="/request" element={<RequestPage text={text} />} />
+                  <Route path="/request" element={<RequestPage text={text} language={language} />} />
                   <Route path="/sign-in" element={<SignInPage text={text} />} />
                   <Route path="/password" element={<PasswordPage text={text} />} />
                 </Route>

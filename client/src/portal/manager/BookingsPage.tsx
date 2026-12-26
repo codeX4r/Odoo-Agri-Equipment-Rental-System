@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { api } from '../../api'
-import { PillLink } from '../../components/PillLink'
 import { named, useDates, useLoad } from '../live'
 import { Waiting } from '../liveUi'
 import type { Booking, Page } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, PageHead, Panel, SearchBox, Tabs, TextLink } from '../ui'
+import { Button, ButtonLink, DataTable, PageHead, Panel, SearchBox, Tabs, TextLink } from '../ui'
 
 const statuses = ['all', 'queued', 'scheduled', 'in_progress', 'completed', 'cancelled'] as const
 
@@ -62,7 +61,7 @@ export function BookingsPage() {
   return (
     <>
       <PageHead title={t('Bookings', 'बुकिंग')} body={t('Every booking, from the queue to the finished job', 'हर बुकिंग, कतार से पूरे काम तक')}>
-        <PillLink href={managerPath('bookings/new')}>{t('New booking', 'नई बुकिंग')}</PillLink>
+        <ButtonLink to={managerPath('bookings/new')}>{t('New booking', 'नई बुकिंग')}</ButtonLink>
       </PageHead>
       <Tabs value={status} onChange={setStatus} options={statuses.map((value) => ({ value, label: value === 'all' ? t('All', 'सभी') : label(named(value)) }))} />
       <Panel index={1}>

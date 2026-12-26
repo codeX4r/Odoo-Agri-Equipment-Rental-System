@@ -1,13 +1,29 @@
+import { motion } from 'motion/react'
 import { useState } from 'react'
 import { api } from '../../api'
+import { barIn, stagger } from '../../motion'
 import { formatMoney } from '../../rates'
+import { BillArt, ChartArt, PayArt, SackArt } from '../art'
 import { named, useDates, useLoad } from '../live'
 import { Waiting } from '../liveUi'
 import type { Page } from '../operator/work'
+import { RollingMoney } from '../RollingMoney'
 import { managerPath, plural, useStaff } from '../staff'
 import { Button, DataTable, Figures, PageHead, Panel, SearchBox, Tabs, TextLink } from '../ui'
 import { CashPanel } from './CashPanel'
 import { workOn, type Invoice, type Summary } from './office'
+
+/** The amount, over a line that shows how much of the bill is paid. */
+function Owes({ invoice }: { invoice: Invoice }) {
+  return (
+    <span className="inline-block min-w-20">
+      {formatMoney(invoice.balance)}
+      <span aria-hidden className="mt-1 block h-1 bg-sand">
+        <motion.span variants={barIn} className="block h-full origin-left bg-leaf" style={{ width: `${(Number(invoice.paid) / Number(invoice.total)) * 100}%` }} />
+      </span>
+    </span>
+  )
+}
 
 function InvoiceList({ query }: { query: string }) {
   const { t, label } = useStaff()
@@ -28,7 +44,7 @@ function InvoiceList({ query }: { query: string }) {
   if (data.items.length === 0) return <p className="py-4 text-sm">{t('No bills here.', 'यहाँ कोई बिल नहीं है।')}</p>
 
   return (
-    <>
+    <motion.div variants={stagger(0.02)} initial="hidden" animate="shown">
       <DataTable
         rows={data.items}
         rowKey={(invoice) => invoice.id}
@@ -39,7 +55,7 @@ function InvoiceList({ query }: { query: string }) {
           { label: t('Date', 'तारीख़'), value: (invoice) => date(invoice.created_at) },
           { label: t('Work', 'काम'), value: (invoice) => workOn(invoice, label), wrap: true },
           { label: t('Total', 'कुल'), value: (invoice) => formatMoney(invoice.total), right: true },
-          { label: t('Owes', 'बाकी'), value: (invoice) => formatMoney(invoice.balance), right: true },
+          { label: t('Owes', 'बाकी'), value: (invoice) => formatMoney(invoice.balance), show: (invoice) => <Owes invoice={invoice} />, right: true },
           { label: t('Status', 'स्थिति'), value: (invoice) => named(invoice.status), look: 'status' },
           { label: t('Promise', 'वादा'), value: (invoice) => (invoice.promised_on && Number(invoice.balance) > 0 ? date(invoice.promised_on) : '-') },
           { label: t('Reminded', 'याद दिलाया'), value: (invoice) => (invoice.reminded_at ? date(invoice.reminded_at) : '-') },
@@ -51,7 +67,7 @@ function InvoiceList({ query }: { query: string }) {
           {t('Show more', 'और दिखाएँ')}
         </Button>
       )}
-    </>
+    </motion.div>
   )
 }
 
@@ -69,10 +85,10 @@ export function InvoicesPage() {
       {totals ? (
         <Figures
           items={[
-            { label: t('Billed today', 'आज के बिल'), value: formatMoney(totals.billed_today), note: t(plural(totals.bills_today, 'bill'), `${totals.bills_today} बिल`) },
-            { label: t('Received today', 'आज मिले'), value: formatMoney(totals.received_today), note: t('cash and UPI', 'नकद और UPI') },
-            { label: t('Billed in 7 days', '7 दिन के बिल'), value: formatMoney(totals.billed_week), note: t(plural(totals.bills_week, 'bill'), `${totals.bills_week} बिल`) },
-            { label: t('Total owed', 'कुल बाकी'), value: formatMoney(totals.owed), note: t(plural(totals.open_bills, 'open bill'), `${totals.open_bills} खुले बिल`), color: totals.open_bills ? 'bg-peach' : undefined },
+            { label: t('Billed today', 'आज के बिल'), value: <RollingMoney amount={totals.billed_today} />, art: <BillArt />, note: t(plural(totals.bills_today, 'bill'), `${totals.bills_today} बिल`) },
+            { label: t('Received today', 'आज मिले'), value: <RollingMoney amount={totals.received_today} />, art: <PayArt />, note: t('cash and UPI', 'नकद और UPI') },
+            { label: t('Billed in 7 days', '7 दिन के बिल'), value: <RollingMoney amount={totals.billed_week} />, art: <ChartArt />, note: t(plural(totals.bills_week, 'bill'), `${totals.bills_week} बिल`) },
+            { label: t('Total owed', 'कुल बाकी'), value: <RollingMoney amount={totals.owed} />, art: <SackArt />, note: t(plural(totals.open_bills, 'open bill'), `${totals.open_bills} खुले बिल`), color: totals.open_bills ? 'bg-peach' : undefined },
           ]}
         />
       ) : (

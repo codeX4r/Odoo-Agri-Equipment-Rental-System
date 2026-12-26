@@ -1,9 +1,11 @@
 import { motion } from 'motion/react'
 import { useState } from 'react'
+import { MovingPicture } from '../components/MovingPicture'
 import { PillLink } from '../components/PillLink'
 import { BodyText, Heading } from '../components/Words'
 import type { Content } from '../content'
 import { easeOut, riseIn, stagger, wordStagger } from '../motion'
+import { HarvesterArt } from '../portal/art'
 
 export function Faq({ text, request }: { text: Content['faq']; request: string }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0)
@@ -60,9 +62,12 @@ export function Faq({ text, request }: { text: Content['faq']; request: string }
         })}
 
         <motion.div variants={riseIn} className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-peach/60 px-5 py-4">
-          <div>
-            <p className="font-semibold">{text.more}</p>
-            <p className="text-sm">{text.moreBody}</p>
+          <div className="flex items-center gap-4">
+            <MovingPicture art={HarvesterArt} className="w-24 bg-amber" />
+            <div>
+              <p className="font-semibold">{text.more}</p>
+              <p className="text-sm">{text.moreBody}</p>
+            </div>
           </div>
           <PillLink href="/request">{request}</PillLink>
         </motion.div>

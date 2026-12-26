@@ -134,9 +134,10 @@ export function TicketPage() {
           </Panel>
           <Panel index={3}>
             <PanelTitle>{t('Waiting for a part?', 'पुर्ज़े का इंतज़ार है?')}</PanelTitle>
-            <StaffForm look="plain" submit={t('Wait for part', 'पुर्ज़े का इंतज़ार करें')} busy={busy} onSubmit={({ needed, ready }) => move({ status: 'waiting_for_part', needed_part_id: Number(needed), ...readyAt(ready) })}>
+            <StaffForm look="plain" submit={t('Wait for part', 'पुर्ज़े का इंतज़ार करें')} busy={busy} onSubmit={({ needed, ready, ready_time }) => move({ status: 'waiting_for_part', needed_part_id: Number(needed), ...readyAt(ready && `${ready}T${ready_time}`) })}>
               <Input name="needed" label={t('Which part?', 'कौन सा पुर्ज़ा?')} options={allParts.map((part) => ({ value: String(part.id), label: `${part.name} (${part.stock})` }))} />
-              <Input name="ready" type="datetime-local" label={t('Expected ready (optional)', 'कब तक ठीक (ज़रूरी नहीं)')} optional />
+              <Input name="ready" type="date" label={t('Expected ready (optional)', 'कब तक ठीक (ज़रूरी नहीं)')} optional />
+              <Input name="ready_time" type="time" label={t('Time on that day', 'उस दिन का समय')} defaultValue="18:00" />
             </StaffForm>
           </Panel>
         </>

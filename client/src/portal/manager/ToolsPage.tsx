@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { PillLink } from '../../components/PillLink'
 import { formatMoney } from '../../rates'
 import { toolMessage } from '../farmerMessages'
 import { named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
+import { MachineName } from '../MachinePhoto'
 import type { Page } from '../operator/work'
 import { sum } from '../rules'
 import { managerPath, plural, useStaff } from '../staff'
-import { Button, DataTable, Figures, FarmerMessage, PageHead, Panel, PanelTitle, Tabs, TextButton, TextLink } from '../ui'
+import { Button, ButtonLink, DataTable, FarmerMessage, Figures, PageHead, Panel, PanelTitle, Tabs, TextButton, TextLink } from '../ui'
 import type { Loan, Tool } from './tools'
 
 function Returned() {
@@ -55,7 +55,7 @@ export function ToolsPage() {
   return (
     <>
       <PageHead title={t('Tool rentals', 'औज़ार किराया')} body={t('Which tool is with which farmer, and who is late', 'कौन सा औज़ार किस किसान के पास है और किसे देर हुई')}>
-        <PillLink href={managerPath('tools/give')}>{t('Give out tool', 'औज़ार दें')}</PillLink>
+        <ButtonLink to={managerPath('tools/give')}>{t('Give out tool', 'औज़ार दें')}</ButtonLink>
       </PageHead>
       <Figures
         items={[
@@ -99,7 +99,7 @@ export function ToolsPage() {
               rowKey={(loan) => loan.id}
               highlight={(loan) => loan.status === 'overdue'}
               columns={[
-                { label: t('Tool', 'औज़ार'), value: (loan) => loan.tool.code },
+                { label: t('Tool', 'औज़ार'), value: (loan) => loan.tool.code, show: ({ tool }) => <MachineName code={tool.code} kind={tool.kind} /> },
                 { label: t('Type', 'प्रकार'), value: (loan) => label(loan.tool.kind) },
                 { label: t('Farmer', 'किसान'), value: (loan) => `${loan.farmer.name}, ${loan.farmer.village}` },
                 { label: t('Phone', 'फ़ोन'), value: (loan) => loan.farmer.phone },
@@ -121,7 +121,7 @@ export function ToolsPage() {
             rows={store}
             rowKey={(tool) => tool.id}
             columns={[
-              { label: t('Tool', 'औज़ार'), value: (tool) => tool.code },
+              { label: t('Tool', 'औज़ार'), value: (tool) => tool.code, show: ({ code, kind }) => <MachineName code={code} kind={kind} /> },
               { label: t('Type', 'प्रकार'), value: (tool) => label(tool.kind) },
               { label: t('Status', 'स्थिति'), value: (tool) => named(tool.status), look: 'status' },
             ]}

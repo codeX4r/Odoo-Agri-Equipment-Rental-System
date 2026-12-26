@@ -1,6 +1,7 @@
 import { formatMoney } from '../../rates'
 import { named, useDates, useLoad, useRefresh } from '../live'
 import { Waiting } from '../liveUi'
+import { MachinePhoto } from '../MachinePhoto'
 import type { TicketStatus } from '../mechanic/workshop'
 import { managerPath, useStaff } from '../staff'
 import { DataTable, Facts, PageHead, Panel, PanelTitle, Status, TextLink } from '../ui'
@@ -31,6 +32,11 @@ export function WorkshopPage() {
           const machine = machineOf(ticket.machine_code)
           return (
             <Panel key={ticket.id} index={index}>
+              {machine && (
+                <div className="group relative mb-3 h-44 overflow-hidden">
+                  <MachinePhoto kind={machine.kind} />
+                </div>
+              )}
               <PanelTitle action={<Status value={named(ticket.status)} />}>
                 {ticket.machine_code} · {ticket.issue}
               </PanelTitle>

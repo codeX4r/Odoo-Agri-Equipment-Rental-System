@@ -2,13 +2,12 @@ import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../api'
-import { PillLink } from '../../components/PillLink'
 import { rowIn } from '../../motion'
 import { addDays, fromLocalTime, named, todayInIndia, useDates, useLoad } from '../live'
 import { Waiting } from '../liveUi'
 import type { Booking, Page } from '../operator/work'
 import { clock as hourText, managerPath, useStaff } from '../staff'
-import { Button, DataTable, Input, PageHead, Panel, Status, Tabs, TextLink } from '../ui'
+import { Button, ButtonLink, DataTable, Input, PageHead, Panel, Status, Tabs, TextLink } from '../ui'
 import { reasonLabels, type Resource } from './office'
 
 const firstHour = 5
@@ -112,10 +111,10 @@ export function SchedulePage() {
   return (
     <>
       <PageHead title={t('Schedule', 'समय-सारणी')} body={t('Grey blocks are travel time. The red line is now. An empty row is free.', 'सलेटी हिस्सा सफ़र का समय है। लाल रेखा अभी का समय है। खाली पंक्ति मतलब खाली मशीन।')}>
-        <PillLink href={managerPath('queue')}>{t('Assign from queue', 'कतार से मशीन दें')}</PillLink>
-        <PillLink href={managerPath('schedule/rain')} style="dashed">
+        <ButtonLink to={managerPath('queue')}>{t('Assign from queue', 'कतार से मशीन दें')}</ButtonLink>
+        <ButtonLink to={managerPath('schedule/rain')} look="plain">
           {t('Rain: move bookings', 'बारिश: बुकिंग आगे बढ़ाएँ')}
-        </PillLink>
+        </ButtonLink>
       </PageHead>
       <div className="flex flex-wrap items-end gap-3">
         <Tabs

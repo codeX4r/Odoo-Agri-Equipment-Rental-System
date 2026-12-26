@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { PillLink } from '../../components/PillLink'
 import { strawMessage } from '../farmerMessages'
 import { dayInIndia, named, todayInIndia, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, Figures, FarmerMessage, PageHead, Panel, PanelTitle, TextButton, TextLink } from '../ui'
+import { Button, ButtonLink, DataTable, FarmerMessage, Figures, PageHead, Panel, PanelTitle, TextButton, TextLink } from '../ui'
 import type { Rate } from './office'
 
 type FollowUp = {
@@ -73,7 +72,7 @@ export function HarvestPage() {
           <PanelTitle action={<a href={`tel:+91${selected.farmer.phone}`} className="font-semibold text-accent underline underline-offset-4">{selected.farmer.phone}</a>}>{t(`Contact ${selected.farmer.name}`, `${selected.farmer.name} से संपर्क`)}</PanelTitle>
           <FarmerMessage phone={selected.farmer.phone} text={strawMessage(selected.farmer, rates.data.items.find(({ service }) => service === 'straw_reaper')!.rate)} />
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <PillLink href={managerPath(`bookings/new?farmer=${selected.farmer.id}&field=${selected.field_id}&service=straw_reaper&follow_up=${selected.id}`)}>{t('Book straw reaper', 'स्ट्रॉ रीपर बुक करें')}</PillLink>
+            <ButtonLink to={managerPath(`bookings/new?farmer=${selected.farmer.id}&field=${selected.field_id}&service=straw_reaper&follow_up=${selected.id}`)}>{t('Book straw reaper', 'स्ट्रॉ रीपर बुक करें')}</ButtonLink>
             <Button look="plain" disabled={busy} onClick={() => answer('callback')}>
               {t('Call later', 'बाद में कॉल')}
             </Button>

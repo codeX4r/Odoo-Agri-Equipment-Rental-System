@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { PillLink } from '../../components/PillLink'
 import { parsePhone } from '../../requestForm'
 import { named, todayInIndia, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton, TextLink } from '../ui'
+import { Button, ButtonLink, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton, TextLink } from '../ui'
 import { VoiceNote } from './VoiceNote'
 import { services, type Request, type RequestList } from './office'
 
@@ -87,11 +86,11 @@ function RequestDetails({ request, onChanged }: { request: Request; onChanged: (
           </p>
           <div className="flex flex-wrap items-center gap-3">
             {request.machine === 'tool' ? (
-              <PillLink href={managerPath(`tools/give?${link}`)}>{t('Give out tool', 'औज़ार दें')}</PillLink>
+              <ButtonLink to={managerPath(`tools/give?${link}`)}>{t('Give out tool', 'औज़ार दें')}</ButtonLink>
             ) : request.is_group ? (
-              <PillLink href={managerPath(`groups?${link}`)}>{t('Make group', 'समूह बनाएँ')}</PillLink>
+              <ButtonLink to={managerPath(`groups?${link}`)}>{t('Make group', 'समूह बनाएँ')}</ButtonLink>
             ) : (
-              <PillLink href={managerPath(`bookings/new?${link}`)}>{t('Make booking', 'बुकिंग करें')}</PillLink>
+              <ButtonLink to={managerPath(`bookings/new?${link}`)}>{t('Make booking', 'बुकिंग करें')}</ButtonLink>
             )}
           </div>
           <div className="mt-2 flex flex-wrap gap-x-5 text-sm">

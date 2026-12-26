@@ -1,0 +1,453 @@
+/*
+ * Movement of the drawings in art.tsx and components/Art.tsx. Everything sits inside this query, so a person who prefers
+ * reduced motion, and a printed page, get the drawings standing still.
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .art-drive,
+  .art-wheel,
+  .art-spin,
+  .art-spin-back,
+  .art-bob,
+  .art-puff,
+  .art-coin,
+  .art-squash,
+  .art-sway,
+  .art-ring,
+  .art-pop,
+  .art-rise,
+  .art-needle,
+  .art-grow,
+  .art-float,
+  .art-nudge,
+  .art-stamp,
+  .art-roll,
+  .art-puff-back,
+  .art-beat,
+  .art-leaf,
+  .art-spray,
+  .art-rain {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* Comes in from the right, waits with the engine running, then drives on. --turn is degrees per unit of road. */
+  .art-drive {
+    animation: art-drive 12s infinite;
+  }
+  .art-wheel {
+    animation: art-wheel 12s infinite;
+  }
+  @keyframes art-drive {
+    0% {
+      transform: translateX(200px);
+      animation-timing-function: cubic-bezier(0.16, 0.8, 0.3, 1);
+    }
+    20%,
+    86% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+    }
+    100% {
+      transform: translateX(-240px);
+    }
+  }
+  @keyframes art-wheel {
+    0% {
+      transform: rotate(calc(200deg * var(--turn)));
+      animation-timing-function: cubic-bezier(0.16, 0.8, 0.3, 1);
+    }
+    20%,
+    86% {
+      transform: rotate(0deg);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+    }
+    100% {
+      transform: rotate(calc(-240deg * var(--turn)));
+    }
+  }
+
+  .art-spin {
+    animation: art-spin 9s linear infinite;
+  }
+  .art-spin-back {
+    animation: art-spin 5.5s linear infinite reverse;
+  }
+  @keyframes art-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .art-bob {
+    animation: art-bob 0.45s ease-in-out infinite alternate;
+  }
+  @keyframes art-bob {
+    to {
+      transform: translateY(-1.4px);
+    }
+  }
+
+  .art-puff {
+    animation: art-puff 2.4s ease-out infinite;
+  }
+  @keyframes art-puff {
+    0% {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    25% {
+      opacity: 0.55;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(16px, -30px) scale(1.7);
+    }
+  }
+
+  /* A coin falls into a sack and the sack gives a little. Both take 2.4s, so they stay together. */
+  .art-coin {
+    animation: art-coin 2.4s infinite;
+  }
+  @keyframes art-coin {
+    0% {
+      opacity: 0;
+      transform: translateY(-46px);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+    }
+    12% {
+      opacity: 1;
+    }
+    42% {
+      opacity: 1;
+      transform: none;
+    }
+    46%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  .art-squash {
+    transform-origin: bottom;
+    animation: art-squash 2.4s ease-out infinite;
+  }
+  @keyframes art-squash {
+    0%,
+    42%,
+    75%,
+    100% {
+      transform: none;
+    }
+    50% {
+      transform: scale(1.05, 0.94);
+    }
+    62% {
+      transform: scale(0.98, 1.02);
+    }
+  }
+
+  .art-sway {
+    transform-origin: bottom;
+    animation: art-sway 3.2s ease-in-out infinite alternate;
+  }
+  @keyframes art-sway {
+    from {
+      transform: rotate(-3deg);
+    }
+    to {
+      transform: rotate(4deg);
+    }
+  }
+
+  /* Lines need pathLength="1". */
+  .art-write {
+    stroke-dasharray: 1;
+    stroke-linecap: butt; /* a round end would show as a dot before the line starts */
+    animation: art-write 5s ease-in-out infinite;
+  }
+  @keyframes art-write {
+    0% {
+      stroke-dashoffset: 1;
+    }
+    30%,
+    90% {
+      stroke-dashoffset: 0;
+    }
+    100% {
+      stroke-dashoffset: -1;
+    }
+  }
+
+  .art-ring {
+    animation: art-ring 3s ease-in-out infinite;
+  }
+  @keyframes art-ring {
+    0%,
+    34%,
+    100% {
+      transform: none;
+    }
+    4%,
+    12%,
+    20%,
+    28% {
+      transform: rotate(-4deg);
+    }
+    8%,
+    16%,
+    24% {
+      transform: rotate(4deg);
+    }
+  }
+
+  .art-pop {
+    animation: art-pop 5s cubic-bezier(0.3, 1.5, 0.5, 1) infinite backwards;
+  }
+  @keyframes art-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    10%,
+    92% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+
+  .art-rise {
+    animation: art-rise 1.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  @keyframes art-rise {
+    from {
+      transform: translateY(46px);
+    }
+  }
+
+  .art-needle {
+    transform-box: view-box;
+    animation: art-needle 5s cubic-bezier(0.3, 1.3, 0.5, 1) infinite alternate;
+  }
+  @keyframes art-needle {
+    from {
+      transform: rotate(-105deg);
+    }
+    45%,
+    to {
+      transform: none;
+    }
+  }
+
+  .art-grow {
+    transform-origin: bottom;
+    animation: art-grow 5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  @keyframes art-grow {
+    0% {
+      transform: scaleY(0.12);
+    }
+    30%,
+    92% {
+      transform: none;
+    }
+    100% {
+      transform: scaleY(0.12);
+    }
+  }
+
+  .art-float {
+    animation: art-float 2.6s ease-in-out infinite alternate;
+  }
+  @keyframes art-float {
+    to {
+      transform: translateY(-7px);
+    }
+  }
+
+  .art-nudge {
+    animation: art-nudge 3.6s ease-in-out infinite;
+  }
+  @keyframes art-nudge {
+    0%,
+    55%,
+    100% {
+      transform: none;
+    }
+    70%,
+    85% {
+      transform: translateX(-9px);
+    }
+  }
+
+  .art-stamp {
+    animation: art-stamp 4s infinite;
+  }
+  @keyframes art-stamp {
+    0%,
+    18% {
+      opacity: 0;
+      transform: rotate(-14deg) scale(1.9);
+    }
+    28%,
+    94% {
+      opacity: 1;
+      transform: rotate(-14deg);
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(-14deg);
+    }
+  }
+
+  /* Wheels that keep turning while the machine stays in place. */
+  .art-roll {
+    animation: art-spin 2.6s linear infinite;
+  }
+  .art-roll-left {
+    animation-direction: reverse;
+  }
+
+  .art-puff-back {
+    animation: art-puff-back 2.4s ease-out infinite;
+  }
+  @keyframes art-puff-back {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    25% {
+      opacity: 0.5;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-16px, -20px) scale(1.5);
+    }
+  }
+
+  /* The hand jumps one mark a second, passes it a little and settles. Both parts start together. */
+  .art-tick {
+    animation: art-spin 12s steps(12) infinite;
+  }
+  .art-tick-settle {
+    animation: art-tick-settle 1s ease-out infinite;
+  }
+  @keyframes art-tick-settle {
+    0% {
+      transform: rotate(-30deg);
+    }
+    12% {
+      transform: rotate(6deg);
+    }
+    20% {
+      transform: rotate(-3deg);
+    }
+    28%,
+    100% {
+      transform: none;
+    }
+  }
+  .art-beat {
+    animation: art-beat 1s ease-out infinite;
+  }
+  @keyframes art-beat {
+    12% {
+      transform: scale(1.07);
+    }
+    40%,
+    100% {
+      transform: none;
+    }
+  }
+
+  /* Wheat bends from the root, and a loose leaf drifts down. */
+  .art-wave {
+    animation: art-wave 2.2s ease-in-out infinite alternate;
+  }
+  @keyframes art-wave {
+    from {
+      transform: rotate(-6deg);
+    }
+    to {
+      transform: rotate(8deg);
+    }
+  }
+  .art-leaf {
+    animation: art-leaf 3.6s linear infinite;
+  }
+  @keyframes art-leaf {
+    0% {
+      opacity: 0;
+      transform: none;
+    }
+    12% {
+      opacity: 1;
+    }
+    35% {
+      transform: translate(10px, 20px) rotate(70deg);
+    }
+    65% {
+      transform: translate(-6px, 42px) rotate(-30deg);
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(6px, 66px) rotate(80deg);
+    }
+  }
+
+  .art-spray {
+    animation: art-spray 1.2s ease-out infinite;
+  }
+  @keyframes art-spray {
+    0% {
+      opacity: 0;
+      transform: translate(-6px, 4px);
+    }
+    40% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(5px, -3px);
+    }
+  }
+
+  .art-rain {
+    animation: art-rain 1.2s linear infinite;
+  }
+  @keyframes art-rain {
+    0% {
+      opacity: 0;
+      transform: none;
+    }
+    15%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-10px, 52px);
+    }
+  }
+
+  /* Small pictures in tables stand still. */
+  .art-still * {
+    animation: none !important;
+  }
+
+  .art-late-half {
+    animation-delay: 0.4s;
+  }
+  .art-late-1 {
+    animation-delay: 0.8s;
+  }
+  .art-late-2 {
+    animation-delay: 1.6s;
+  }
+}

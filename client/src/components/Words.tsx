@@ -2,22 +2,38 @@ import { motion } from 'motion/react'
 import { Fragment } from 'react'
 import { blurIn, bodyStagger, inView, popIn, stagger, wordStagger } from '../motion'
 import { Art } from './Art'
+import { FieldBox } from './FieldBox'
 
-type Piece = string | { art: string }
+type Piece = string | { art: string } | { boxed: string }
 
-/** Reveals each word in turn. Splits on words because splitting letters breaks Devanagari. */
+/** Splits on words because splitting letters breaks Devanagari. */
+function Words({ text }: { text: string }) {
+  return text.split(' ').map((word, index) => (
+    <Fragment key={index}>
+      {index > 0 && ' '}
+      <motion.span variants={blurIn} className="blur-in inline-block">
+        {word}
+      </motion.span>
+    </Fragment>
+  ))
+}
+
+/** Reveals each word in turn. */
 function Line({ pieces }: { pieces: Piece[] }) {
   return (
     <span className="block">
       {pieces.map((piece, index) =>
         typeof piece === 'string' ? (
-          piece.split(' ').map((word, wordIndex) => (
-            <Fragment key={`${index}-${wordIndex}`}>
-              <motion.span variants={blurIn} className="blur-in inline-block">
-                {word}
-              </motion.span>{' '}
-            </Fragment>
-          ))
+          <Fragment key={index}>
+            <Words text={piece} />{' '}
+          </Fragment>
+        ) : 'boxed' in piece ? (
+          <Fragment key={index}>
+            <span className="boxed">
+              <Words text={piece.boxed} />
+              <FieldBox />
+            </span>{' '}
+          </Fragment>
         ) : (
           <Fragment key={index}>
             <motion.span variants={popIn} className="inline-block h-[0.95em] w-[1.1em] align-[-0.16em]">
@@ -40,9 +56,17 @@ export function HeroTitle({ lines, delay }: { lines: Piece[][]; delay: number })
   )
 }
 
-type HeadingProps = { lines: string[]; className?: string; as?: 'h1' | 'h2' }
+type HeadingProps = {
+  lines: string[]
+  /** The start of a line that a small tractor draws a box around. */
+  boxed?: string
+  className?: string
+  as?: 'h1' | 'h2'
+}
 
-export function Heading({ lines, className = '', as = 'h2' }: HeadingProps) {
+const withBox = (line: string, boxed?: string): Piece[] => (boxed && line.startsWith(boxed) ? [{ boxed }, line.slice(boxed.length).trim()] : [line])
+
+export function Heading({ lines, boxed, className = '', as = 'h2' }: HeadingProps) {
   const Tag = motion[as]
 
   return (
@@ -55,7 +79,7 @@ export function Heading({ lines, className = '', as = 'h2' }: HeadingProps) {
       viewport={inView}
     >
       {lines.map((line) => (
-        <Line key={line} pieces={[line]} />
+        <Line key={line} pieces={withBox(line, boxed)} />
       ))}
     </Tag>
   )

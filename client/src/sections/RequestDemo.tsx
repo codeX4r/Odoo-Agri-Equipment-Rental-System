@@ -1,9 +1,11 @@
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Art } from '../components/Art'
+import { MovingPicture } from '../components/MovingPicture'
 import { BodyText, Heading } from '../components/Words'
 import type { Content } from '../content'
 import { cardStagger, inView, riseIn, spring, stagger } from '../motion'
+import { PhoneArt } from '../portal/art'
 
 const typingDelay = 45
 const cursorTravel = 900
@@ -102,7 +104,10 @@ export function RequestDemo({ text }: { text: Content['demo'] }) {
                 transition={spring}
                 className="flex flex-wrap items-center justify-between gap-3"
               >
-                <p className="card bg-cream px-4 py-3 text-sm font-medium">{text.reply}</p>
+                <div className="card flex items-center gap-3 bg-cream p-2 pr-4">
+                  <MovingPicture art={PhoneArt} className="w-20 bg-sky" />
+                  <p className="text-sm font-medium">{text.reply}</p>
+                </div>
                 {!reducedMotion && (
                   <button type="button" onClick={replay} className="min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4">
                     {text.replay}

@@ -94,3 +94,22 @@ export const barIn: Variants = {
   hidden: { scaleX: 0 },
   shown: { scaleX: 1, transition: { duration: 0.4, ease: easeOut } },
 }
+
+/** A bill feeds out of its slot. `custom` is the delay in seconds. */
+export const paperIn: Variants = {
+  hidden: { y: '-100%' },
+  shown: (delay = 0) => ({ y: 0, transition: { duration: 0.8, ease: easeOut, delay, delayChildren: delay + 0.15, staggerChildren: 0.05 } }),
+}
+
+/** Lands on a bill after the paper has stopped. */
+export const stampIn: Variants = {
+  hidden: { opacity: 0, scale: 1.9, rotate: -14 },
+  shown: { opacity: 1, scale: 1, rotate: -8, transition: { ...spring, delay: 0.7 } },
+}
+
+/** A value that changes in place. `custom` is whether it went up: the new one then rises from below, otherwise it drops from above. */
+export const rollIn: Variants = {
+  entering: (rising: boolean) => ({ opacity: 0, y: rising ? '70%' : '-70%', filter: 'blur(3px)' }),
+  resting: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { ...spring, filter: { duration: 0.2 } } },
+  leaving: (rising: boolean) => ({ opacity: 0, y: rising ? '-70%' : '70%', filter: 'blur(3px)', transition: { duration: 0.18, ease: easeOut } }),
+}

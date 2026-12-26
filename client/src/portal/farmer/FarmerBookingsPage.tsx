@@ -1,10 +1,9 @@
-import { PillLink } from '../../components/PillLink'
 import { formatMoney } from '../../rates'
 import { isCode, named, useDates, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { operatorOf } from '../operator/work'
 import { useStaff } from '../staff'
-import { DataTable, Facts, Note, PageHead, Panel, PanelTitle, Status, TextButton } from '../ui'
+import { ButtonLink, DataTable, Facts, Note, PageHead, Panel, PanelTitle, Status, TextButton } from '../ui'
 import { ApproveWork } from './ApproveWork'
 import { fieldText } from './farmer'
 import { NewProfile } from './NewProfile'
@@ -75,7 +74,7 @@ export function FarmerBookingsPage() {
   return (
     <>
       <PageHead title={t('My bookings', 'मेरी बुकिंग')} body={t('Everyone is served by the time they asked.', 'जिसने पहले माँगा, उसका काम पहले।')}>
-        <PillLink href="/portal/farmer/request">{t('Ask for a machine', 'मशीन मँगाएँ')}</PillLink>
+        <ButtonLink to="/portal/farmer/request">{t('Ask for a machine', 'मशीन मँगाएँ')}</ButtonLink>
       </PageHead>
       <Problem error={failure} />
       {isEmpty && <Panel>{t('You have no bookings yet.', 'अभी आपकी कोई बुकिंग नहीं है।')}</Panel>}

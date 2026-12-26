@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { formatMoney } from '../../rates'
-import { BillLines } from '../BillLines'
 import { billMessage, reminderMessage } from '../farmerMessages'
-import { named, todayInIndia, useDates, useLoad, useSend } from '../live'
+import { InvoiceSheet } from '../InvoiceSheet'
+import { todayInIndia, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
-import { meterText } from '../operator/work'
+import { PaymentFields } from '../PaymentFields'
 import { useStaff } from '../staff'
-import { Button, Facts, FarmerMessage, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, TextButton } from '../ui'
+import { Button, Facts, FarmerMessage, Input, Note, PageHead, Panel, PanelTitle, StaffForm, TextButton } from '../ui'
 import type { Invoice } from './office'
 
 export function InvoicePage() {
@@ -16,12 +16,10 @@ export function InvoicePage() {
   const { date } = useDates()
   const { data: invoice, error, reload } = useLoad<Invoice>(`/invoices/${id}`)
   const { send, busy, failure } = useSend()
-  const [method, setMethod] = useState('cash')
   const [cancelling, setCancelling] = useState<'bill' | number | null>(null) // the bill, or the ID of a payment
   if (!invoice) return <Waiting error={error} reload={reload} />
 
   const { farmer } = invoice
-  const balance = formatMoney(invoice.balance)
 
   async function change(path: string, body: unknown, how?: string) {
     if (await send(`/invoices/${id}${path}`, body, { method: how })) setCancelling(null)
@@ -30,16 +28,18 @@ export function InvoicePage() {
 
   return (
     <>
-      <PageHead title={`INV-${invoice.id} · ${farmer.name}`} body={`${farmer.village} · ${date(invoice.created_at)}`}>
-        <Button look="plain" onClick={() => window.print()}>
-          {t('Print or save PDF', 'प्रिंट या PDF')}
-        </Button>
-        {invoice.status === 'unpaid' && (
-          <Button look="danger" onClick={() => setCancelling('bill')}>
-            {t('Cancel bill', 'बिल रद्द करें')}
+      <div className="print:hidden">
+        <PageHead title={`INV-${invoice.id} · ${farmer.name}`} body={`${farmer.village} · ${date(invoice.created_at)}`}>
+          <Button look="plain" onClick={() => window.print()}>
+            {t('Print or save PDF', 'प्रिंट या PDF')}
           </Button>
-        )}
-      </PageHead>
+          {invoice.status === 'unpaid' && (
+            <Button look="danger" onClick={() => setCancelling('bill')}>
+              {t('Cancel bill', 'बिल रद्द करें')}
+            </Button>
+          )}
+        </PageHead>
+      </div>
       <Problem error={failure} />
       {invoice.status === 'cancelled' && <Note>{t(`This bill is cancelled: ${invoice.cancel_reason}. Jobs on it can be corrected and billed again.`, `यह बिल रद्द है: ${invoice.cancel_reason}। इसके काम सुधारकर फिर बिल बना सकते हैं।`)}</Note>}
       {cancelling !== null && (
@@ -57,37 +57,7 @@ export function InvoicePage() {
         </Panel>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-[1.3fr_1fr] print:block">
-        <Panel index={1} className="bg-white p-5 sm:p-7">
-          <PanelTitle action={<Status value={named(invoice.status)} />}>Dharti Agri Rentals</PanelTitle>
-          <p className="mb-5 text-sm text-muted">
-            {farmer.name}, {farmer.village} · {farmer.phone}
-          </p>
-          {invoice.old_due && (
-            <p className="mb-3 font-semibold">
-              {t('Balance from the old khata', 'पुराने खाते का बकाया')}
-              {invoice.note && `: ${invoice.note}`}
-            </p>
-          )}
-          <BillLines invoice={invoice} />
-          <Facts
-            items={[
-              ['GST', t('Exempt', 'छूट')],
-              [t('Total', 'कुल'), formatMoney(invoice.total)],
-              ...invoice.payments.map((payment, index): [string, string] => [`${index + 1}. ${date(payment.received_at)}, ${label(payment.method)} ${payment.reference ?? ''} (${payment.received_by})`, `- ${formatMoney(payment.amount)}`]),
-            ]}
-          />
-          <p className="flex justify-between border-t-2 border-ink pt-3 text-xl font-semibold">
-            <span>{t('Balance', 'बाकी')}</span>
-            <span>{balance}</span>
-          </p>
-          <ul className="mt-5 text-sm text-muted">
-            {invoice.lines.map((line) => (
-              <li key={line.job_id}>
-                J-{line.job_id}: {t('meter', 'मीटर')} {meterText(line, label('hours'))}, {t('hours lost', 'खोया समय')} {Number(line.idle_hours)}, {line.acres} {t('acres', 'एकड़')}
-              </li>
-            ))}
-          </ul>
-        </Panel>
+        <InvoiceSheet invoice={invoice} forStaff />
 
         <div className="grid min-w-0 gap-4 print:hidden">
           {invoice.payments.length > 0 && (
@@ -107,10 +77,8 @@ export function InvoicePage() {
             <>
               <Panel index={2} key={invoice.balance}>
                 <PanelTitle>{t('Record payment', 'भुगतान दर्ज करें')}</PanelTitle>
-                <StaffForm submit={t('Save payment', 'भुगतान सहेजें')} busy={busy} onSubmit={({ amount, reference }) => change('/payments', { amount, method, ...(method === 'upi' && { reference }) })}>
-                  <Input name="amount" type="number" label={t('Amount (₹)', 'रकम (₹)')} defaultValue={Number(invoice.balance)} min={0.01} max={Number(invoice.balance)} step={0.01} hint={t(`Not more than ${balance}`, `${balance} से ज़्यादा नहीं`)} />
-                  <Input name="method" label={t('Method', 'तरीका')} value={method} onChange={setMethod} options={['cash', 'upi'].map((value) => ({ value, label: label(value) }))} />
-                  {method === 'upi' && <Input name="reference" label={t('UPI reference', 'UPI नंबर')} maxLength={100} />}
+                <StaffForm submit={t('Save payment', 'भुगतान सहेजें')} busy={busy} onSubmit={(payment) => change('/payments', payment)}>
+                  <PaymentFields label={t('Amount (₹)', 'रकम (₹)')} owed={invoice.balance} />
                 </StaffForm>
               </Panel>
               <Panel index={3}>

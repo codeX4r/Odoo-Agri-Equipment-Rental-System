@@ -1,9 +1,8 @@
-import { PillLink } from '../../components/PillLink'
 import { useDates, useLoad } from '../live'
 import { Waiting } from '../liveUi'
 import type { Booking, Page } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, Note, PageHead, Panel, PanelTitle, TextLink } from '../ui'
+import { Button, ButtonLink, DataTable, Note, PageHead, Panel, PanelTitle, TextLink } from '../ui'
 import { placeIn } from './office'
 
 export function QueuePage() {
@@ -16,7 +15,7 @@ export function QueuePage() {
   return (
     <>
       <PageHead title={t('Queue', 'कतार')} body={t('Served by the time each request came in', 'जिसका अनुरोध पहले आया, उसका काम पहले')}>
-        {queue[0] && <PillLink href={managerPath(`schedule/assign/${queue[0].id}`)}>{t('Assign next', 'अगले को मशीन दें')}</PillLink>}
+        {queue[0] && <ButtonLink to={managerPath(`schedule/assign/${queue[0].id}`)}>{t('Assign next', 'अगले को मशीन दें')}</ButtonLink>}
         <Button look="plain" onClick={() => window.print()}>
           {t('Print', 'प्रिंट')}
         </Button>

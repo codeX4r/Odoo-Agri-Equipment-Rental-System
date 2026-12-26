@@ -1,9 +1,14 @@
 import { motion } from 'motion/react'
 import { useState } from 'react'
-import { Icon } from '../components/Art'
+import { MovingPicture } from '../components/MovingPicture'
 import { Heading } from '../components/Words'
 import type { Content } from '../content'
-import { detailIn, detailStagger, popIn, spring } from '../motion'
+import { detailIn, detailStagger, spring } from '../motion'
+import { BillArt, OfflineArt, OperatorArt, QueueArt, RainArt } from '../portal/art'
+
+/** In the order of the features in content.ts. */
+const pictures = [RainArt, QueueArt, OperatorArt, OfflineArt, BillArt]
+const paints = ['bg-sky', 'bg-peach', 'bg-cream', 'bg-amber', 'bg-sky']
 
 /** Card width plus gap, matching the xl classes below. */
 const cardStep = 230 + 14
@@ -37,11 +42,9 @@ export function Features({ text }: { text: Content['features'] }) {
             >
               <motion.div
                 variants={wideScreen ? { hidden: { x: -offset * cardStep }, shown: { x: 0, y: offset ** 2 * 12, rotate: offset * 5, transition: { ...spring, delay: 0.45 } } } : {}}
-                className={` card flex h-full flex-col gap-4 p-5 xl:min-h-72 xl:justify-between ${offset === 0 ? 'bg-orange' : 'bg-cream'}`}
+                className={`card flex h-full flex-col gap-4 p-5 xl:min-h-72 xl:justify-between ${offset === 0 ? 'bg-orange' : 'bg-cream'}`}
               >
-                <motion.span variants={popIn} className="grid size-10 place-items-center rounded-full border border-ink bg-cream shadow-hard">
-                  <Icon name={feature.icon} />
-                </motion.span>
+                <MovingPicture art={pictures[index]} className={`w-36 xl:w-full ${paints[index]}`} />
                 <div>
                   <motion.h3 variants={detailIn} className="text-xl font-semibold">
                     {feature.title}

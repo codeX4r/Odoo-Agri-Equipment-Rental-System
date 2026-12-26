@@ -1,8 +1,10 @@
 import { motion } from 'motion/react'
 import { Card } from '../components/Card'
+import { MovingPicture } from '../components/MovingPicture'
 import { Heading } from '../components/Words'
 import type { Content } from '../content'
 import { cardStagger, detailIn, easeOut, inView, popIn, stagger } from '../motion'
+import { CalendarArt, KhataArt } from '../portal/art'
 
 const stickerStyles = [
   '-top-7 left-0 -rotate-6 bg-amber',
@@ -34,9 +36,10 @@ export function Comparison({ text }: { text: Content['comparison'] }) {
           viewport={inView}
           transition={{ duration: 0.9, ease: easeOut }}
         />
-        <div className="relative grid gap-5 sm:grid-cols-2">
+        <div className="relative grid gap-16 sm:grid-cols-2 sm:gap-5">
           {[text.today, text.dharti].map((side, index) => (
             <Card key={side.title} index={index} className={`p-6 ${index === 0 ? 'bg-sand' : 'bg-cream'}`}>
+              <MovingPicture art={index === 0 ? KhataArt : CalendarArt} className={`-mt-14 mb-4 w-28 ${index === 0 ? '-rotate-3 bg-peach' : 'rotate-3 bg-amber'}`} />
               <motion.h3 variants={detailIn} className="text-xl font-semibold">
                 {side.title}
               </motion.h3>

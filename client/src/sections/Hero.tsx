@@ -1,15 +1,17 @@
 import { motion } from 'motion/react'
 import { Farmer } from '../components/Farmer'
+import { MovingPicture } from '../components/MovingPicture'
 import { PhotoRing } from '../components/PhotoRing'
 import { PillLink } from '../components/PillLink'
 import { BodyText, HeroTitle } from '../components/Words'
 import type { Content } from '../content'
 import { blurIn, heroTiming, popIn, spring, stagger } from '../motion'
+import { BillArt, OperatorArt, PayArt } from '../portal/art'
 
 /** A slow hop. The shadow shrinks while the farmer is in the air. */
 const hop = { duration: 2.6, repeat: Infinity, ease: 'easeInOut', delay: heroTiming.floatingTags } as const
 
-const tagStyle = 'absolute z-20 rounded-full border border-dashed border-ink bg-cream px-4 py-2 text-xs font-medium shadow-hard sm:text-sm'
+const tagStyle = 'card w-28 bg-cream p-1.5 text-center text-xs font-medium sm:w-44 sm:p-2 sm:text-sm'
 
 export function Hero({ text }: { text: Content }) {
   const { hero } = text
@@ -62,16 +64,20 @@ export function Hero({ text }: { text: Content }) {
 
         <motion.div variants={stagger(0.15, heroTiming.floatingTags)} initial="hidden" animate="shown">
           <motion.div variants={popIn} className="absolute top-0 left-3 z-20 sm:top-12 sm:left-[14%]">
-            <p className={`${tagStyle} relative rotate-6`}>{hero.leftTag}</p>
+            <div className={`${tagStyle} rotate-6`}>
+              <MovingPicture art={OperatorArt} className="w-full bg-sky" />
+              <p className="pt-1.5">{hero.leftTag}</p>
+            </div>
           </motion.div>
           <motion.div variants={popIn} className="absolute top-0 right-3 z-20 sm:top-10 sm:right-[14%]">
-            <p className={`${tagStyle} relative -rotate-6`}>{hero.rightTag}</p>
+            <div className={`${tagStyle} -rotate-6`}>
+              <MovingPicture art={PayArt} className="w-full bg-peach" />
+              <p className="pt-1.5">{hero.rightTag}</p>
+            </div>
           </motion.div>
           <motion.div variants={popIn} className="absolute bottom-36 left-1/2 z-20 -ml-36 w-72 sm:bottom-40">
             <div className="card flex -rotate-2 items-center gap-3 bg-cream p-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-orange text-xl font-semibold" aria-hidden>
-                ✓
-              </span>
+              <MovingPicture art={BillArt} className="-mt-9 w-24 -rotate-6 bg-orange" />
               <div>
                 <p className="font-semibold">{hero.noteTitle}</p>
                 <p className="text-xs text-muted">{hero.noteBody}</p>

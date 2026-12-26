@@ -1,16 +1,17 @@
-import { useState } from 'react'
 import { useParams } from 'react-router'
 import { formatMoney } from '../../rates'
 import { api } from '../../api'
 import { BillLines } from '../BillLines'
 import { statementMessage } from '../farmerMessages'
 import type { FarmerProfile } from '../farmer/farmer'
+import { Paper, PaperHead, PaperTotal } from '../InvoiceSheet'
 import { todayInIndia, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import type { Page } from '../operator/work'
+import { PaymentFields } from '../PaymentFields'
 import { sum } from '../rules'
 import { managerPath, useStaff } from '../staff'
-import { Button, Facts, FarmerMessage, Input, Note, PageHead, Panel, PanelTitle, StaffForm, TextLink } from '../ui'
+import { Button, Facts, FarmerMessage, Note, PageHead, Panel, PanelTitle, StaffForm, TextLink } from '../ui'
 import type { Invoice } from './office'
 
 async function loadOwed(id: string) {
@@ -28,11 +29,10 @@ async function loadOwed(id: string) {
 /** Everything a farmer still owes on one page: every job, acre, hour and tool, and one payment for all of it. */
 export function StatementPage() {
   const { id } = useParams()
-  const { t, label } = useStaff()
+  const { t } = useStaff()
   const { date } = useDates()
   const { data, error, reload } = useLoad(`statement ${id}`, () => loadOwed(id!))
   const { send, busy, failure } = useSend()
-  const [method, setMethod] = useState('cash')
   if (!data) return <Waiting error={error} reload={reload} />
 
   const { farmer, bills } = data
@@ -41,20 +41,19 @@ export function StatementPage() {
   return (
     <>
       <TextLink to={managerPath(`farmers/${farmer.id}`)}>{farmer.name}</TextLink>
-      <PageHead title={t('One bill for everything', 'सबका एक बिल')} body={`${farmer.name}, ${farmer.village} · ${farmer.phone}`}>
-        <Button look="plain" onClick={() => window.print()}>
-          {t('Print or save PDF', 'प्रिंट या PDF')}
-        </Button>
-      </PageHead>
+      <div className="print:hidden">
+        <PageHead title={t('One bill for everything', 'सबका एक बिल')} body={`${farmer.name}, ${farmer.village} · ${farmer.phone}`}>
+          <Button look="plain" onClick={() => window.print()}>
+            {t('Print or save PDF', 'प्रिंट या PDF')}
+          </Button>
+        </PageHead>
+      </div>
       {bills.length === 0 ? (
         <Note>{t('This farmer owes nothing.', 'इस किसान पर कुछ बाकी नहीं है।')}</Note>
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[1.3fr_1fr] print:block">
-          <Panel index={1} className="bg-white p-5 sm:p-7">
-            <PanelTitle>Dharti Agri Rentals</PanelTitle>
-            <p className="mb-5 text-sm text-muted">
-              {farmer.name}, {farmer.village} · {farmer.phone} · {date(todayInIndia())}
-            </p>
+          <Paper>
+            <PaperHead title={t('Statement', 'पूरा हिसाब')} note={date(todayInIndia())} farmer={farmer} />
             {bills.map((bill) => (
               <section key={bill.id} className="mb-6">
                 <h3 className="text-sm font-semibold">
@@ -71,26 +70,21 @@ export function StatementPage() {
                 />
               </section>
             ))}
-            <p className="flex justify-between border-t-2 border-ink pt-3 text-xl font-semibold">
-              <span>{t('To pay in all', 'कुल देना है')}</span>
-              <span>{formatMoney(owed)}</span>
-            </p>
+            <PaperTotal label={t('To pay in all', 'कुल देना है')} amount={owed} />
             <p className="mt-2 text-sm text-muted">{t('There is no GST on machine hire for farming.', 'खेती के लिए मशीन किराए पर GST नहीं लगता।')}</p>
-          </Panel>
+          </Paper>
           <div className="grid min-w-0 gap-4 print:hidden">
             <Panel index={2} key={owed}>
               <PanelTitle>{t('Record payment', 'भुगतान दर्ज करें')}</PanelTitle>
               <StaffForm
                 submit={t('Save payment', 'भुगतान सहेजें')}
                 busy={busy}
-                onSubmit={async ({ amount, reference }) => {
-                  await send(`/invoices/farmer/${farmer.id}/payments`, { amount, method, ...(method === 'upi' && { reference }) })
+                onSubmit={async (payment) => {
+                  await send(`/invoices/farmer/${farmer.id}/payments`, payment)
                   reload()
                 }}
               >
-                <Input name="amount" type="number" label={t('Amount (₹)', 'रकम (₹)')} defaultValue={Number(owed)} min={0.01} max={Number(owed)} step={0.01} hint={t('The oldest bill is paid first.', 'सबसे पुराना बिल पहले चुकता होगा।')} />
-                <Input name="method" label={t('Method', 'तरीका')} value={method} onChange={setMethod} options={['cash', 'upi'].map((value) => ({ value, label: label(value) }))} />
-                {method === 'upi' && <Input name="reference" label={t('UPI reference', 'UPI नंबर')} maxLength={90} />}
+                <PaymentFields label={t('Amount (₹)', 'रकम (₹)')} owed={owed} hint={t('The oldest bill is paid first.', 'सबसे पुराना बिल पहले चुकता होगा।')} referenceLength={90} />
               </StaffForm>
             </Panel>
             <Panel index={3}>

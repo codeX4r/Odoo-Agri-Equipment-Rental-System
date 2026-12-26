@@ -1,17 +1,33 @@
-/** Small decorative pictures used inside headings and cards. */
+import '../portal/art.css'
+
+function Tire({ x, y, r }: { x: number; y: number; r: number }) {
+  return (
+    <g className="art-roll">
+      <circle cx={x} cy={y} r={r} fill="#332c1c" />
+      <circle cx={x} cy={y} r={r - 3} stroke="#a08c60" strokeWidth="3" strokeDasharray="3 6" />
+      <circle cx={x} cy={y} r={r / 2} fill="#fcc06a" />
+      <path d={`M${x - r / 2} ${y}h${r}M${x} ${y - r / 2}v${r}`} stroke="#332c1c" strokeWidth="2.5" />
+    </g>
+  )
+}
+
+/** Small decorative pictures used inside headings and cards. The `art-` classes move them; see art.css. */
 const pictures: Record<string, React.ReactNode> = {
   tractor: (
     <>
-      <path d="M30 24h30l7 27H30z" fill="#fff3dc" stroke="#2a2410" strokeWidth="3" />
-      <path d="M24 18h42v8H24z" fill="#b83a12" />
-      <path d="M56 48h40q8 0 8 9v18H34V52z" fill="#fb6a07" />
-      <path d="M60 56h38v5H60z" fill="#ffb27a" />
-      <path d="M88 48V28h6v20z" fill="#2a2410" />
-      <circle cx="37" cy="74" r="24" fill="#332c1c" />
-      <circle cx="37" cy="74" r="12" fill="#fcc06a" />
-      <circle cx="37" cy="74" r="4" fill="#332c1c" />
-      <circle cx="93" cy="83" r="15" fill="#332c1c" />
-      <circle cx="93" cy="83" r="7" fill="#fcc06a" />
+      <g fill="#665d45">
+        <circle cx="91" cy="20" r="5" opacity="0" className="art-puff-back" />
+        <circle cx="91" cy="20" r="5" opacity="0" className="art-puff-back art-late-1" />
+      </g>
+      <g className="art-bob">
+        <path d="M30 24h30l7 27H30z" fill="#fff3dc" stroke="#2a2410" strokeWidth="3" />
+        <path d="M24 18h42v8H24z" fill="#b83a12" />
+        <path d="M56 48h40q8 0 8 9v18H34V52z" fill="#fb6a07" />
+        <path d="M60 56h38v5H60z" fill="#ffb27a" />
+        <path d="M88 48V28h6v20z" fill="#2a2410" />
+      </g>
+      <Tire x={37} y={74} r={24} />
+      <Tire x={93} y={83} r={15} />
     </>
   ),
   sun: (
@@ -21,10 +37,17 @@ const pictures: Record<string, React.ReactNode> = {
         stroke="#fb6a07"
         strokeWidth="6"
         strokeLinecap="round"
+        className="art-beat"
       />
       <circle cx="60" cy="50" r="27" fill="#fcc06a" />
       <circle cx="60" cy="50" r="20" fill="#fff3dc" />
-      <path d="M60 38v13l9 6" stroke="#2a2410" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <g stroke="#2a2410" strokeLinecap="round">
+        <path d="M60 50l8 5" strokeWidth="4.5" />
+        <g className="art-tick" style={{ transformOrigin: '60px 50px' }}>
+          <path d="M60 50V35" strokeWidth="3" className="art-tick-settle" style={{ transformOrigin: '60px 50px' }} />
+        </g>
+      </g>
+      <circle cx="60" cy="50" r="3" fill="#2a2410" />
     </>
   ),
   straw: (
@@ -35,6 +58,7 @@ const pictures: Record<string, React.ReactNode> = {
       <rect x="40" y="12" width="42" height="34" rx="6" fill="#fcc06a" stroke="#b9791a" strokeWidth="2" />
       <path d="M34 58h22M62 54h24M36 70h26M66 74h20M34 80h16M46 22h16M58 32h18M46 38h12" stroke="#c98a22" strokeWidth="2.5" strokeLinecap="round" />
       <path d="M44 46v42M76 46v42M61 12v34" stroke="#b83a12" strokeWidth="4" />
+      <path d="M14 34l12-7M98 30l10 7M100 52l12-3" stroke="#d9972b" strokeWidth="3" strokeLinecap="round" className="art-float" />
     </>
   ),
   sprayer: (
@@ -48,25 +72,40 @@ const pictures: Record<string, React.ReactNode> = {
       <circle cx="50" cy="81" r="4" fill="#fcc06a" />
       <path d="M72 80c22 6 26-14 16-26" stroke="#332c1c" strokeWidth="4" />
       <path d="M84 60l16-38" stroke="#3f7d5a" strokeWidth="6" strokeLinecap="round" />
-      <path d="M103 14l5-7M107 20l9-3M108 27l8 3" stroke="#7ba6dc" strokeWidth="4" strokeLinecap="round" />
+      <g stroke="#7ba6dc" strokeWidth="4" strokeLinecap="round">
+        <path d="M103 14l5-7" className="art-spray" />
+        <path d="M107 20l9-3" className="art-spray art-late-half" />
+        <path d="M108 27l8 3" className="art-spray" />
+      </g>
     </>
   ),
   wheat: (
     <>
-      <path d="M60 96C60 66 60 44 60 14M52 96C44 66 36 48 26 30M68 96c8-30 16-48 26-66" stroke="#b9791a" strokeWidth="4" fill="none" />
-      <g fill="#f2ab35" stroke="#b9791a" strokeWidth="1.5">
-        {[14, 27, 40].map((y) => (
-          <g key={y}>
-            <ellipse cx="53" cy={y} rx="5" ry="10" transform={`rotate(-28 53 ${y})`} />
-            <ellipse cx="67" cy={y} rx="5" ry="10" transform={`rotate(28 67 ${y})`} />
-            <ellipse cx={18 + (y - 14) * 0.4} cy={y + 14} rx="5" ry="10" transform={`rotate(-58 ${18 + (y - 14) * 0.4} ${y + 14})`} />
-            <ellipse cx={34 + (y - 14) * 0.4} cy={y + 8} rx="5" ry="10" transform={`rotate(4 ${34 + (y - 14) * 0.4} ${y + 8})`} />
-            <ellipse cx={102 - (y - 14) * 0.4} cy={y + 14} rx="5" ry="10" transform={`rotate(58 ${102 - (y - 14) * 0.4} ${y + 14})`} />
-            <ellipse cx={86 - (y - 14) * 0.4} cy={y + 8} rx="5" ry="10" transform={`rotate(-4 ${86 - (y - 14) * 0.4} ${y + 8})`} />
+      {[
+        { x: 26, y: 30, lean: -24, late: '' },
+        { x: 94, y: 30, lean: 24, late: 'art-late-1' },
+        { x: 60, y: 12, lean: 0, late: 'art-late-half' },
+      ].map((ear) => (
+        <g key={ear.x} className={`art-wave ${ear.late}`} style={{ transformOrigin: '60px 96px' }}>
+          <path d={`M60 96Q60 66 ${ear.x} ${ear.y}`} stroke="#b9791a" strokeWidth="4" />
+          <g transform={`translate(${ear.x} ${ear.y}) rotate(${ear.lean})`} fill="#f2ab35" stroke="#b9791a" strokeWidth="1.5">
+            {[0, 13, 26].map((y) => (
+              <g key={y}>
+                <ellipse cx="-7" cy={y} rx="5" ry="10" transform={`rotate(-28 -7 ${y})`} />
+                <ellipse cx="7" cy={y} rx="5" ry="10" transform={`rotate(28 7 ${y})`} />
+              </g>
+            ))}
           </g>
-        ))}
-      </g>
-      <path d="M46 72h28v9H46z" fill="#b83a12" />
+        </g>
+      ))}
+      <path d="M46 78h28v9H46z" fill="#b83a12" />
+      {[
+        { x: 24, y: 38, late: '' },
+        { x: 96, y: 34, late: 'art-late-1' },
+        { x: 74, y: 28, late: 'art-late-2' },
+      ].map((leaf) => (
+        <path key={leaf.x} d={`M${leaf.x} ${leaf.y}q9-7 15 1q-9 6-15-1z`} fill="#d9972b" stroke="#b9791a" opacity="0" className={`art-leaf ${leaf.late}`} />
+      ))}
     </>
   ),
 }
@@ -75,31 +114,6 @@ export function Art({ name }: { name: string }) {
   return (
     <svg aria-hidden viewBox="0 0 120 100" fill="none" className="size-full">
       {pictures[name]}
-    </svg>
-  )
-}
-
-const iconPaths: Record<string, string> = {
-  rain: 'M7 14a4 4 0 1 1 1-7.9A5 5 0 0 1 17.5 8 3 3 0 0 1 17 14M8 17l-1 3M12 17l-1 3M16 17l-1 3',
-  queue: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
-  operator: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3-7 8-7s8 3 8 7',
-  offline: 'M4 4l16 16M8 12a6 6 0 0 1 2-1M5 9a10 10 0 0 1 3-2M12 5a11 11 0 0 1 7 4M15 12l1 1M12 18h.01',
-  bill: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
-}
-
-export function Icon({ name }: { name: string }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className="size-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={iconPaths[name]} />
     </svg>
   )
 }

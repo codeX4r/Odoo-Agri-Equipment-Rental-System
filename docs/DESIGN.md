@@ -17,7 +17,7 @@ The page follows the layout and motion of a reference landing page chosen by the
 | `orange` | `#fb6a07` | Main action and one highlighted card per group |
 | `peach`, `amber`, `sky` | `#fdbb8b`, `#fcc06a`, `#c4e6fb` | Steps and small stickers |
 | `error` | `#a3210f` | Form error text and borders |
-| `accent` | `#155a9c` Manager, `#5b3bb5` Owner, `#8a3d0c` Mechanic, `#0b6152` Operator, `#3d5c10` Farmer | Role tag and text links in the portals |
+| `accent` | `#7c58b5` | Text links, bars, icons and one card per group in the portals |
 | `leaf` | `#3f7d5a` | Connecting line, money paid and focus outline |
 
 - **Headings:** Instrument Serif for English and condensed Noto Serif Devanagari for Hindi. Use the `display` class once per page and `heading` for sections.
@@ -57,6 +57,8 @@ Forms use the same idea: the card, then each field, then the button. Errors and 
 
 **Special moments** — Each belongs to one section and should not be reused:
 
+- A small tractor marks out a box around the first word of the hero headline. It is the same field box as in the portals.
+- The headline pictures move: the tractor's wheels turn, the clock in the sun ticks once a second, and the wheat waves and drops leaves.
 - The farmer hops slowly in the hero and jumps up from behind the card on the sign-in page.
 - The amber tab on the sign-in page slides between Staff and Farmer.
 - The photo ring opens from the centre, then drifts by 1.6 degrees a second. It pauses when off screen.
@@ -67,8 +69,9 @@ Forms use the same idea: the card, then each field, then the button. Errors and 
 
 **Rules**
 
-- Scroll animations play once. Only the hero farmer, the photo ring and the typing cursor keep moving.
-- Animate opacity, transform and blur. The FAQ's height is the only exception.
+- Scroll animations play once. On the public site only the hero farmer, the headline pictures and field box, the photo ring, the typing cursor and the moving drawings keep moving.
+- **Moving drawings on the public site:** every section has some, framed by [MovingPicture.tsx](../client/src/components/MovingPicture.tsx) and drawn in [art.tsx](../client/src/portal/art.tsx), the same file the portals use. Each one shows what its card says, such as a waving operator, a stamped bill, or a phone and cash for payment. They pause off screen.
+- Animate opacity, transform and blur. The FAQ's height and the size of the field box are the only exceptions.
 - Reveal Hindi by word, not by letter. Splitting letters breaks joined characters.
 - For people who prefer reduced motion, movement, blur, typing, drifting and counting are off. Content appears with a simple fade.
 
@@ -97,14 +100,25 @@ The request page at `/request` follows wireframe P2 and the sign-in page at `/si
 
 The Manager portal follows wireframes M1 to M18, the Owner portal O1 to O11, the mechanic portal C1 to C5, the operator portal OP1 to OP8 and the farmer portal F1 to F8, as far as the API supports them. Build later screens the same way, from the parts in [ui.tsx](../client/src/portal/ui.tsx):
 
-- **Look:** same colours, cards and buttons as the public site, but smaller headings, tighter spacing and no clouds, tilt or character. Each role gets one accent colour, used only for its tag and text links. The open menu item is `sky`.
+- **Look:** flat and square, after a dashboard reference chosen by the team: ivory paper, sand blocks, thin lines, yellow and violet, and large sans headings. No hard shadows, rounded corners, clouds or character. Only a sticker on a photo tilts. The `[data-role]` block in [index.css](../client/src/index.css) replaces the public colours and corners, so the same class names work in both places. All portals share one accent. Do not add the reference's logo, text or artwork.
+- **Frame:** [StaffLayout.tsx](../client/src/portal/StaffLayout.tsx) has the menu with icons, the search, today's date, the language and the account menu. The yellow card under the menu holds the action each role needs most. It hides on short screens.
+- **Dashboards:** the manager, owner and mechanic start with a `Hero`: one sentence worked out from the records and three picture cards that open their page. A `Board` follows, with the day's work on the left and what needs attention on the right. Parts are in [dashboard.tsx](../client/src/portal/dashboard.tsx), drawings in [art.tsx](../client/src/portal/art.tsx) and icons in [icons.ts](../client/src/portal/icons.ts).
+- **Buttons:** `Button` and `ButtonLink`. Ink for the main action, white for the second.
 - **Language:** staff screens open in English with a Hindi switch. The public site keeps its own choice, and the farmer portal follows it. Farmer names, villages and typed notes stay as they were saved.
-- **Motion:** the same steps, but faster. The heading sharpens, cards rise 16px in 0.3s and their lines follow. Use `Panel`, `rowIn`, `barIn` and `panelStagger` (0.04s). Everything is readable in under a second. Figures do not count up.
-- **Colour has a meaning:** `amber` is waiting or in progress, `peach` is money owed, `leaf` is done, `sky` is scheduled and `error` is a breakdown. Always show the words as well.
+- **Field box:** a small tractor marks out a box around the main figure of a dashboard headline (`boxed` on `Hero`, drawn by [FieldBox.tsx](../client/src/components/FieldBox.tsx)). It drives along the top, the box folds down behind it, and this repeats every 9 seconds. Ink line, amber corners and a light amber fill. Use it once per page, here and in the public hero (`{ boxed }` in the title in content.ts), and nowhere else. With reduced motion the box and tractor stand still; on paper they are left out.
+- **Moving drawings:** every page has one in its banner, and the dashboard cards have one each. `PageHead` picks it from the address through [pageArt.ts](../client/src/portal/pageArt.ts), so a new menu item needs a line there. The movement is in [art.css](../client/src/portal/art.css): a tractor drives in, coins fall into sacks, gears turn. It stops for people who prefer reduced motion and on paper. Drawings in table rows stand still.
+- **Machine pictures:** use `MachineName` in tables and `PhotoCard` for highlights, from [MachinePhoto.tsx](../client/src/portal/MachinePhoto.tsx). There is one photo for each type, not for each machine. The straw reaper, sprayer and pump have drawings until Dharti has its own photos.
+- **Motion:** the same steps, but faster. The heading sharpens, cards rise 16px in 0.3s and their lines follow. Use `Panel`, `rowIn`, `barIn` and `panelStagger` (0.04s). Everything is readable in under a second. Figures do not count up from zero; money on the bill pages rolls instead.
+- **Colour has a meaning:** `amber` is waiting or in progress, `peach` is money owed, `leaf` is done, violet is scheduled and `error` is a breakdown. `Status` and `Chip` show it as a dot beside the words.
 - **Figures:** work them out from the records. Never type a total into the page.
 - **Tables:** use `DataTable`. It adds search, filters and CSV export when asked. Below 1024px each row becomes a block with a label above each value.
 - **Forms:** use `StaffForm` and `Input`. They open inside the page, and the browser checks required values and limits. Changes that need a reason always ask for it.
 - **Real records:** load with `useLoad` and save with `useSend` from [live.ts](../client/src/portal/live.ts). Show `Waiting` while loading and `Problem` for errors. Load again after saving.
+- **Bills:** a bill is white paper from [InvoiceSheet.tsx](../client/src/portal/InvoiceSheet.tsx), the same for staff and farmers. It feeds out of a dark slot in 0.8s (`paperIn`) and ends in a torn edge. A paid or cancelled bill gets a tilted stamp (`stampIn`), also at the moment the last payment is saved. The line under "Paid so far" fills with `leaf`. On paper only the bill prints, on white. Use the slot and stamp for bills only.
+- **Rolling money:** [RollingMoney.tsx](../client/src/portal/RollingMoney.tsx) rolls only the digits that changed: up from below when the amount grows, down from above when it shrinks. Use it for amounts that change on screen, not in tables.
+- **Payments:** every form that takes a farmer's money uses [PaymentFields.tsx](../client/src/portal/PaymentFields.tsx): minus and plus move to the next full ₹100, Half and Full fill the amount, and the line below shows what is left. The amount can still be typed.
+- **Dates:** `Input type="date"` and the public request form open the calendar in [DatePicker.tsx](../client/src/components/DatePicker.tsx), built on react-day-picker. It unfolds under the field, its weeks drop in one after another, and the chosen date rolls. Months and years are pickers, Today and Tomorrow are one press, and days outside `min` and `max` cannot be chosen. Do not use the browser's own date field. Times still use it.
+- **Tabs:** the amber fill slides to the chosen tab with a light bounce.
 - **Phones:** the menu opens from a button. Only the schedule scrolls sideways.
 - **Messages to farmers:** show the full Hindi text before sharing. WhatsApp opens the chat of that farmer's number, and staff press send. Demo numbers are not real.
 

@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../../api'
-import { PillLink } from '../../components/PillLink'
 import { parsePhone } from '../../requestForm'
 import { districtOptions, type District, type FarmerProfile, type FarmerSummary } from '../farmer/farmer'
 import { useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import type { Page } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, Input, PageHead, Panel, PanelTitle, SearchBox, StaffForm, TextLink } from '../ui'
+import { Button, ButtonLink, DataTable, Input, PageHead, Panel, PanelTitle, SearchBox, StaffForm, TextLink } from '../ui'
 
 function AddFarmer({ onCancel }: { onCancel: () => void }) {
   const { t } = useStaff()
@@ -97,9 +96,9 @@ export function FarmersPage() {
   return (
     <>
       <PageHead title={t('Farmers & fields', 'किसान और खेत')} body={t('The phone number identifies each farmer.', 'हर किसान की पहचान फ़ोन नंबर से।')}>
-        <PillLink href={managerPath('farmers/import')} style="dashed">
+        <ButtonLink to={managerPath('farmers/import')} look="plain">
           {t('Import a list', 'सूची लाएँ')}
-        </PillLink>
+        </ButtonLink>
         {!adding && <Button onClick={() => setAdding(true)}>{t('Add farmer', 'किसान जोड़ें')}</Button>}
       </PageHead>
       {adding && <AddFarmer onCancel={() => setAdding(false)} />}

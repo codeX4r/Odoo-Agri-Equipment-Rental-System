@@ -1,8 +1,10 @@
 import { animate, motion, useInView, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { MovingPicture } from '../components/MovingPicture'
 import { BodyText, Heading } from '../components/Words'
 import type { Content } from '../content'
 import { cardIn, cardStagger, detailIn, easeOut, inView, pictureIn, popIn, stagger } from '../motion'
+import { BillArt, PayArt } from '../portal/art'
 import { formatRupees, seedDrillRate } from '../rates'
 
 const acres = 3
@@ -47,15 +49,20 @@ export function Bill({ text }: { text: Content['bill'] }) {
         <motion.img variants={pictureIn} src="/photos/plough-wide.webp" alt="" loading="lazy" className="h-60 w-full object-cover lg:absolute lg:inset-0 lg:h-full" />
 
         <motion.div variants={cardIn} className="card relative m-3 bg-cream p-5 sm:m-5 sm:p-7 lg:col-start-2">
-          <motion.p variants={detailIn} className="text-sm text-muted">
-            {text.label}
-          </motion.p>
-          <motion.p variants={detailIn} className="mt-1 text-4xl font-semibold">
-            <CountUp amount={total} />
-          </motion.p>
-          <motion.p variants={detailIn} className="mt-1 text-sm">
-            {text.work}
-          </motion.p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <motion.p variants={detailIn} className="text-sm text-muted">
+                {text.label}
+              </motion.p>
+              <motion.p variants={detailIn} className="mt-1 text-4xl font-semibold">
+                <CountUp amount={total} />
+              </motion.p>
+              <motion.p variants={detailIn} className="mt-1 text-sm">
+                {text.work}
+              </motion.p>
+            </div>
+            <MovingPicture art={BillArt} className="w-28 rotate-3 bg-amber" />
+          </div>
 
           <motion.h3 variants={detailIn} className="mt-7 text-sm font-semibold">
             {text.progress}
@@ -81,7 +88,9 @@ export function Bill({ text }: { text: Content['bill'] }) {
             ))}
           </motion.ol>
 
-          <motion.dl className="mt-7 space-y-4 text-sm" initial="hidden" whileInView="shown" viewport={inView}>
+          <motion.div className="mt-7 flex items-center gap-4" initial="hidden" whileInView="shown" viewport={inView}>
+            <MovingPicture art={PayArt} className="w-28 bg-peach" />
+            <dl className="flex-1 space-y-4 text-sm">
             {[
               { label: text.paid, amount: paid, color: 'bg-leaf' },
               { label: text.due, amount: total - paid, color: 'bg-orange' },
@@ -102,7 +111,8 @@ export function Bill({ text }: { text: Content['bill'] }) {
                 </div>
               </div>
             ))}
-          </motion.dl>
+            </dl>
+          </motion.div>
 
           <motion.p variants={popIn} initial="hidden" whileInView="shown" viewport={inView} className="card mt-7 bg-orange p-4 text-sm font-medium">
             {text.note}

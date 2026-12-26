@@ -1,12 +1,35 @@
+import { motion } from 'motion/react'
 import { useState } from 'react'
+import { panelIn, panelStagger } from '../../motion'
 import { named, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
+import { MachineName, PhotoCard } from '../MachinePhoto'
 import type { Machine } from '../manager/office'
 import type { Tool } from '../manager/tools'
 import { managerPath, useStaff } from '../staff'
 import { Button, DataTable, Input, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton, TextLink } from '../ui'
 
 const statusLabels = { available: 'Available', working: 'Working', breakdown: 'Breakdown', in_repair: 'In workshop', out_of_use: 'Out of use' }
+
+/** One picture for each type, with how many are ready to use. */
+function Types({ items }: { items: { kind: string; ready: boolean }[] }) {
+  const { t, label } = useStaff()
+  const kinds = [...new Set(items.map(({ kind }) => kind))]
+
+  return (
+    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {kinds.map((kind, index) => {
+        const all = items.filter((item) => item.kind === kind)
+        const ready = all.filter((item) => item.ready).length
+        return (
+          <motion.li key={kind} variants={panelIn} custom={index * panelStagger} initial="hidden" animate="shown">
+            <PhotoCard kind={kind} title={label(kind)} value={`${ready} / ${all.length}`} note={t('ready to use', 'काम के लिए तैयार')} />
+          </motion.li>
+        )
+      })}
+    </ul>
+  )
+}
 
 function AddMachine({ onSaved, onCancel }: { onSaved: () => void; onCancel: () => void }) {
   const { t, label } = useStaff()
@@ -76,7 +99,7 @@ function Tools() {
         rows={data.items}
         rowKey={(tool) => tool.id}
         columns={[
-          { label: t('Tool', 'औज़ार'), value: (tool) => tool.code },
+          { label: t('Tool', 'औज़ार'), value: (tool) => tool.code, show: ({ code, kind }) => <MachineName code={code} kind={kind} /> },
           { label: t('Type', 'प्रकार'), value: (tool) => label(tool.kind) },
           { label: t('With', 'किसके पास'), value: (tool) => tool.loan?.farmer.name ?? '-' },
           { label: t('Status', 'स्थिति'), value: (tool) => named(tool.status), look: 'status' },
@@ -142,6 +165,7 @@ export function EquipmentPage() {
           { value: 'tools', label: t('Tools', 'औज़ार') },
         ]}
       />
+      {tab === 'machines' && <Types items={data.items.map(({ kind, status }) => ({ kind, ready: status === 'available' }))} />}
       <Panel key={tab} index={1}>
         {tab === 'tools' ? (
           <Tools />
@@ -152,7 +176,7 @@ export function EquipmentPage() {
             filters={[t('Type', 'प्रकार'), t('Status', 'स्थिति')]}
             exportName="equipment"
             columns={[
-              { label: t('Machine', 'मशीन'), value: (machine) => machine.code },
+              { label: t('Machine', 'मशीन'), value: (machine) => machine.code, show: ({ code, kind }) => <MachineName code={code} kind={kind} /> },
               { label: t('Type', 'प्रकार'), value: (machine) => label(machine.kind) },
               { label: t('Engine hours', 'इंजन के घंटे'), value: (machine) => (machine.meter_hours ? Number(machine.meter_hours).toLocaleString('en-IN') : '-'), right: true },
               {

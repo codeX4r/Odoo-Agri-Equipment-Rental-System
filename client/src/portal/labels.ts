@@ -118,12 +118,12 @@ export const labels: Record<string, Words> = {
   queue: ['Place in queue', 'कतार में नंबर'],
 }
 
-/** Badge colours. Values without an entry are plain. */
+/** Dot colours. Values without an entry are grey. */
 export const statusColors: Record<string, string> = Object.fromEntries(
   Object.entries({
-    'bg-leaf text-white': ['Completed', 'Paid', 'Available', 'Free', 'Returned', 'Sent', 'Active', 'OK', 'Invoiced', 'Converted', 'In store', 'Approved', 'Fixed'],
+    'bg-leaf': ['Completed', 'Paid', 'Available', 'Free', 'Returned', 'Sent', 'Active', 'OK', 'Invoiced', 'Converted', 'In store', 'Approved', 'Fixed'],
     'bg-amber': ['In progress', 'Running', 'Working', 'On job', 'Queued', 'Partial', 'Due today', 'Awaiting approval', 'Callback', 'To confirm', 'Due', 'In repair', 'Waiting for part', 'Due soon', 'Low', 'Pending'],
-    'bg-sky': ['Scheduled', 'Booked', 'New', 'Out'],
-    'bg-error text-white': ['Breakdown', 'In workshop', 'Overdue', 'Unpaid', 'No job', 'Not contacted', 'Open', 'Too much', 'Service due', 'Disputed', 'Out of stock', 'Reported'],
+    'bg-accent': ['Scheduled', 'Booked', 'New', 'Out'],
+    'bg-error': ['Breakdown', 'In workshop', 'Overdue', 'Unpaid', 'No job', 'Not contacted', 'Open', 'Too much', 'Service due', 'Disputed', 'Out of stock', 'Reported'],
   }).flatMap(([color, values]) => values.map((value) => [value, color])),
 )

@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '../../api'
-import { PillLink } from '../../components/PillLink'
 import { formatMoney } from '../../rates'
 import type { FarmerSummary } from '../farmer/farmer'
 import { named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import type { Page } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextLink } from '../ui'
+import { Button, ButtonLink, DataTable, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextLink } from '../ui'
 import { GroupMembers } from './GroupMembers'
 import { services, type Group, type Rate, type Request } from './office'
 
@@ -120,9 +119,9 @@ export function GroupsPage() {
               action={
                 <span className="flex flex-wrap gap-3">
                   {booking !== group.id && <Button onClick={() => setBooking(group.id)}>{t('Book many families', 'कई परिवार बुक करें')}</Button>}
-                  <PillLink href={managerPath(`bookings/new?group=${group.id}`)} style="dashed">
+                  <ButtonLink to={managerPath(`bookings/new?group=${group.id}`)} look="plain">
                     {t('Add one farmer', 'एक किसान जोड़ें')}
-                  </PillLink>
+                  </ButtonLink>
                 </span>
               }
             >

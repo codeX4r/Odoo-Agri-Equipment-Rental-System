@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
-import { PillLink } from '../../components/PillLink'
 import { formatMoney } from '../../rates'
 import { fieldText } from '../farmer/farmer'
 import { bookingMessage } from '../farmerMessages'
@@ -8,7 +7,7 @@ import { named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { machinesOf, meterText, operatorOf } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
-import { Button, Facts, FarmerMessage, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, Steps, TextLink } from '../ui'
+import { Button, ButtonLink, Facts, FarmerMessage, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, Steps, TextLink } from '../ui'
 import { EditBooking } from './EditBooking'
 import type { BookingDetails } from './office'
 import { SwapMachine } from './SwapMachine'
@@ -42,7 +41,7 @@ export function BookingPage() {
   return (
     <>
       <PageHead title={`BK-${booking.id} · ${farmer.name}`} body={`${label(booking.service)} · ${farmer.village}`}>
-        {(isQueued || isScheduled) && <PillLink href={managerPath(`schedule/assign/${booking.id}`)}>{isQueued ? t('Assign machine', 'मशीन दें') : t('Change time or machine', 'समय या मशीन बदलें')}</PillLink>}
+        {(isQueued || isScheduled) && <ButtonLink to={managerPath(`schedule/assign/${booking.id}`)}>{isQueued ? t('Assign machine', 'मशीन दें') : t('Change time or machine', 'समय या मशीन बदलें')}</ButtonLink>}
         {isQueued && (
           <Button look="plain" onClick={() => setForm('edit')}>
             {t('Change booking', 'बुकिंग बदलें')}

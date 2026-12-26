@@ -1,9 +1,12 @@
 import { motion } from 'motion/react'
+import { MovingPicture } from '../components/MovingPicture'
 import { BodyText, Heading } from '../components/Words'
 import type { Content } from '../content'
 import { cardIn, detailIn, detailStagger, easeOut, inView, pictureIn, popIn, stagger } from '../motion'
+import { BillArt, CalendarArt, PayArt, PhoneArt } from '../portal/art'
 
 const colors = ['bg-peach', 'bg-amber', 'bg-sky', 'bg-cream']
+const pictures = [PhoneArt, CalendarArt, BillArt, PayArt]
 
 export function Steps({ text }: { text: Content['steps'] }) {
   return (
@@ -36,13 +39,16 @@ export function Steps({ text }: { text: Content['steps'] }) {
             <motion.span variants={popIn} className={`grid size-9 shrink-0 place-items-center rounded-full border border-ink text-sm font-semibold shadow-hard ${colors[index]}`}>
               {index + 1}
             </motion.span>
-            <motion.div variants={cardIn} className={`card flex-1 p-4 ${colors[index]}`}>
-              <motion.h3 variants={detailIn} className="text-lg font-semibold">
-                {step.title}
-              </motion.h3>
-              <motion.p variants={detailIn} className="mt-1 text-sm leading-relaxed">
-                {step.body}
-              </motion.p>
+            <motion.div variants={cardIn} className={`card flex flex-1 items-center gap-3 p-4 ${colors[index]}`}>
+              <div className="flex-1">
+                <motion.h3 variants={detailIn} className="text-lg leading-snug font-semibold">
+                  {step.title}
+                </motion.h3>
+                <motion.p variants={detailIn} className="mt-1 text-sm leading-relaxed">
+                  {step.body}
+                </motion.p>
+              </div>
+              <MovingPicture art={pictures[index]} className="-mr-1 w-20 bg-sand" />
             </motion.div>
           </motion.li>
         ))}

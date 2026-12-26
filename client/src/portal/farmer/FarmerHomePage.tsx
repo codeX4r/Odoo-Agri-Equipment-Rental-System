@@ -1,11 +1,10 @@
-import { PillLink } from '../../components/PillLink'
 import { formatMoney } from '../../rates'
 import { useSession } from '../../session'
 import { useDates } from '../live'
 import { Waiting } from '../liveUi'
 import { sum } from '../rules'
 import { useStaff } from '../staff'
-import { Facts, Figures, Note, PageHead, Panel, PanelTitle, TextLink } from '../ui'
+import { ButtonLink, Facts, Figures, Note, PageHead, Panel, PanelTitle, TextLink } from '../ui'
 import { useMyFarmer } from './farmer'
 import { NewProfile } from './NewProfile'
 import { useRentals } from './rentals'
@@ -30,7 +29,7 @@ function Now() {
           {t('Finished work is waiting for your answer.', 'पूरा हुआ काम आपकी हाँ का इंतज़ार कर रहा है।')} <TextLink to={place}>{t('Check it', 'देखें')}</TextLink>
         </Note>
       )}
-      <PillLink href="/portal/farmer/request">{t('Ask for a machine', 'मशीन मँगाएँ')}</PillLink>
+      <ButtonLink to="/portal/farmer/request">{t('Ask for a machine', 'मशीन मँगाएँ')}</ButtonLink>
       <Figures
         items={[
           next

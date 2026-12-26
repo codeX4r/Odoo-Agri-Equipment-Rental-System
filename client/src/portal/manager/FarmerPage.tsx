@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { PillLink } from '../../components/PillLink'
 import { formatMoney } from '../../rates'
 import { parsePhone } from '../../requestForm'
 import { districtOptions, type District, type FarmerField, type FarmerProfile } from '../farmer/farmer'
@@ -9,7 +8,7 @@ import { isCode, named, todayInIndia, useDates, useLoad, useSend } from '../live
 import { Problem, Waiting } from '../liveUi'
 import type { Page } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, TextButton, TextLink } from '../ui'
+import { Button, ButtonLink, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, TextButton, TextLink } from '../ui'
 import type { Invoice } from './office'
 
 type FormProps = { farmer: FarmerProfile; onSaved: () => void; onCancel: () => void }
@@ -88,7 +87,7 @@ function Bills({ farmerId }: { farmerId: number }) {
       <PanelTitle
         action={
           <span className="flex flex-wrap items-center gap-3">
-            {data.items.some(({ status }) => status === 'unpaid' || status === 'partial') && <PillLink href={managerPath(`farmers/${farmerId}/statement`)}>{t('One bill for everything', 'सबका एक बिल')}</PillLink>}
+            {data.items.some(({ status }) => status === 'unpaid' || status === 'partial') && <ButtonLink to={managerPath(`farmers/${farmerId}/statement`)}>{t('One bill for everything', 'सबका एक बिल')}</ButtonLink>}
             <Button look="plain" onClick={() => setAdding(true)}>
               {t('Add old due', 'पुराना बकाया जोड़ें')}
             </Button>
@@ -162,7 +161,7 @@ function FarmerDetails({ id }: { id: string }) {
     <>
       <TextLink to={managerPath('farmers')}>{t('All farmers', 'सभी किसान')}</TextLink>
       <PageHead title={farmer.name} body={`${farmer.village}, ${farmer.district.name} · ${farmer.phone}`}>
-        <PillLink href={managerPath(`bookings/new?farmer=${farmer.id}`)}>{t('New booking', 'नई बुकिंग')}</PillLink>
+        <ButtonLink to={managerPath(`bookings/new?farmer=${farmer.id}`)}>{t('New booking', 'नई बुकिंग')}</ButtonLink>
         <Button look="plain" onClick={() => setOpen('details')}>
           {t('Change details', 'जानकारी बदलें')}
         </Button>

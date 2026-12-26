@@ -2,20 +2,21 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api'
 import { Card } from '../components/Card'
+import { DatePicker } from '../components/DatePicker'
 import { Field } from '../components/Field'
 import { fieldProps } from '../components/fieldProps'
 import { SubmitButton } from '../components/SubmitButton'
 import { BodyText, Heading } from '../components/Words'
-import { samplePhone, type Content } from '../content'
+import { samplePhone, type Content, type Language } from '../content'
 import { cardIn, detailIn, formStagger, popIn, stagger } from '../motion'
 import { rates } from '../rates'
 import { areaUnits, crops, districts, emptyRequest, needsField, parsePhone, toRequest, validateRequest, type RequestForm } from '../requestForm'
 
 const localToday = () => new Date().toLocaleDateString('en-CA')
 
-type FormProps = { text: Content; form: RequestForm; onChange: (form: RequestForm) => void; onSent: (id: number) => void }
+type FormProps = { text: Content; language: Language; form: RequestForm; onChange: (form: RequestForm) => void; onSent: (id: number) => void }
 
-function CallForm({ text, form, onChange, onSent }: FormProps) {
+function CallForm({ text, language, form, onChange, onSent }: FormProps) {
   const { labels, errors: errorText, ...page } = text.requestPage
   const formRef = useRef<HTMLFormElement>(null)
   const [submitted, setSubmitted] = useState(false)
@@ -97,7 +98,7 @@ function CallForm({ text, form, onChange, onSent }: FormProps) {
         </select>
       </Field>
       <Field id="date" label={labels.date} error={errorFor('date')}>
-        <input {...bind('date')} type="date" min={localToday()} />
+        <DatePicker id="date" name="date" language={language} value={form.date} onChange={(date) => set('date', date)} today={localToday()} min={localToday()} required error={errorFor('date')} />
       </Field>
 
       {needsField(form.machine) && (
@@ -208,7 +209,7 @@ function Confirmation({ text, form, id, onRestart }: { text: Content; form: Requ
   )
 }
 
-export function RequestPage({ text }: { text: Content }) {
+export function RequestPage({ text, language }: { text: Content; language: Language }) {
   const page = text.requestPage
   const [form, setForm] = useState(emptyRequest)
   const [sentId, setSentId] = useState<number | null>(null)
@@ -229,7 +230,7 @@ export function RequestPage({ text }: { text: Content }) {
           {sentId ? (
             <Confirmation text={text} form={form} id={sentId} onRestart={restart} />
           ) : (
-            <CallForm text={text} form={form} onChange={setForm} onSent={setSentId} />
+            <CallForm text={text} language={language} form={form} onChange={setForm} onSent={setSentId} />
           )}
         </motion.div>
 

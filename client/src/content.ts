@@ -19,7 +19,7 @@ const english = {
   howItWorks: 'How it works',
   hero: {
     tag: 'Serving 40 villages near Indore',
-    title: [['Farm', { art: 'tractor' }, 'machines,'], ['at the right', { art: 'sun' }, 'time', { art: 'wheat' }]],
+    title: [[{ boxed: 'Farm' }, { art: 'tractor' }, 'machines,'], ['at the right', { art: 'sun' }, 'time', { art: 'wheat' }]],
     body: 'Tractors, seed drills and harvesters with an operator. You approve the acres and hours before you get a bill.',
     leftTag: 'Tractor with operator',
     rightTag: 'Pay by cash or UPI',
@@ -74,11 +74,11 @@ const english = {
   features: {
     title: ['Built for how', 'farming really works'],
     items: [
-      { icon: 'rain', title: 'Rain plans', body: 'If it rains, your booking moves but you keep your place in the queue.' },
-      { icon: 'queue', title: 'Fair queue', body: 'Requests are served in the order they come. Nobody jumps ahead.' },
-      { icon: 'operator', title: 'One team', body: 'We reserve the tractor, attachment and operator together.' },
-      { icon: 'offline', title: 'Works offline', body: 'Work is saved in the field even when there is no signal.' },
-      { icon: 'bill', title: 'Hindi bills', body: 'Every line shows the work, the rate and the amount.' },
+      { title: 'Rain plans', body: 'If it rains, your booking moves but you keep your place in the queue.' },
+      { title: 'Fair queue', body: 'Requests are served in the order they come. Nobody jumps ahead.' },
+      { title: 'One team', body: 'We reserve the tractor, attachment and operator together.' },
+      { title: 'Works offline', body: 'Work is saved in the field even when there is no signal.' },
+      { title: 'Hindi bills', body: 'Every line shows the work, the rate and the amount.' },
     ],
   },
   bill: {
@@ -240,7 +240,7 @@ const hindi: Content = {
   howItWorks: 'कैसे काम करता है',
   hero: {
     tag: 'इंदौर के पास 40 गाँवों की सेवा में',
-    title: [['खेती की', { art: 'tractor' }, 'मशीनें,'], ['सही', { art: 'sun' }, 'समय पर', { art: 'wheat' }]],
+    title: [[{ boxed: 'खेती की' }, { art: 'tractor' }, 'मशीनें,'], ['सही', { art: 'sun' }, 'समय पर', { art: 'wheat' }]],
     body: 'ट्रैक्टर, सीड ड्रिल और हार्वेस्टर, ऑपरेटर के साथ। एकड़ और घंटे पहले आप मंज़ूर करते हैं, बिल उसके बाद बनता है।',
     leftTag: 'ट्रैक्टर के साथ ऑपरेटर',
     rightTag: 'नकद या UPI से भुगतान',
@@ -295,11 +295,11 @@ const hindi: Content = {
   features: {
     title: ['खेती जैसी होती है,', 'सेवा भी वैसी'],
     items: [
-      { icon: 'rain', title: 'बारिश की तैयारी', body: 'बारिश हुई तो तारीख बदलती है, कतार में आपकी जगह नहीं।' },
-      { icon: 'queue', title: 'सही कतार', body: 'जो पहले आया, उसका काम पहले। कोई बीच में नहीं घुसता।' },
-      { icon: 'operator', title: 'पूरी टीम', body: 'ट्रैक्टर, औज़ार और ऑपरेटर एक साथ बुक होते हैं।' },
-      { icon: 'offline', title: 'बिना नेटवर्क भी', body: 'सिग्नल न हो तब भी खेत का काम दर्ज होता है।' },
-      { icon: 'bill', title: 'हिन्दी में बिल', body: 'हर लाइन में काम, रेट और रकम साफ़ दिखती है।' },
+      { title: 'बारिश की तैयारी', body: 'बारिश हुई तो तारीख बदलती है, कतार में आपकी जगह नहीं।' },
+      { title: 'सही कतार', body: 'जो पहले आया, उसका काम पहले। कोई बीच में नहीं घुसता।' },
+      { title: 'पूरी टीम', body: 'ट्रैक्टर, औज़ार और ऑपरेटर एक साथ बुक होते हैं।' },
+      { title: 'बिना नेटवर्क भी', body: 'सिग्नल न हो तब भी खेत का काम दर्ज होता है।' },
+      { title: 'हिन्दी में बिल', body: 'हर लाइन में काम, रेट और रकम साफ़ दिखती है।' },
     ],
   },
   bill: {

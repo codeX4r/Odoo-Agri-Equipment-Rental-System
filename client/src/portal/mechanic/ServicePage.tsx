@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
+import { MachineName } from '../MachinePhoto'
 import { useStaff } from '../staff'
 import { Button, DataTable, Input, PageHead, Panel, PanelTitle, StaffForm, TextButton } from '../ui'
 import { dueNames, hoursLeft, type List, type Plan, type Ticket } from './workshop'
@@ -72,7 +73,7 @@ export function ServicePage() {
           rowKey={(plan) => plan.machine_code}
           search={t('Search machine', 'मशीन खोजें')}
           columns={[
-            { label: t('Machine', 'मशीन'), value: (plan) => plan.machine_code },
+            { label: t('Machine', 'मशीन'), value: (plan) => plan.machine_code, show: (plan) => <MachineName code={plan.machine_code} kind={plan.machine_type.toLowerCase().replace(' ', '_')} /> },
             { label: t('Type', 'प्रकार'), value: (plan) => plan.machine_type },
             { label: t('Engine hours', 'इंजन के घंटे'), value: (plan) => plan.meter_hours, right: true },
             { label: t('Service at', 'सर्विस कब'), value: (plan) => plan.next_service_hours, right: true },
