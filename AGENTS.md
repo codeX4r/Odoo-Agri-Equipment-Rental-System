@@ -1,3 +1,11 @@
+# Project context across sessions
+
+Start each session by reading [the project summary](docs/SUMMARY.md) and [the product requirements](docs/PRD.md). Check the working tree for changes before continuing earlier work. Use the linked design documents for details and verify implementation against the files in `server/` and `client/`.
+
+Dharti Agri Rentals plans to use Odoo and PostgreSQL with an offline operator client. The [role rules](docs/PRD.md#role-permissions) and [offline work and missed-call requirements](docs/HLD.md#required-p0-integrations) capture decisions from earlier sessions.
+
+When a decision, implementation milestone or open question changes, update the relevant document below in the same session. Record what was verified and any remaining work when handing off unfinished changes. Keep credentials, private farmer data and chat transcripts out of these notes.
+
 # Keep documentation current
 
 Before finishing a code change, review its impact on the documentation and update affected files in the same change.
