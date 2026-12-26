@@ -1,6 +1,12 @@
 # Wireframes
 
-Planned screens for every Dharti portal. The OTP screens in L1 and F1 show a future option. The [current API](../AUTH.md) uses email and password for all five demo roles, including the farmer. Farmers can already register through the API. Staff accounts are set up in advance, so O9 has no add button. There is no SMS service, sign-in screen or registration screen yet.
+Planned screens for every Dharti portal. The public pages (P1, P2, L1), Manager portal (M1 to M18) and Owner portal (O1 to O11) exist as a demo in [client](../../client/README.md), not connected to the API. The other portals are not built.
+
+The OTP screens in L1 and F1 show a future option. The [current API](../AUTH.md) uses email and password for all five demo roles, including the farmer. Farmers can already register through the API. Staff accounts are set up in advance, so O9 has no add button.
+
+**Agreed behavior** — Owner manages all roles; Manager manages all operational actions except Owner-only administration. Manager decides and approves downtime disputes. Mechanics see only assigned tickets and necessary supporting records. Operator work saves on the phone and uploads automatically when connectivity returns (or the app resumes where background execution is unavailable). Automatic missed-call capture through a telephony integration and offline work are P0 requirements. See [permissions](../PRD.md#role-permissions) and [sync/integration design](../HLD.md#required-p0-integrations).
+
+Portal navigation shows each role's usual workspace; Owner and Manager permissions also include the inherited actions above. The overview PNG is an older visual export; use the rebuilt Excalidraw file and these requirements for the current behavior.
 
 **To open** — Go to [excalidraw.com](https://excalidraw.com), choose **Open** and select [dharti-wireframes.excalidraw](dharti-wireframes.excalidraw).
 

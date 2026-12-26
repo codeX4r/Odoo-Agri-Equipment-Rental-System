@@ -2,7 +2,7 @@
 
 **Architecture** — One Node.js API (Express, TypeScript and Prisma) backed by PostgreSQL on Neon, with a separate web client. Redis holds only the short-lived sign-in and registration attempt counters. A single transaction can reserve a tractor, implement and operator together.
 
-**Status** — The [accounts API](AUTH.md), [mechanic API](API_CONTRACT.md#mechanic-endpoints-built) and [field work API](API_CONTRACT.md#operator-endpoints-built) run in `server/`. Sign-in supports email and password for staff and farmers. Farmers can register themselves. Staff accounts are set up in advance and controlled by the owner. The farmers API stores districts, farmer records and fields, with [researched bigha sizes](BIGHA.md) for 12 states. Operators can see assigned bookings, record work and diesel, check their hours and ask for leave. Photos of finished fields go to Cloudflare R2. The web client and the remaining rental modules in the diagram are planned.
+**Status** — The [accounts API](AUTH.md), [mechanic API](API_CONTRACT.md#mechanic-endpoints-built) and [field work API](API_CONTRACT.md#operator-endpoints-built) run in `server/`. Sign-in supports email and password for staff and farmers. Farmers can register themselves. Staff accounts are set up in advance and controlled by the owner. The farmers API stores districts, farmer records and fields, with [researched bigha sizes](BIGHA.md) for 12 states. Operators can see assigned bookings, record work and diesel, check their hours and ask for leave. Photos of finished fields go to Cloudflare R2. A demo website in `client/` shows the Manager and Owner screens with example data, not connected to the API. The remaining rental modules in the diagram are planned.
 
 ![Staff use one Node.js API with six modules backed by PostgreSQL and attachments, with optional farmer notifications.](diagrams/hld.svg)
 
@@ -13,9 +13,9 @@
 | Module | Owns | Uses |
 |---|---|---|
 | Accounts (built) | Farmer registration, staff and farmer sign-in, sessions, password changes and owner control of existing staff accounts | PostgreSQL, Redis for attempt limits |
-| Intake | Farmers, fields and district conversions (built), callback queue and groups (planned) | Staff accounts |
+| Intake | Farmers, fields and district conversions (built), callback queue, groups and automatic missed-call ingestion (planned) | Staff accounts, telephony webhooks |
 | Dispatch | Rates, availability, queue, travel buffers and reservations | Equipment and operator calendars, approved leave |
-| Field work (built) | Assigned work, measurements, downtime, photos, approval, disputes, fuel, work hours and operator leave | Confirmed booking |
+| Field work (built, except offline synchronization) | Assigned work, measurements, downtime, photos, approval, Manager dispute resolution, offline synchronization, fuel, work hours and operator leave | Confirmed booking, later operator phone storage |
 | Mechanic (built) | Shared breakdown queue, service plans, spares and repair history | Account sessions and PostgreSQL. Mechanics supply machine codes and readings directly. |
 | Fleet (planned) | Tool custody, deposits, equipment links, operator reports and dispatch blocks | Equipment register, jobs and maintenance tickets |
 | Finance | Invoices, receipts, balances and later wages, loans and subsidies | Approved jobs |
@@ -23,19 +23,28 @@
 
 ## How a rental moves through the system
 
-1. Staff convert a callback into a request linked to a farmer and field.
+1. A verified telephony event creates a missed-call request, or staff enter a request manually. Staff link it to a farmer and field.
 2. Dispatch reserves all required resources and saves the agreed rate. A Hindi confirmation becomes available after commit.
-3. The assigned operator records work. Farmer approval, or a manager or owner settling a dispute, locks the measurements used for billing.
+3. The assigned operator records work, saving locally when offline and automatically uploading when connected. Farmer approval, or an audited Manager/Owner resolution of a dispute, locks the measurements used for billing after server validation.
 4. Finance posts an invoice and applies receipts. Reports use its remaining balance.
 
 ## Reliability and access
 
 - Check the role on the server for every route. Limit operators and farmers to their own records in the query itself. Restrict attachments to authorized records.
 - Sessions are stored in PostgreSQL, so blocking a person or changing their role signs them out at once.
+- Enforce the [role hierarchy](PRD.md#role-permissions) on the server. Owner has all actions; Manager has all operational actions but no Owner-only administration. Operators see assigned jobs and mechanics see assigned tickets and necessary supporting records. Farmer access is restricted to their own records. Log privileged actions under the actual actor.
 - Keep booking and billing rules in shared server methods. Database constraints protect simultaneous writes.
 - Queue outbound messages with the business change. Retry failed delivery independently and expose failures to staff.
 - Back up PostgreSQL and the attachment store together. Test restoration before deployment.
 
-**Repository layout** — The API lives in `server/`. The staff portals, and later the public website and farmer portal, will live in `client/`.
+## Required P0 integrations
+
+Both are planned. The API already supports safe retries and job versions for offline work.
+
+**Offline operator client** — Use a service worker for the app shell and IndexedDB for assigned jobs, queued actions and photo blobs. Save locally before showing success. Retry automatically on reconnection and app resume; background sync is an enhancement where supported, not the only retry mechanism. Browser-closed uploads wait until the platform permits execution or the app reopens. Show pending, synced and needs-review states. Revalidate session, assignment and job state on the server; never silently overwrite a conflict or discard unsynced work. Local storage is scoped to the signed-in user and must not be exposed to a different account.
+
+**Telephony** — A business-number provider sends signed missed-call webhooks to the API. Verify signatures and freshness using the provider's supported mechanism, deduplicate by provider/event ID and commit the open request before acknowledging success. Provider retries and reconciliation recover failed events; staff can see capture failures and add a callback manually. Select and configure the provider, number and credentials before deployment; no provider is implemented yet.
+
+**Repository layout** — The API lives in `server/`. The website lives in `client/`, a static React, Vite, Tailwind and Motion app. It has the public landing page, request form, sign-in screen and the Manager and Owner portals. It is not connected to the API yet and shows demo data. Staff rules such as queue order, conflicts and billing run in the browser for the demo only and must move to the server. See the [design decisions](DESIGN.md). The P0 operator offline web client and the P2 farmer portal will also live in `client/`.
 
 [Requirements](PRD.md) · [Implementation details](LLD.md) · [API](API_CONTRACT.md)

@@ -1,0 +1,75 @@
+import { MotionConfig } from 'motion/react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { content, type Language } from './content'
+import { LandingPage } from './pages/LandingPage'
+import { PortalComingPage } from './pages/PortalComingPage'
+import { RequestPage } from './pages/RequestPage'
+import { SignInPage } from './pages/SignInPage'
+import { StaffStore } from './portal/StaffStore'
+import { Footer } from './sections/Footer'
+import { Header } from './sections/Header'
+import { useDocumentLanguage } from './useDocumentLanguage'
+
+// Farmers visiting the public site do not download the staff pages.
+const StaffPortal = lazy(() => import('./portal/StaffPortal'))
+
+/** The router does not scroll by itself. Go to the linked section, or to the top of a new page. */
+function ScrollToLocation() {
+  const { pathname, hash, key } = useLocation()
+
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+    else window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname, hash, key])
+
+  return null
+}
+
+type PublicLayoutProps = { language: Language; onSwitchLanguage: () => void }
+
+function PublicLayout({ language, onSwitchLanguage }: PublicLayoutProps) {
+  useDocumentLanguage(language)
+  const text = content[language]
+
+  return (
+    <div className="relative">
+      <div aria-hidden className="clouds absolute inset-x-0 top-0 h-[460px]" />
+      <Header text={text} onSwitchLanguage={onSwitchLanguage} />
+      <main className="relative">
+        <Outlet />
+      </main>
+      <Footer text={text} />
+    </div>
+  )
+}
+
+export default function App() {
+  // Farmers start in Hindi. Staff pages start in English and keep their own choice in StaffStore.
+  const [language, setLanguage] = useState<Language>('hi')
+  const text = content[language]
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <ScrollToLocation />
+        <StaffStore>
+          <Suspense>
+            <Routes>
+              <Route element={<PublicLayout language={language} onSwitchLanguage={() => setLanguage(language === 'hi' ? 'en' : 'hi')} />}>
+                {/* The key restarts the landing animations when the language changes. */}
+                <Route path="/" element={<LandingPage key={language} text={text} />} />
+                <Route path="/request" element={<RequestPage text={text} />} />
+                <Route path="/sign-in" element={<SignInPage text={text} />} />
+                <Route path="/portal/:role" element={<PortalComingPage text={text} />} />
+              </Route>
+              <Route path="/portal/manager/*" element={<StaffPortal role="manager" />} />
+              <Route path="/portal/owner/*" element={<StaffPortal role="owner" />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </StaffStore>
+      </BrowserRouter>
+    </MotionConfig>
+  )
+}

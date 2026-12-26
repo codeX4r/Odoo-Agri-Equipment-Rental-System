@@ -73,13 +73,14 @@ See the [authentication walkthrough](AUTH.md) for the order of checks and error 
 
 | Table | Key fields and constraints |
 |---|---|
-| request | phone, channel, received_at, group_id, status, booking_id. Allow incomplete callbacks. |
+| request | phone, channel, received_at, group_id, status, booking_id, provider, provider_event_id. Allow incomplete callbacks. Unique provider and event ID when present. |
 | resources, added column | status |
 | bookings, added column | group_id |
 | slots, added constraint | No overlap of active slots for one resource. Calendar blocks. |
 | invoice | unique job_id, farmer_id, quantity, rate, total, status. Balance = total less payments. |
 | payment | invoice_id, amount, method, unique UPI reference, received_at |
 | tool_loan | tool_id, farmer_id, due_date, returned_at, condition_out, condition_in, deposit, damage, refund |
+| maintenance_tickets, added column | mechanic_id, so mechanics see only their assigned tickets |
 
 ## State transitions
 
@@ -107,10 +108,28 @@ The leave steps, and the job steps up to approved, are built. The booking steps 
 ## Work and billing rules
 
 - Convert bigha using the configured district factor. Reject unknown factors. Use decimal quantities and round invoice lines to paise.
-- Require nondecreasing meter readings, a photo, and farmer confirmation or a manager or owner resolution of a dispute. Mark the booking complete on approval. A second invoice for the job is blocked.
+- Require nondecreasing meter readings and a completion photo. Approval requires farmer confirmation or Manager/Owner resolution of a disputed job. Resolution records final idle hours, actual actor, reason and server timestamp. It never fabricates farmer consent. Mark the booking complete on approval. A second invoice for the job is blocked.
 - Hourly quantity = meter end − meter start − approved idle hours. Reject idle time outside the meter difference. Acreage jobs use verified acres.
 - Seed drill example — 3 × ₹900 = ₹2,700. A ₹1,000 receipt reduces the invoice balance to ₹1,700. Credit is an outstanding balance.
 - Tool late days = max(0, local return date − due date). Charge separately. Refund = max(0, deposit − damage). Record excess damage separately.
 - Count income once per invoice line. For bundles, assign revenue to the primary machine by default. Utilization = working hours divided by available hours. Show unavailable when the denominator is zero.
+
+## Access rules
+
+Apply the [PRD permission hierarchy](PRD.md#role-permissions) in shared server methods and in every query. Owner has all actions. Manager inherits every operational action, including ticket assignment, work recording and approvals, but cannot use Owner-only administration. Operator access follows the job's currently assigned operator. The workshop is not there yet: all mechanics share one queue, and Owner and Manager have no access to it. Planned mechanic ticket access requires `mechanic_id` to match the signed-in mechanic; related machine history and parts access is limited to supporting assigned tickets. Lists, counts, search, attachments and exports must not reveal other tickets. Farmer access follows the authenticated farmer's records. Reassignment immediately changes server access, including on delayed offline writes. Audit the actual acting user and reason for privileged changes; never impersonate another role.
+
+## Offline work and replay
+
+The server side (replay, versions and access checks) is built. The phone side is planned.
+
+- Cache only assigned work and required supporting records in user-scoped IndexedDB. A service worker caches the app shell. Persist actions and photo blobs before showing a local-save confirmation; report quota/storage failures without claiming success.
+- Queue start, photo upload, finish and approval evidence in dependency order. Use local references until server IDs arrive. Each queued POST keeps its original idempotency key and payload through retries. Persist replay results on the server for the lifetime of the job so delayed retries cannot duplicate work.
+- Automatically retry on network return and app resume; retry in the background where supported. Do not promise uploads while the browser is closed on platforms that prevent it. Remove pending actions only after server acknowledgement; show unsynced counts and failures.
+- Use a server job `version` and reject stale mutations with 409. Fetch the latest version after each successful action. Recheck authorization, current assignment, readings, photos and state on replay. Preserve conflicting work for Manager review; approved/invoiced data cannot be silently changed. Expired sessions require sign-in before retry.
+- Offline farmer evidence remains pending until server validation. Billing is server-only and waits for accepted approval or dispute resolution. Do not clear unsynced work on logout or expose it to another account; retain it behind the originating user's sign-in and warn before any explicit deletion. Browser storage loss or device loss cannot be recovered before synchronization.
+
+## Missed-call ingestion (planned)
+
+Verify the telephony provider's webhook signature and timestamp before processing. Accept only missed calls for the configured business number, validate/normalize the caller number and store the provider's event ID and occurrence time. Insert one `open` request with channel `missed_call` in a transaction; use the original call time for `received_at`. A duplicate event returns the original result without a second request. Reject changed payloads under the same event ID. Do not merge separate calls merely because the phone number matches. Failed transactions return a retryable error; monitor provider delivery failures and reconcile missed events using the provider's supported delivery history. Owner and Manager can view failures and retry ingestion or add a manual callback.
 
 [API contract](API_CONTRACT.md) · [Summary](SUMMARY.md)

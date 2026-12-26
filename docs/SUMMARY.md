@@ -12,15 +12,19 @@ Operators can use the [field work API](API_CONTRACT.md#operator-endpoints-built)
 
 ## What we will build
 
-1. **Book** — Save farmers and fields once, convert local bigha to acres, capture missed calls and agree group rates.
+1. **Book** — Save farmers and fields once, convert local bigha to acres, automatically capture missed calls through a telephony integration and agree group rates.
 2. **Schedule** — Show a fair queue, reserve machines, attachments and operators together, and allow for travel, rain and breakdowns.
-3. **Verify work** — Record meter readings, acres, downtime, diesel, photos and farmer approval on a phone.
+3. **Verify work** — Save readings, acres, downtime, photos and farmer approval on the operator phone even offline, then automatically upload when connected. Manager resolves and approves downtime disputes. Add diesel logging in P1.
 4. **Collect payment** — Bill verified work, record cash or UPI, and follow up on credit balances.
 5. **Manage the fleet** — Track tool returns, deposits, repairs, spare parts and straw reaper follow-ups.
 6. **Review performance** — Report utilization, costs, income, wages, loans, subsidies and dues.
 
 **First demo** — A manager books a tractor, seed drill and operator. The farmer confirms 3 acres at ₹900 per acre. A ₹2,700 bill and ₹1,000 UPI payment leave ₹1,700 due.
 
+**Access (agreed)** — Owner manages all actions. Manager manages all operational roles except Owner-only administration. Operators access assigned jobs; mechanics access assigned tickets; farmers access their own records. See the [role permissions](PRD.md#role-permissions).
+
+**Still to connect** — The public landing page, request form, sign-in screen, Manager portal and Owner portal exist in `client/` as a demo. They show example data, do not check real accounts and lose changes on reload. They do not use the API yet. The mechanic, operator and farmer screens, dispatch, billing, offline sync and telephony capture are not built.
+
 ## Project documents
 
-[Product requirements](PRD.md) · [High-level design](HLD.md) · [Low-level design](LLD.md) · [API contract](API_CONTRACT.md) · [Wireframes](wireframes/README.md)
+[Product requirements](PRD.md) · [High-level design](HLD.md) · [Low-level design](LLD.md) · [API contract](API_CONTRACT.md) · [Website design](DESIGN.md) · [Wireframes](wireframes/README.md)

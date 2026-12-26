@@ -12,6 +12,10 @@ The P1 fleet integrations below still need operator reports and readings, attach
 
 Managers handle intake, dispatch and collections. Operators record assigned work on phones. Farmers confirm measurements and receive messages and bills. Mechanics maintain the fleet. Owners control access, pricing and financial reporting.
 
+### Website available today
+
+The website has a public landing page, request form, sign-in screen and demo Manager and Owner portals. It is not connected to the API. The form checks answers but does not send or save them. Changes in the portals stay in the browser until reload, without real sign-in or access control.
+
 ### Sign-in available today
 
 The [API](AUTH.md) accepts email and password for the owner, manager, operator, mechanic and demo farmer. All five can view their own account, change their password and sign out. Only the owner can list and edit staff. The staff list excludes farmers.
@@ -28,14 +32,28 @@ Managers and owners can save farmers and fields, and find them by name, village 
 
 Through the API, operators can see their assigned bookings, record meter readings, time lost, acres and photos, capture the farmer's answer, log diesel, see their hours and ask for leave. A manager or owner settles disputes and decides leave. Repeating a request after a lost connection does not record the work twice. Breakdown reports, operator pay, the phone screens, dispatch and billing are planned, so bookings come from demo data for now.
 
+## Role permissions
+
+These are agreed requirements. The built workshop does not follow this yet: every mechanic sees the whole shared queue, tickets have no assigned mechanic, and Owner and Manager get 403.
+
+- Owner can perform every role's actions across all records, including Owner-only administration.
+- Manager can perform all operational actions across records, including operator, mechanic and farmer actions. Owner-only administration remains unavailable: staff accounts and roles, standard rates and district factors, business-wide financial reports, payroll administration, loans and subsidies. Managers may set group rates and handle operational invoices, payments and expenses.
+- Operator can perform only operator actions on assigned jobs and access the related booking, field and farmer details needed for that work.
+- Mechanic can see and update only tickets assigned to them, with the machine history and parts information needed for those tickets. Unassigned and other mechanics' tickets are hidden; Owner or Manager assigns and reassigns tickets.
+- Farmer can perform only farmer actions on their own fields, requests, bookings, approvals, bills and tool rentals when self-service launches in P2.
+- Owner and Manager act under their own identities; delegated actions retain the acting user, reason and any actual farmer confirmation in the audit history. The same permissions apply to screens, APIs, attachments, exports and offline synchronization.
+
+Manager decides and approves disputed downtime, recording the final idle hours and a reason. Owner can also perform this action. A disputed job cannot be billed until this decision is saved; an authorized resolution can replace farmer confirmation, but must never be recorded as farmer consent.
+
 ## Delivery priorities
 
 | Release | Required capability | Acceptance check |
 |---|---|---|
-| P0 · Intake | Staff sign-in, role permissions, farmer and field records, phone, missed call, WhatsApp and group requests | A missed call stays visible until resolved. A returning farmer can reuse a field saved in acres using its district conversion. |
+| P0 · Intake | Staff sign-in, role permissions, farmer and field records, phone, automatic missed-call capture through a telephony integration, WhatsApp and group requests | An authenticated missed-call event creates one open request; delivery retries do not duplicate it. Failed capture is visible to staff and can be retried. A returning farmer can reuse a saved field. |
 | P0 · Dispatch | Equipment register, availability, queue order, group pricing, travel, operator leave and rain rescheduling | Two simultaneous requests for one tractor yield one reservation. Staff see the conflict and retain the other request in the queue. |
 | P0 · Confirmation | Prepare a simple Hindi message with service, date, time and agreed rate | Staff can share the message manually and regenerate it after a schedule change. |
-| P0 · Field work | Record meter start/end, excluded downtime, actual acres, completion photo, farmer approval and dispute resolution by a manager or owner | Work cannot be billed before farmer approval or a recorded dispute resolution. A 4-hour meter difference with 1 approved idle hour bills 3 hours. |
+| P0 · Field work | Record meter start/end, excluded downtime, actual acres, completion photo, farmer approval and Manager dispute resolution | Work cannot be billed before farmer approval or an audited Manager/Owner dispute resolution. A 4-hour meter difference with 1 approved idle hour bills 3 hours. |
+| P0 · Offline work | Cache assigned jobs and automatically save readings, photos, notes and approval evidence on the operator phone; automatically upload when connected | Work survives closing and reopening the app. Reconnection syncs each action once in order. Conflicts and expired sessions retain local work for review or sign-in; billing waits for server approval. |
 | P0 · Collections | Itemized GST-exempt farm hire, cash, UPI, partial payments, credit and reminders | Three seed-drilled acres cost ₹2,700. Collecting ₹1,000 leaves ₹1,700 due. A retried payment counts once. |
 | P1 · Tools | Track custody, checkout and return condition, overdue days, damage and refunds | Three days late appear separately. ₹250 damage against ₹1,000 leaves ₹750 refundable. |
 | P1 · Fleet | Log diesel per job and machine, service by engine hours, stock spares and report breakdowns | A breakdown alerts the mechanic, blocks new assignments and identifies affected farmers for notification. |
@@ -51,8 +69,8 @@ Through the API, operators can see their assigned bookings, record meter reading
 | Combine harvester | ₹2,000/acre |
 | Small tool | ₹300/day plus ₹1,000 refundable deposit |
 
-**Decisions to confirm** — District conversion factors ([researched values](BIGHA.md) need a local check), travel times and late-day rates. Keep these configurable. The MVP records payments manually and requires no payment gateway or farmer account.
+**Decisions to confirm** — District conversion factors ([researched values](BIGHA.md) need a local check), travel times, late-day rates and whether operator travel/waiting time is paid. Keep confirmed business values configurable. The telephony provider, business number and credentials remain deployment prerequisites; automatic capture is required in P0. The MVP records payments manually and requires no payment gateway or farmer account.
 
-**Screens** — The [wireframes](wireframes/README.md) show planned screens for every role, marked with the release priorities above. Offline use on operator phones is a proposal shown there and is not yet a requirement.
+**Screens** — The [wireframes](wireframes/README.md) show planned screens for every role, marked with the release priorities above. Offline operator work and automatic missed-call capture are required in P0.
 
 [Summary](SUMMARY.md) · [Architecture](HLD.md)
