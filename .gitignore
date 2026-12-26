@@ -1,1 +1,7 @@
 __pycache__/
+.agents
+.env
+AGENTS.md
+skills-lock.json
+AGENTS.md
+
