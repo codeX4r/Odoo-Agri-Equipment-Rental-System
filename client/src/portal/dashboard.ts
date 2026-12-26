@@ -44,22 +44,3 @@ export const breakdownsOf = ({ machines, bookings }: Data) =>
       code,
       bookings: bookings.filter(({ status, requeued }) => status === 'Queued' && requeued?.startsWith(code)).map(({ id }) => `BK-${id}`),
     }))
-
-/** Finds farmers by name, phone digits or booking number. */
-export function searchFarmers({ farmers, bookings }: Data, query: string) {
-  const text = query.trim().toLowerCase()
-  if (text.length < 2) return []
-  const digits = /^[\d\s+]+$/.test(text) ? text.replace(/\D/g, '') : ''
-
-  return farmers
-    .map((farmer) => ({
-      ...farmer,
-      bookings: bookings.filter((booking) => booking.farmer_id === farmer.id).map((booking) => `BK-${booking.id}`),
-    }))
-    .filter(
-      (farmer) =>
-        farmer.name.toLowerCase().includes(text) ||
-        farmer.bookings.some((code) => code.toLowerCase() === text) ||
-        (digits.length >= 2 && farmer.phone.replace(/\s/g, '').includes(digits)),
-    )
-}

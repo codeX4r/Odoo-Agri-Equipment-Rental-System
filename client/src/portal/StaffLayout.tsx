@@ -49,7 +49,7 @@ export function StaffLayout({ role, children }: { role: Role; children: ReactNod
   const home = `/portal/${role}`
   const { pathname } = useLocation()
   const isOffice = role === 'manager' || role === 'owner'
-  const isSample = isOffice && !menus[role].some(({ path, live }) => live && pathname === `${home}/${path}`)
+  const isSample = isOffice && !menus[role].some(({ path, live }) => live && `${pathname}/`.startsWith(`${home}/${path}/`))
   const account = (
     <>
       {user?.role === 'owner' && (

@@ -5,7 +5,7 @@ import { nextId } from '../actions'
 import { nowText, type Data, type Request } from '../data'
 import { farmerByPhone, isOpen } from '../rules'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton, TextLink } from '../ui'
+import { Button, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton } from '../ui'
 
 const updateRequest = (data: Data, id: number, change: Partial<Request>): Data => ({
   ...data,
@@ -51,7 +51,7 @@ function RequestDetails({ request }: { request: Request }) {
           [t('Phone', 'फ़ोन'), request.phone],
           [
             t('Saved farmer', 'सहेजा किसान'),
-            farmer ? <TextLink to={managerPath(`farmers/${farmer.id}`)}>{farmer.name}</TextLink> : t('New number', 'नया नंबर'),
+            farmer ? farmer.name : t('New number', 'नया नंबर'),
           ],
           [t('Need', 'ज़रूरत'), request.need],
           ...(request.reason ? [[t('Closed because', 'बंद करने का कारण'), request.reason] as [string, string]] : []),

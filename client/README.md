@@ -1,6 +1,6 @@
 # Client
 
-The public website and the portals for Dharti Agri Rentals. Sign-in and the farmer, operator and mechanic portals use the [API](../docs/API_CONTRACT.md). So do the manager page "Leave & disputes" and the owner page "Users & roles". The other manager and owner pages show example data.
+The public website and the portals for Dharti Agri Rentals. Sign-in and the farmer, operator and mechanic portals use the [API](../docs/API_CONTRACT.md). So do the manager pages "Farmers & fields", "Diesel" and "Leave & disputes", the owner pages "Users & roles" and "Diesel & expenses", the bigha sizes on "Rates & districts", and the farmer search in the header. The other manager and owner pages, the standard rates and the season costs show example data.
 
 Start the [server](../server/README.md) first with `npm run dev` in `server/`. Then, here:
 

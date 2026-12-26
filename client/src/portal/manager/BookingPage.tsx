@@ -79,7 +79,7 @@ export function BookingPage() {
           <PanelTitle action={<Status value={booking.status} />}>{t('Booking', 'बुकिंग')}</PanelTitle>
           <Facts
             items={[
-              [t('Farmer', 'किसान'), <TextLink key="farmer" to={managerPath(`farmers/${farmer.id}`)}>{farmer.name}</TextLink>],
+              [t('Farmer', 'किसान'), farmer.name],
               [t('Field', 'खेत'), `${label(field.crop)}, ${acres(field.area_acres)} ${t('acres', 'एकड़')}`],
               [isQueued ? t('Date wanted', 'कब चाहिए') : t('Date', 'तारीख़'), day(booking.date)],
               ...(booking.start === undefined

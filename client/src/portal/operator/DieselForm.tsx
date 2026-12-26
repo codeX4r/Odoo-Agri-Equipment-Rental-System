@@ -4,7 +4,7 @@ import { Problem } from '../liveUi'
 import { useStaff } from '../staff'
 import { Input, Note, Panel, PanelTitle, StaffForm } from '../ui'
 
-export type Fill = { id: number; equipment: string; job_id: number | null; litres: string; cost: string; filled_at: string }
+export type Fill = { id: number; equipment_id: number; equipment: string; job_id: number | null; litres: string; cost: string; filled_at: string }
 type Props = { title: string; target?: { job_id: number }; machines?: { value: string; label: string }[]; onSaved?: () => void }
 
 /** Diesel for one job, or for a machine chosen from the list. */

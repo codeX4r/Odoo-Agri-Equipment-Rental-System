@@ -1,7 +1,7 @@
 import type { Role } from '../signInForm'
 import type { Words } from './data'
 
-/** `live` marks manager and owner pages that show real records. The rest of theirs still show samples. */
+/** `live` marks manager and owner pages that show real records. A part of such a page that still shows samples has a `SampleTag`. */
 type MenuItem = { path: string; name: Words; live?: true }
 
 /** Menu order. `path` follows /portal/ and the role. */
@@ -13,10 +13,10 @@ export const menus: Record<Role, MenuItem[]> = {
     { path: 'queue', name: ['Queue', 'कतार'] },
     { path: 'schedule', name: ['Schedule', 'समय-सारणी'] },
     { path: 'groups', name: ['Groups', 'समूह'] },
-    { path: 'farmers', name: ['Farmers & fields', 'किसान और खेत'] },
+    { path: 'farmers', name: ['Farmers & fields', 'किसान और खेत'], live: true },
     { path: 'jobs', name: ['Jobs', 'काम'] },
     { path: 'invoices', name: ['Invoices', 'बिल'] },
-    { path: 'expenses', name: ['Diesel', 'डीज़ल'] },
+    { path: 'expenses', name: ['Diesel', 'डीज़ल'], live: true },
     { path: 'tools', name: ['Tool rentals', 'औज़ार किराया'] },
     { path: 'harvest', name: ['Harvest follow-up', 'कटाई के बाद संपर्क'] },
     { path: 'messages', name: ['Messages', 'संदेश'] },
@@ -27,9 +27,9 @@ export const menus: Record<Role, MenuItem[]> = {
     { path: 'profit', name: ['Machine profit', 'मशीन से कमाई'] },
     { path: 'dues', name: ['Dues by village', 'गाँव का बकाया'] },
     { path: 'equipment', name: ['Equipment', 'मशीनें'] },
-    { path: 'rates', name: ['Rates & districts', 'दर और ज़िले'] },
+    { path: 'rates', name: ['Rates & districts', 'दर और ज़िले'], live: true },
     { path: 'pay', name: ['Operator pay', 'ऑपरेटर का वेतन'] },
-    { path: 'expenses', name: ['Diesel & expenses', 'डीज़ल और ख़र्च'] },
+    { path: 'expenses', name: ['Diesel & expenses', 'डीज़ल और ख़र्च'], live: true },
     { path: 'loans', name: ['Loans & subsidy', 'क़र्ज़ और सब्सिडी'] },
     { path: 'users', name: ['Users & roles', 'उपयोगकर्ता'], live: true },
     { path: 'reports', name: ['Reports', 'रिपोर्ट'] },

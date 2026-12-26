@@ -22,8 +22,8 @@ People sign in on the website with a real account, and each person can open only
 | Farmer | Own details and fields | Requests, bookings, bills and tool hire |
 | Operator | Assigned work, photo, farmer's answer, diesel, hours and leave | Offline work, breakdown reports and pay |
 | Mechanic | Repairs, service plan, spare parts and machine history | Assigned tickets |
-| Manager | Leave requests and disputed work | All other pages. Their changes are lost on reload. |
-| Owner | Accounts: stop, allow again and temporary password | All other pages. Their changes are lost on reload. |
+| Manager | Farmers and fields, diesel, leave requests and disputed work | All other pages. Their changes are lost on reload. |
+| Owner | Accounts: stop, allow again and temporary password. Bigha sizes by district and diesel. | All other pages, the standard rates and the season costs. Their changes are lost on reload. |
 
 ### Sign-in available today
 
@@ -35,7 +35,7 @@ A rental will still be possible without a farmer account. SMS codes remain plann
 
 ### Farmer records available today
 
-Through the API, managers and owners can save farmers and fields, and find them by name, village or phone. Bigha is converted to acres once using the district factor. A signed-in farmer can add their own profile and fields on the website. Staff link a returning farmer's account after a phone call. Requests, booking creation, bills and tool hire are not built yet.
+On the “Farmers & fields” page, managers and owners can save and correct farmers and fields, and find farmers by name, village or phone. Bigha is converted to acres once using the district factor. A signed-in farmer can add their own profile and fields on the website. Staff link a returning farmer's account after a phone call. Requests, booking creation, bills and tool hire are not built yet.
 
 ### Field work available today
 

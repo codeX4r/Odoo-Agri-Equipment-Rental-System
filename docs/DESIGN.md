@@ -105,7 +105,7 @@ The Manager portal follows wireframes M1 to M18, the Owner portal O1 to O11, the
 - **Figures:** work them out from the records. Never type a total into the page.
 - **Tables:** use `DataTable`. It adds search, filters and CSV export when asked. Below 1024px each row becomes a block with a label above each value.
 - **Forms:** use `StaffForm` and `Input`. They open inside the page, and the browser checks required values and limits. Changes that need a reason always ask for it.
-- **Real records:** load with `useLoad` and save with `useSend` from [live.ts](../client/src/portal/live.ts). Show `Waiting` while loading and `Problem` for errors. Load again after saving. A manager or owner page that uses real records gets `live: true` in [menus.ts](../client/src/portal/menus.ts), which hides the “Sample data” tag.
+- **Real records:** load with `useLoad` and save with `useSend` from [live.ts](../client/src/portal/live.ts). Show `Waiting` while loading and `Problem` for errors. Load again after saving. A manager or owner page that uses real records gets `live: true` in [menus.ts](../client/src/portal/menus.ts), which hides the “Sample data” tag. A part of that page that still shows samples has its own `SampleTag`.
 - **After a change to example data:** a `sky` notice confirms it and says that demo changes are lost on reload. Every such change goes in the activity log.
 - **Phones:** the menu opens from a button. Only the schedule scrolls sideways.
 - **Messages to farmers:** show the full Hindi text before sharing. WhatsApp opens without a number, because the demo numbers are not real.

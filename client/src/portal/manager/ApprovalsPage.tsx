@@ -15,7 +15,7 @@ async function loadDisputes() {
   return works.filter((work): work is { booking: Booking; job: Job } => work.job?.status === 'disputed')
 }
 
-/** Real answers to operators. Unlike the other manager pages, these are saved on the server. */
+/** Real answers to operators, saved on the server. */
 export function ApprovalsPage() {
   const { t, label } = useStaff()
   const { date } = useDates()
@@ -46,7 +46,7 @@ export function ApprovalsPage() {
   return (
     <>
       <PageHead title={t('Leave & disputes', 'छुट्टी और विवाद')} body={t('Requests from operators', 'ऑपरेटरों के अनुरोध')} />
-      <Note>{t('These are real records and your answers are saved. The other manager pages still show sample data.', 'ये असली रिकॉर्ड हैं और आपके जवाब सहेजे जाते हैं। मैनेजर के बाकी पेज अभी नमूना डेटा दिखाते हैं।')}</Note>
+      <Note>{t('These are real records and your answers are saved.', 'ये असली रिकॉर्ड हैं और आपके जवाब सहेजे जाते हैं।')}</Note>
       <div role="status">{done && <Note>{done}</Note>}</div>
       <Problem error={failure} />
       <Panel>

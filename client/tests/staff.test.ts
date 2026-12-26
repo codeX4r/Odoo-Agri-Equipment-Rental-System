@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { addBooking, addFarmer, addField, assignBooking, billJob, finishJob, giveOutTool, payInvoice, remindAll, requeueBookings, startJob, takeBackTool } from '../src/portal/actions.ts'
 import { toCsv } from '../src/portal/csv.ts'
-import { breakdownsOf, decisionsFor, jobsToday, searchFarmers } from '../src/portal/dashboard.ts'
+import { breakdownsOf, decisionsFor, jobsToday } from '../src/portal/dashboard.ts'
 import { addDays, daysBetween, demoData, fromInputDate, toInputDate } from '../src/portal/data.ts'
 import { messageText } from '../src/portal/messages.ts'
 import { billOf, bookingOf, dueOf, duesByVillage, findConflicts, freeOptions, invoiceStatus, leftOver, owing, queueOf, settleTool, sum, toAcres, toolsInStore, totalOf } from '../src/portal/rules.ts'
@@ -30,14 +30,6 @@ test('money owed leaves out paid bills and adds up by village', () => {
     { label: 'Tonk Khurd', value: 2500 },
     { label: 'Sanwer', value: 1700 },
   ])
-})
-
-test('search finds farmers by name, phone and booking number', () => {
-  const names = (query: string) => searchFarmers(demoData, query).map((farmer) => farmer.name)
-  assert.deepEqual(names('FARMER 12'), ['Demo Farmer 12'])
-  assert.deepEqual(names('9000000108'), ['Demo Farmer 8'])
-  assert.deepEqual(names('bk-42'), ['Demo Farmer 1'])
-  for (const query of ['BK-4', ' ', '+ ', 'nobody']) assert.deepEqual(names(query), [], query)
 })
 
 test('days convert to input dates and back, across months', () => {

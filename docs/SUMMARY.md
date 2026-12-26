@@ -6,11 +6,11 @@ Dharti Agri Rentals serves about 1,200 farmers across 40 villages near Indore. R
 
 **Available now** — The [authentication API](AUTH.md) supports email and password for four staff roles and a demo farmer. Farmers can create their own accounts. Staff accounts are set up in advance and controlled by the owner. The website signs people in with these accounts and opens the portal for their role.
 
-Farmers can save their details and fields in the farmer portal, with bigha converted to acres. Staff can manage farmer records through the API.
+Farmers can save their details and fields in the farmer portal, with bigha converted to acres. Managers and owners can find, add and correct farmers and their fields on the website, and connect a farmer's own account to the record. The owner sets the bigha size of each district.
 
 Mechanics can use the mechanic portal and [workshop API](API_CONTRACT.md#mechanic-endpoints-built) to report breakdowns, track repairs, plan service by engine hours, manage spare parts and review machine history. Meter readings are entered manually.
 
-Operators can use the operator portal and [field work API](API_CONTRACT.md#operator-endpoints-built) to record their assigned work, photos and diesel, see their hours and ask for leave. This needs a connection for now. Managers and owners answer leave requests and disputes on the website.
+Operators can use the operator portal and [field work API](API_CONTRACT.md#operator-endpoints-built) to record their assigned work, photos and diesel, see their hours and ask for leave. This needs a connection for now. Managers and owners answer leave requests and disputes, and note diesel, on the website.
 
 ## What we will build
 
@@ -25,7 +25,7 @@ Operators can use the operator portal and [field work API](API_CONTRACT.md#opera
 
 **Access (agreed)** — Owner manages all actions. Manager manages all operational roles except Owner-only administration. Operators access assigned jobs; mechanics access assigned tickets; farmers access their own records. See the [role permissions](PRD.md#role-permissions).
 
-**Still to connect** — Except for “Leave & disputes” and “Users & roles”, the Manager and Owner pages show example data and lose changes on reload. The public request form does not send anything. Booking creation, dispatch, billing, offline sync and telephony capture are not built.
+**Still to connect** — The Manager pages “Farmers & fields”, “Diesel” and “Leave & disputes” and the Owner pages “Users & roles”, “Diesel & expenses” and the bigha sizes save real records. The other Manager and Owner pages, the standard rates and the season costs show example data and lose changes on reload. The public request form does not send anything. Booking creation, dispatch, billing, offline sync and telephony capture are not built.
 
 ## Project documents
 

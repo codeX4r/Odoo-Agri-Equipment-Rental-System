@@ -1,0 +1,41 @@
+import { useSend } from '../live'
+import { Problem } from '../liveUi'
+import { useStaff } from '../staff'
+import { Input, Panel, PanelTitle, StaffForm } from '../ui'
+import type { District, FarmerField } from './farmer'
+
+/** `path` is where this farmer's fields are saved. Without `field` it adds a new one. */
+type Props = { path: string; district: District; field?: FarmerField; onSaved: () => void; onCancel: () => void }
+
+export function FieldForm({ path, district, field, onSaved, onCancel }: Props) {
+  const { t, label } = useStaff()
+  const { send, busy, failure } = useSend()
+  const factor = Number(district.acres_per_bigha)
+
+  async function save({ crop, input_area, unit }: Record<string, string>) {
+    // Unchanged sizes are left out, so the saved bigha size of an old field stays.
+    const size = field && Number(field.input_area) === Number(input_area) && field.unit === unit ? {} : { input_area, unit }
+    const saved = field ? await send(`${path}/${field.id}`, { crop, ...size }, { method: 'PATCH' }) : await send(path, { crop, input_area, unit })
+    if (saved) onSaved()
+  }
+
+  return (
+    <Panel>
+      <PanelTitle>{field ? t('Change field', 'खेत बदलें') : t('New field', 'नया खेत')}</PanelTitle>
+      <StaffForm submit={t('Save field', 'खेत सहेजें')} busy={busy} onSubmit={save} onCancel={onCancel}>
+        <Input name="crop" label={t('Crop', 'फ़सल')} defaultValue={field?.crop} maxLength={50} />
+        <Input name="input_area" type="number" label={t('Size', 'आकार')} defaultValue={field?.input_area} min={0.01} max={99999} step={0.01} />
+        <Input
+          name="unit"
+          label={t('Unit', 'इकाई')}
+          defaultValue={field?.unit ?? 'bigha'}
+          options={(['bigha', 'acre'] as const).map((value) => ({ value, label: label(value) }))}
+          hint={t(`In ${district.name}, 1 bigha is counted as ${factor} acre.`, `${district.name} में 1 बीघा ${factor} एकड़ गिना जाता है।`)}
+        />
+      </StaffForm>
+      <div className="mt-4">
+        <Problem error={failure} />
+      </div>
+    </Panel>
+  )
+}

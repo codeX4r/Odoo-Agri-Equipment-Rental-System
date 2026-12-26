@@ -17,6 +17,7 @@ const problems: Record<string, Words> = {
   LEAVE_OVERLAP: ['Leave is already requested for some of these days.', 'इनमें से कुछ दिनों की छुट्टी पहले ही माँगी गई है।'],
   PAST_DATE: ['Leave cannot start in the past.', 'छुट्टी बीते दिन से शुरू नहीं हो सकती।'],
   PHONE_KNOWN: ['This phone number is already saved with us. Call the office to connect your account.', 'यह नंबर हमारे पास पहले से है। खाता जोड़ने के लिए दफ़्तर में फ़ोन करें।'],
+  ALREADY_EXISTS: ['This is already saved. Check the phone number or the name.', 'यह पहले से सहेजा हुआ है। फ़ोन नंबर या नाम जाँचें।'],
   AREA_TOO_SMALL: ['The field must be at least 0.01 acre.', 'खेत कम से कम 0.01 एकड़ का होना चाहिए।'],
   INVALID_INPUT: ['Please check what you typed.', 'कृपया लिखी हुई जानकारी जाँचें।'],
 }
@@ -40,6 +41,12 @@ export function Problem({ error }: { error: unknown }) {
       {detail ? `${language === 'hi' ? 'नहीं हुआ: ' : ''}${detail}` : t(...known)}
     </p>
   )
+}
+
+/** Marks one part of a page that is not connected yet, when the rest of the page shows real records. */
+export function SampleTag() {
+  const { t } = useStaff()
+  return <span className="rounded-full bg-amber px-2 py-0.5 text-xs font-semibold">{t('Sample data', 'नमूना डेटा')}</span>
 }
 
 /** Shown until the first answer arrives. */
