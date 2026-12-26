@@ -58,15 +58,11 @@ export function HeroTitle({ lines, delay }: { lines: Piece[][]; delay: number })
 
 type HeadingProps = {
   lines: string[]
-  /** The start of a line that a small tractor draws a box around. */
-  boxed?: string
   className?: string
   as?: 'h1' | 'h2'
 }
 
-const withBox = (line: string, boxed?: string): Piece[] => (boxed && line.startsWith(boxed) ? [{ boxed }, line.slice(boxed.length).trim()] : [line])
-
-export function Heading({ lines, boxed, className = '', as = 'h2' }: HeadingProps) {
+export function Heading({ lines, className = '', as = 'h2' }: HeadingProps) {
   const Tag = motion[as]
 
   return (
@@ -79,7 +75,7 @@ export function Heading({ lines, boxed, className = '', as = 'h2' }: HeadingProp
       viewport={inView}
     >
       {lines.map((line) => (
-        <Line key={line} pieces={withBox(line, boxed)} />
+        <Line key={line} pieces={[line]} />
       ))}
     </Tag>
   )

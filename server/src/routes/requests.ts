@@ -13,7 +13,7 @@ import { OFFICE } from "../lib/work.js";
 /** Calls, missed calls, WhatsApp and the website form in one inbox. Nothing leaves it without a booking or a reason. */
 export const requestsRouter = Router();
 
-const machine = z.enum(["rotavator", "seed_drill", "harvester", "straw_reaper", "tool"]);
+const machine = z.enum(["tractor", "rotavator", "seed_drill", "harvester", "straw_reaper", "tool"]);
 const details = {
   phone,
   name: personName.optional(),
@@ -74,8 +74,9 @@ const view = (r: Row, farmer: Known) => ({
 
 async function views(tx: Prisma.TransactionClient, rows: Row[]) {
   const farmers = await tx.farmer.findMany({ where: { phone: { in: rows.map((r) => r.phone) } }, select: { id: true, name: true, village: true, phone: true } });
+  const byPhone = new Map(farmers.map((f) => [f.phone, f]));
   return rows.map((r) => {
-    const f = farmers.find((x) => x.phone === r.phone);
+    const f = byPhone.get(r.phone);
     return view(r, f && { id: f.id, name: f.name, village: f.village });
   });
 }
@@ -85,14 +86,13 @@ requestsRouter.get("/", requireRole(...OFFICE), async (req, res) => {
   const where = status === "open" ? isOpen : { status: status === "converted" ? ("CONVERTED" as const) : ("CLOSED" as const) };
   // Open requests are answered oldest first. The others are history.
   const orderBy: Prisma.RequestOrderByWithRelationInput[] = [{ receivedAt: status === "open" ? "asc" : "desc" }, { id: "asc" }];
-  const [rows, open, converted, closed] = await Promise.all([
+  const [rows, byStatus] = await Promise.all([
     db.request.findMany({ where, include: requestParts, orderBy, take: limit + 1, ...(cursor && { cursor: { id: cursor }, skip: 1 }) }),
-    db.request.count({ where: isOpen }),
-    db.request.count({ where: { status: "CONVERTED" } }),
-    db.request.count({ where: { status: "CLOSED" } }),
+    db.request.groupBy({ by: ["status"], _count: true }),
   ]);
+  const count = (...wanted: string[]) => byStatus.reduce((sum, s) => sum + (wanted.includes(s.status) ? s._count : 0), 0);
   const page = paged(rows, limit, (r) => r);
-  res.json({ items: await views(db, page.items), next_cursor: page.next_cursor, counts: { open, converted, closed } });
+  res.json({ items: await views(db, page.items), next_cursor: page.next_cursor, counts: { open: count(...isOpen.status.in), converted: count("CONVERTED"), closed: count("CLOSED") } });
 });
 
 requestsRouter.get("/:id", requireRole(...OFFICE), async (req, res) => {

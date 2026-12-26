@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { api, ApiError, onSignedOut, setCsrfToken, type Session, type SessionUser } from './api'
+import { PortalShimmer } from './components/Shimmer'
 import { canOpen, homeOf, SessionContext, useSession } from './session'
 import type { Role } from './signInForm'
 
@@ -39,7 +40,7 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
   const { user, left } = useSession()
   const { pathname } = useLocation()
 
-  if (user === undefined) return null
+  if (user === undefined) return <PortalShimmer />
   if (!user) return <Navigate to="/sign-in" replace state={left ? null : { from: pathname }} />
   if (user.must_change_password || !canOpen(user, role)) return <Navigate to={homeOf(user)} replace />
   return children

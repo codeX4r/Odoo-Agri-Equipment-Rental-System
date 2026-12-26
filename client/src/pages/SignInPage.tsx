@@ -115,7 +115,7 @@ export function SignInPage({ text }: { text: Content }) {
                     setTab('signIn')
                     setDemoEmail(`${role}@dharti.example`)
                   }}
-                  className="inline-flex cursor-pointer min-h-11 items-center rounded-full border border-dashed border-ink px-4 text-sm font-semibold transition-colors hover:bg-amber"
+                  className="inline-flex cursor-pointer min-h-11 items-center rounded-full border border-ink/60 bg-white px-4 text-sm font-semibold transition-colors hover:bg-amber"
                 >
                   {page.roles[role].name}
                 </button>

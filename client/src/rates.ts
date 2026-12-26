@@ -3,8 +3,8 @@ export const rates = [
   { service: 'rotavator', rupees: 1000, photo: 'rotavator', confirmed: true },
   { service: 'seedDrill', rupees: 900, photo: 'seed-drill', confirmed: true },
   { service: 'harvester', rupees: 2000, photo: 'harvester', confirmed: true },
-  { service: 'strawReaper', rupees: 800, art: 'straw', confirmed: false },
-  { service: 'tool', rupees: 300, art: 'sprayer', confirmed: true },
+  { service: 'strawReaper', rupees: 800, art: 'straw-reaper', confirmed: false },
+  { service: 'tool', rupees: 300, photo: 'sprayer', confirmed: true },
 ] as const
 
 export const seedDrillRate = rates[1].rupees

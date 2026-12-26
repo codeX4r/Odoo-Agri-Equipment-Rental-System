@@ -1,7 +1,8 @@
 import type { Request } from "express";
-import type { Basis, Job, Prisma, ResourceKind, Service, User } from "../generated/prisma/client.js";
+import { Prisma, type Basis, type Job, type ResourceKind, type Service, type User } from "../generated/prisma/client.js";
 import { ApiError } from "./errors.js";
-import { fromDate } from "./input.js";
+import { buffersFor, holdsAfter, isHire } from "./hire.js";
+import { fromDate, localDay } from "./input.js";
 
 export const OFFICE = ["OWNER", "MANAGER"] as const;
 export const FIELD_WORK = [...OFFICE, "OPERATOR"] as const;
@@ -22,7 +23,7 @@ export const bookingParts = {
   },
 } satisfies Prisma.BookingInclude;
 export const jobParts = {
-  booking: { select: { basis: true, rate: true } },
+  booking: { select: { basis: true, rate: true, units: true } },
   photos: { select: { id: true, filename: true, contentType: true, uploadedAt: true }, orderBy: { id: "asc" } }, // never the image itself
 } satisfies Prisma.JobInclude;
 
@@ -62,15 +63,25 @@ export function checkHours(job: Pick<Job, "startedAt" | "meterStart">, meterEnd:
   }
 }
 
-/** Work is over, so its machines and operator can be promised again. The times become what really happened. */
-export async function releaseBooking(tx: Prisma.TransactionClient, booking: { id: number; startAt: Date | null; endAt: Date | null; travelMinutes: number | null }, startedAt: Date) {
+/** Work is over, so its machines and operator can be promised again. The times become what really happened. After a hire the machines still come back and are checked. */
+export async function releaseBooking(tx: Prisma.TransactionClient, booking: BookingRow, startedAt: Date) {
   const now = new Date();
   const drive = (booking.travelMinutes ?? 30) * 60_000;
   const early = !booking.startAt || startedAt < booking.startAt;
   const startAt = early ? startedAt : booking.startAt!;
   const endAt = booking.endAt && booking.endAt < now ? booking.endAt : now;
-  await tx.slot.updateMany({ where: { bookingId: booking.id, active: true }, data: { released: true, ...(early && { busyFrom: new Date(startAt.getTime() - drive) }), busyUntil: new Date(Math.max(endAt.getTime() + drive, startAt.getTime() + 1)) } });
+  await tx.slot.updateMany({ where: { bookingId: booking.id, active: true }, data: { released: true, returnUntil: null, readyAt: null, ...(early && { busyFrom: new Date(startAt.getTime() - drive) }), busyUntil: new Date(Math.max(endAt.getTime() + drive, startAt.getTime() + 1)) } });
   await tx.booking.update({ where: { id: booking.id }, data: { startAt, endAt: new Date(Math.max(endAt.getTime(), startAt.getTime() + 1)) } });
+  if (!isHire(booking.basis)) return;
+  // Counted from the real end, and never longer than what was kept free for it.
+  const holds = holdsAfter(localDay(endAt), await buffersFor(tx, booking.slots.map((s) => s.resource.kind)));
+  for (const s of booking.slots) {
+    const hold = holds.get(s.resource.kind);
+    if (!s.readyAt || !s.returnUntil || !hold) continue;
+    const readyAt = s.readyAt < hold.readyAt ? s.readyAt : hold.readyAt;
+    if (readyAt <= now || readyAt <= s.busyFrom) continue;
+    await tx.slot.update({ where: { id: s.id }, data: { released: false, busyFrom: s.busyFrom, busyUntil: readyAt, readyAt, returnUntil: s.returnUntil < hold.returnUntil ? s.returnUntil : hold.returnUntil } });
+  }
 }
 
 /** Puts a corrected reading on the machine and in its service plan, also when it is lower. */
@@ -97,7 +108,7 @@ export function checkStatus(job: JobRow, needed: JobRow["status"]) {
 }
 
 const METERED: Record<Service, ResourceKind> = {
-  ROTAVATOR: "TRACTOR", SEED_DRILL: "TRACTOR", HARVESTER: "HARVESTER", STRAW_REAPER: "STRAW_REAPER",
+  TRACTOR: "TRACTOR", ROTAVATOR: "TRACTOR", SEED_DRILL: "TRACTOR", HARVESTER: "HARVESTER", STRAW_REAPER: "STRAW_REAPER",
 };
 /** The machine whose hour meter the operator reads. */
 export const meteredMachine = (booking: BookingRow) =>
@@ -108,6 +119,8 @@ const amount = (d: Prisma.Decimal | null) => d?.toFixed(2) ?? null;
 
 export function bookingView(b: BookingRow) {
   const machine = meteredMachine(b);
+  const operator = b.slots.find((s) => s.resource.kind === "OPERATOR");
+  const lastBack = b.slots.reduce<(typeof b.slots)[number] | null>((last, s) => (s.readyAt && (!last || s.readyAt > last.readyAt!) ? s : last), null);
   const { farmer } = b.field;
   return {
     id: b.id,
@@ -115,12 +128,16 @@ export function bookingView(b: BookingRow) {
     service: b.service.toLowerCase(),
     requested_date: fromDate(b.requestedDate),
     received_at: iso(b.receivedAt),
-    leave_at: iso(b.slots.find((s) => s.resource.kind === "OPERATOR")?.busyFrom ?? null), // travel included
-    back_at: iso(b.slots.find((s) => s.resource.kind === "OPERATOR")?.busyUntil ?? null),
+    leave_at: iso(operator?.busyFrom ?? null), // travel included
+    back_at: iso(operator?.busyUntil ?? null),
     start_at: iso(b.startAt),
     end_at: iso(b.endAt),
     rate: amount(b.rate),
     basis: b.basis.toLowerCase(),
+    units: b.units, // weeks or months of a hire
+    discount_percent: b.discountPercent, // already taken off the rate
+    return_until: iso(lastBack?.returnUntil ?? null),
+    ready_at: iso(lastBack?.readyAt ?? null), // when all machines of a hire can go out again
     farmer: { id: farmer.id, name: farmer.name, phone: farmer.phone, village: farmer.village },
     field: { id: b.field.id, name: b.field.name, crop: b.crop ?? b.field.crop, area_acres: amount(b.acres ?? b.field.areaAcres) },
     group: b.group,
@@ -135,9 +152,10 @@ export function bookingView(b: BookingRow) {
   };
 }
 
-/** Hours worked without the lost time, or acres done. Null until the job is finished. */
-export function billedQuantity(job: Pick<Job, "meterStart" | "meterEnd" | "earlierHours" | "idleHours" | "approvedIdleHours" | "actualAcres"> & { booking: { basis: Basis } }) {
+/** Hours worked without the lost time, acres done, or the weeks or months agreed for a hire. Null until the job is finished. */
+export function billedQuantity(job: Pick<Job, "meterStart" | "meterEnd" | "earlierHours" | "idleHours" | "approvedIdleHours" | "actualAcres"> & { booking: { basis: Basis; units: number | null } }) {
   if (!job.meterEnd || !job.idleHours || !job.actualAcres) return null;
+  if (isHire(job.booking.basis)) return new Prisma.Decimal(job.booking.units!);
   return job.booking.basis === "HOUR" ? job.meterEnd.minus(job.meterStart).plus(job.earlierHours).minus(job.approvedIdleHours ?? job.idleHours) : job.actualAcres;
 }
 

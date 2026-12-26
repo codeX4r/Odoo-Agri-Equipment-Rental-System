@@ -1,8 +1,7 @@
 /** Sample number from the wireframes. Shown as text, not as a link, because it may belong to someone. */
 export const samplePhone = '90000 00100'
 
-const english = {
-  switchLanguage: 'हिन्दी',
+export const english = {
   nav: {
     label: 'Main',
     links: [
@@ -220,10 +219,8 @@ const english = {
 }
 
 export type Content = typeof english
-export type Language = 'hi' | 'en'
 
 const hindi: Content = {
-  switchLanguage: 'English',
   nav: {
     label: 'मुख्य',
     links: [
@@ -440,4 +437,5 @@ const hindi: Content = {
   },
 }
 
-export const content: Record<Language, Content> = { hi: hindi, en: english }
+/** The other languages are made from the English text. See languages.ts. */
+export const content: Record<'hi' | 'en', Content> = { hi: hindi, en: english }

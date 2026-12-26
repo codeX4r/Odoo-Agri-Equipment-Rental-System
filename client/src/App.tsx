@@ -1,7 +1,8 @@
 import { MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
-import { content, type Language } from './content'
+import { PortalShimmer } from './components/Shimmer'
+import { contentOf, type Language } from './languages'
 import { LandingPage } from './pages/LandingPage'
 import { PasswordPage } from './pages/PasswordPage'
 import { RequestPage } from './pages/RequestPage'
@@ -30,16 +31,16 @@ function ScrollToLocation() {
   return null
 }
 
-type PublicLayoutProps = { language: Language; onSwitchLanguage: () => void }
+type PublicLayoutProps = { language: Language; setLanguage: (language: Language) => Promise<void> }
 
-function PublicLayout({ language, onSwitchLanguage }: PublicLayoutProps) {
+function PublicLayout({ language, setLanguage }: PublicLayoutProps) {
   useDocumentLanguage(language)
-  const text = content[language]
+  const text = contentOf(language)
 
   return (
     <div className="relative">
       <div aria-hidden className="clouds absolute inset-x-0 top-0 h-[460px]" />
-      <Header text={text} onSwitchLanguage={onSwitchLanguage} />
+      <Header text={text} language={language} setLanguage={setLanguage} />
       <main className="relative">
         <Outlet />
       </main>
@@ -50,8 +51,8 @@ function PublicLayout({ language, onSwitchLanguage }: PublicLayoutProps) {
 
 export default function App() {
   // Farmers start in Hindi. Staff pages start in English. Both choices are remembered.
-  const [language, setLanguage] = useSavedLanguage('language', 'hi')
-  const text = content[language]
+  const [language, setLanguage] = useSavedLanguage('language')
+  const text = contentOf(language)
 
   return (
     <MotionConfig reducedMotion="user">
@@ -59,9 +60,9 @@ export default function App() {
         <ScrollToLocation />
         <SessionProvider>
           <StaffStore>
-            <Suspense>
+            <Suspense fallback={<PortalShimmer />}>
               <Routes>
-                <Route element={<PublicLayout language={language} onSwitchLanguage={() => setLanguage(language === 'hi' ? 'en' : 'hi')} />}>
+                <Route element={<PublicLayout language={language} setLanguage={setLanguage} />}>
                   {/* The key restarts the landing animations when the language changes. */}
                   <Route path="/" element={<LandingPage key={language} text={text} />} />
                   <Route path="/request" element={<RequestPage text={text} language={language} />} />

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { api } from '../../api'
 import { addDays, dayInIndia, fromLocalTime, todayInIndia, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
+import { isHire } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
 import { DataTable, Input, Note, PageHead, Panel, PanelTitle, StaffForm } from '../ui'
 import { reasonLabels, type BookingDetails, type Options, type Resource } from './office'
@@ -13,24 +14,27 @@ const hourIn = (time: string) => new Date(time).toLocaleTimeString('en-GB', { ho
 function firstTime({ booking, travel_minutes }: BookingDetails) {
   if (booking.start_at && booking.end_at) {
     const travel = String((Date.parse(booking.start_at) - Date.parse(booking.leave_at!)) / 60_000)
-    return { date: dayInIndia(booking.start_at), start: hourIn(booking.start_at), end: hourIn(booking.end_at), travel }
+    return { date: dayInIndia(booking.start_at), last: dayInIndia(booking.end_at), start: hourIn(booking.start_at), end: hourIn(booking.end_at), travel }
   }
   const earliest = Date.now() < Date.parse(fromLocalTime(`${todayInIndia()}T06:00`)) ? todayInIndia() : addDays(todayInIndia(), 1)
-  return { date: booking.requested_date > earliest ? booking.requested_date : earliest, start: '06:00', end: '10:00', travel: String(travel_minutes) }
+  const date = booking.requested_date > earliest ? booking.requested_date : earliest
+  const last = addDays(date, (booking.units ?? 1) * (booking.basis === 'month' ? 30 : 7) - 1)
+  return { date, last, start: '06:00', end: '10:00', travel: String(travel_minutes) }
 }
 
 function AssignForm({ details, reload }: { details: BookingDetails; reload: () => void }) {
   const { booking } = details
   const { t, label } = useStaff()
-  const { clock } = useDates()
+  const { span } = useDates()
   const navigate = useNavigate()
   const { send, busy, failure } = useSend()
   const [time, setTime] = useState(() => firstTime(details))
   const [changedTravel, setChangedTravel] = useState(!!booking.start_at)
   const [picked, setPicked] = useState<Record<string, string>>(() => Object.fromEntries(booking.resources.map(({ id, kind }) => [kind, String(id)])))
 
-  const isValid = time.date && time.start && time.end && time.end > time.start && time.travel !== ''
-  const times = { start_at: fromLocalTime(`${time.date}T${time.start}`), end_at: fromLocalTime(`${time.date}T${time.end}`), travel_minutes: time.travel }
+  const hire = isHire(booking) // whole days, so the hours do not matter
+  const isValid = time.date && time.travel !== '' && (hire ? time.last >= time.date : time.start && time.end && time.end > time.start)
+  const times = { start_at: fromLocalTime(`${time.date}T${hire ? '06:00' : time.start}`), end_at: fromLocalTime(hire ? `${time.last}T18:00` : `${time.date}T${time.end}`), travel_minutes: time.travel }
   const options = useLoad<Options | null>(`options ${booking.id} ${isValid ? Object.values(times).join() : ''}`, async () => {
     if (!isValid) return null
     return api<Options>('GET', `/bookings/${booking.id}/options?${new URLSearchParams(times)}`)
@@ -46,7 +50,7 @@ function AssignForm({ details, reload }: { details: BookingDetails; reload: () =
   const taken = data?.resources.filter((resource) => resource.reason) ?? []
 
   const why = ({ reason, booking: other }: Resource) =>
-    other ? `BK-${other.id} ${other.farmer}, ${clock(other.busy_from)} - ${clock(other.busy_until)}` : label(reasonLabels[reason!])
+    other ? `BK-${other.id} ${other.farmer}, ${span(other.busy_from, other.busy_until)}${reason === 'booked' ? '' : ` (${label(reasonLabels[reason!])})`}` : label(reasonLabels[reason!])
 
   async function assign({ reason }: Record<string, string>) {
     const saved = await send(`/bookings/${booking.id}/schedule`, {
@@ -64,15 +68,21 @@ function AssignForm({ details, reload }: { details: BookingDetails; reload: () =
     <div className="grid items-start gap-4 xl:grid-cols-2">
       <Panel index={1}>
         <StaffForm submit={t('Assign', 'तय करें')} busy={busy || !isReady} onSubmit={assign} onCancel={() => navigate(-1)}>
-          <Input name="date" type="date" label={t('Date', 'तारीख़')} value={time.date} min={todayInIndia()} onChange={(date) => setTime({ ...time, date })} />
+          <Input name="date" type="date" label={hire ? t('First day', 'पहला दिन') : t('Date', 'तारीख़')} value={time.date} min={todayInIndia()} onChange={(date) => setTime({ ...time, date })} />
           <Input name="travel" type="number" label={t('Travel each way (minutes)', 'एक तरफ़ का सफ़र (मिनट)')} value={time.travel} min={0} max={240} step={5} hint={details.travel_saved ? t(`Usual time to ${booking.farmer.village}. The machine is held for the drive too.`, `${booking.farmer.village} का सामान्य समय। सफ़र में भी मशीन बुक रहती है।`) : t(`No time is saved for ${booking.farmer.village}. The one you enter is remembered.`, `${booking.farmer.village} का समय अभी नहीं लिखा है। जो आप लिखेंगे, वह याद रहेगा।`)}
             onChange={(travel) => {
               setTime({ ...time, travel })
               setChangedTravel(true)
             }}
           />
-          <Input name="start" type="time" label={t('Start', 'शुरू')} value={time.start} onChange={(start) => setTime({ ...time, start })} />
-          <Input name="end" type="time" label={t('End', 'ख़त्म')} value={time.end} hint={isValid ? undefined : t('The end must be after the start.', 'ख़त्म होने का समय शुरू के बाद का होना चाहिए।')} onChange={(end) => setTime({ ...time, end })} />
+          {hire ? (
+            <Input name="last" type="date" label={t('Last day', 'आख़िरी दिन')} value={time.last} min={time.date} hint={t('Paid by whole weeks or months. The machines are also kept for the days to return and maintenance.', 'पूरे हफ़्ते या महीने का किराया लगता है। वापसी और रखरखाव के दिनों में भी मशीन रुकी रहती है।')} onChange={(last) => setTime({ ...time, last })} />
+          ) : (
+            <>
+              <Input name="start" type="time" label={t('Start', 'शुरू')} value={time.start} onChange={(start) => setTime({ ...time, start })} />
+              <Input name="end" type="time" label={t('End', 'ख़त्म')} value={time.end} hint={isValid ? undefined : t('The end must be after the start.', 'ख़त्म होने का समय शुरू के बाद का होना चाहिए।')} onChange={(end) => setTime({ ...time, end })} />
+            </>
+          )}
           {data?.needs.map((kind) => (
             <Input
               key={kind}

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiError } from '../api'
+import { api, ApiError, lastAnswer, loadAndKeep } from '../api'
+import { directionOf, localesOf } from '../languages'
 import { useStaff } from './staff'
 
-/** Reads from the server when the page opens. `reload` reads again and keeps the old answer on screen meanwhile. */
+/** Reads from the server when the page opens, with the answer of a moment ago on screen meanwhile. `reload` reads again. */
 export function useLoad<Result>(path: string, load: () => Promise<Result> = () => api<Result>('GET', path)) {
-  const [answer, setAnswer] = useState<{ path: string; data?: Result; error?: unknown }>({ path })
+  const [answer, setAnswer] = useState<{ path: string; data?: Result; error?: unknown }>(() => ({ path, data: lastAnswer<Result>(path) }))
   const [round, setRound] = useState(0)
   const latest = useRef(load)
   useEffect(() => {
@@ -13,16 +14,16 @@ export function useLoad<Result>(path: string, load: () => Promise<Result> = () =
 
   useEffect(() => {
     let current = true // an answer for a page that was left is ignored
-    latest.current().then(
+    loadAndKeep(path, latest.current).then(
       (data) => current && setAnswer({ path, data }),
-      (error) => current && setAnswer((old) => ({ path, data: old.path === path ? old.data : undefined, error })),
+      (error) => current && setAnswer((old) => ({ path, data: old.path === path ? old.data : lastAnswer<Result>(path), error })),
     )
     return () => {
       current = false
     }
   }, [path, round])
 
-  const { data, error } = answer.path === path ? answer : { data: undefined, error: undefined }
+  const { data, error } = answer.path === path ? answer : { data: lastAnswer<Result>(path), error: undefined }
   return { data, error, reload: () => setRound((count) => count + 1) }
 }
 
@@ -91,13 +92,21 @@ export const addDays = (day: string, count: number) => dayInIndia(Date.parse(`${
 
 export function useDates() {
   const { language } = useStaff()
-  const show = (value: string, options: Intl.DateTimeFormatOptions) => new Date(value).toLocaleString(`${language}-IN`, { timeZone: 'Asia/Kolkata', ...options })
+  const show = (value: string, options: Intl.DateTimeFormatOptions) => new Date(value).toLocaleString(localesOf(language), { timeZone: 'Asia/Kolkata', ...options })
+  // Among right-to-left words a time keeps its own order: 6:00 AM - 8:00 AM.
+  const inOrder = (text: string) => (directionOf(language) === 'rtl' ? `\u2068${text}\u2069` : text)
 
   return {
     /** "26 Dec, 6:00 am" */
     when: (time: string | null) => (time ? show(time, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '-'),
-    clock: (time: string) => show(time, { hour: 'numeric', minute: '2-digit' }),
+    clock: (time: string) => inOrder(show(time, { hour: 'numeric', minute: '2-digit' })),
     /** For a date, or the day of a time: "Sat, 26 Dec" */
     date: (day: string) => show(day, { weekday: 'short', day: 'numeric', month: 'short' }),
+    /** The hours of work on one day, or the first and last day of a hire: "26 Dec - 2 Jan" */
+    span(from: string, until: string) {
+      const isOneDay = dayInIndia(from) === dayInIndia(until)
+      const part = (time: string) => show(time, isOneDay ? { hour: 'numeric', minute: '2-digit' } : { day: 'numeric', month: 'short' })
+      return inOrder(`${part(from)} - ${part(until)}`)
+    },
   }
 }

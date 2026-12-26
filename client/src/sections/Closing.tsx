@@ -55,7 +55,7 @@ export function Closing({ text }: { text: Content }) {
       </Card>
       <motion.div variants={blurIn} initial="hidden" whileInView="shown" viewport={inView} className="blur-in mt-7 flex flex-wrap justify-center gap-3">
         <PillLink href="/request">{text.request}</PillLink>
-        <PillLink href="/#how" style="dashed">
+        <PillLink href="/#how" style="plain">
           {text.howItWorks}
         </PillLink>
       </motion.div>

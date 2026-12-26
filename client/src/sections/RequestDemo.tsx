@@ -58,7 +58,7 @@ export function RequestDemo({ text }: { text: Content['demo'] }) {
             <p className="text-sm">{text.rate}</p>
           </motion.div>
           <motion.div variants={riseIn} className="-mb-4 -ml-3 w-[27%]">
-            <img src="/photos/seed-drill.webp" alt="" className="aspect-square rotate-6 rounded-xl object-cover" />
+            <img src="/photos/seed-drill-wide.webp" alt="" className="aspect-square rotate-6 rounded-xl object-cover" />
           </motion.div>
         </motion.div>
 

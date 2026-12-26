@@ -21,8 +21,8 @@ export function Steps({ text }: { text: Content['steps'] }) {
           src="/photos/harvester.webp"
           alt=""
           loading="lazy"
-          width={480}
-          height={600}
+          width={960}
+          height={1200}
           className="aspect-[4/3] w-full object-cover lg:aspect-[4/5]"
           variants={pictureIn}
         />

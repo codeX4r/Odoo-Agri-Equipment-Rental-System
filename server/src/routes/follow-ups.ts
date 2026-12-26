@@ -32,8 +32,10 @@ const view = (f: Prisma.FollowUpGetPayload<{ include: typeof parts }>) => {
 };
 
 followUpsRouter.get("/", async (_req, res) => {
-  const rows = await db.followUp.findMany({ include: parts, orderBy: { id: "desc" }, take: 200 });
-  const waiting = await db.followUp.count({ where: { status: { in: ["OPEN", "CALLBACK"] } } });
+  const [rows, waiting] = await Promise.all([
+    db.followUp.findMany({ include: parts, orderBy: { id: "desc" }, take: 200 }),
+    db.followUp.count({ where: { status: { in: ["OPEN", "CALLBACK"] } } }),
+  ]);
   res.json({ items: rows.map(view), waiting });
 });
 

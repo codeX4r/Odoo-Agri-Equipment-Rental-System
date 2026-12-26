@@ -3,6 +3,7 @@ generator client {
   output              = "../src/generated/prisma"
   moduleFormat        = "esm"
   importFileExtension = "js"
+  previewFeatures     = ["relationJoins"] // one trip to the database for a record and everything it includes
 }
 
 datasource db {
@@ -260,11 +261,14 @@ enum Service {
   SEED_DRILL
   HARVESTER
   STRAW_REAPER
+  TRACTOR // with its operator, for a tool of the farmer
 }
 
 enum Basis {
   HOUR
   ACRE
+  WEEK
+  MONTH
 }
 
 enum ResourceKind {
@@ -335,52 +339,58 @@ model Resource {
 }
 
 model Booking {
-  id            Int            @id @default(autoincrement())
-  fieldId       Int            @map("field_id")
-  service       Service
-  requestedDate DateTime       @map("requested_date") @db.Date
-  receivedAt    DateTime       @map("received_at") @db.Timestamptz(3)
-  rate          Decimal        @db.Decimal(10, 2)
-  basis         Basis
-  status        BookingStatus  @default(QUEUED)
-  startAt       DateTime?      @map("start_at") @db.Timestamptz(3)
-  endAt         DateTime?      @map("end_at") @db.Timestamptz(3)
-  crop          String? // the crop this time, because a field changes crop with the season
-  requestId     Int?           @map("request_id")
-  groupId       Int?           @map("group_id")
-  waitReason    String?        @map("wait_reason") // why it went back to the queue
-  acres         Decimal?       @db.Decimal(8, 2) // when only a part of the field is left to do
-  continuesId   Int?           @unique @map("continues_id") // the booking whose unfinished work this is
-  continues     Booking?       @relation("continues", fields: [continuesId], references: [id], onDelete: Restrict)
-  continuedBy   Booking?       @relation("continues")
-  travelMinutes Int?           @map("travel_minutes") // yard to field, one way, set when it is scheduled
-  request       Request?       @relation(fields: [requestId], references: [id], onDelete: Restrict)
-  group         Group?         @relation(fields: [groupId], references: [id], onDelete: Restrict)
-  field         Field          @relation(fields: [fieldId], references: [id], onDelete: Restrict)
-  slots         Slot[]
-  job           Job?
-  events        BookingEvent[]
-  followUp      FollowUp?      @relation("harvest")
-  followedUp    FollowUp?      @relation("reaper")
-  notices       Notice[]
+  id              Int            @id @default(autoincrement())
+  fieldId         Int            @map("field_id")
+  service         Service
+  requestedDate   DateTime       @map("requested_date") @db.Date
+  receivedAt      DateTime       @map("received_at") @db.Timestamptz(3)
+  rate            Decimal        @db.Decimal(10, 2)
+  basis           Basis
+  status          BookingStatus  @default(QUEUED)
+  startAt         DateTime?      @map("start_at") @db.Timestamptz(3)
+  endAt           DateTime?      @map("end_at") @db.Timestamptz(3)
+  crop            String? // the crop this time, because a field changes crop with the season
+  requestId       Int?           @map("request_id")
+  groupId         Int?           @map("group_id")
+  units           Int? // weeks or months to pay for, only on a hire
+  discountPercent Int            @default(0) @map("discount_percent") // already taken off the rate
+  waitReason      String?        @map("wait_reason") // why it went back to the queue
+  acres           Decimal?       @db.Decimal(8, 2) // when only a part of the field is left to do
+  continuesId     Int?           @unique @map("continues_id") // the booking whose unfinished work this is
+  continues       Booking?       @relation("continues", fields: [continuesId], references: [id], onDelete: Restrict)
+  continuedBy     Booking?       @relation("continues")
+  travelMinutes   Int?           @map("travel_minutes") // yard to field, one way, set when it is scheduled
+  request         Request?       @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  group           Group?         @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  field           Field          @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  slots           Slot[]
+  job             Job?
+  events          BookingEvent[]
+  followUp        FollowUp?      @relation("harvest")
+  followedUp      FollowUp?      @relation("reaper")
+  notices         Notice[]
 
   @@index([receivedAt, id])
   @@index([status, startAt])
+  @@index([fieldId])
+  @@index([status, service, receivedAt, id])
   @@map("bookings")
 }
 
 /// A resource held for a booking, travel included. An active operator slot is what assigns the operator.
 /// The constraint slots_no_overlap (SQL only) refuses two active slots of one resource at the same time.
 model Slot {
-  id         Int      @id @default(autoincrement())
-  bookingId  Int      @map("booking_id")
-  resourceId Int      @map("resource_id")
-  busyFrom   DateTime @map("busy_from") @db.Timestamptz(3)
-  busyUntil  DateTime @map("busy_until") @db.Timestamptz(3)
-  active     Boolean  @default(true)
-  released   Boolean  @default(false) // the work is over, so the time can be promised again
-  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
-  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  id          Int       @id @default(autoincrement())
+  bookingId   Int       @map("booking_id")
+  resourceId  Int       @map("resource_id")
+  busyFrom    DateTime  @map("busy_from") @db.Timestamptz(3)
+  busyUntil   DateTime  @map("busy_until") @db.Timestamptz(3)
+  active      Boolean   @default(true)
+  released    Boolean   @default(false) // the work is over, so the time can be promised again
+  returnUntil DateTime? @map("return_until") @db.Timestamptz(3) // after a hire: the machine comes back until here
+  readyAt     DateTime? @map("ready_at") @db.Timestamptz(3) // and is in maintenance until here
+  booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  resource    Resource  @relation(fields: [resourceId], references: [id], onDelete: Restrict)
 
   @@index([bookingId])
   @@index([resourceId, busyFrom])
@@ -428,6 +438,7 @@ model Job {
   earlierHours      Decimal        @default(0) @map("earlier_hours") @db.Decimal(9, 2) // on machines that broke down before this one
   earlierParts      JobPart[]
 
+  @@index([finishedAt])
   @@index([equipmentId])
   @@map("jobs")
 }
@@ -513,6 +524,18 @@ model ServiceRate {
   @@map("service_rates")
 }
 
+/// What a farmer pays when choosing another way to book than the usual one of the service.
+model OtherRate {
+  service   Service
+  basis     Basis
+  rate      Decimal  @db.Decimal(10, 2)
+  confirmed Boolean  @default(false) // false while it is a sample value
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([service, basis])
+  @@map("other_rates")
+}
+
 enum RequestChannel {
   CALL
   MISSED_CALL
@@ -554,6 +577,7 @@ model Request {
   voiceKey    String?        @map("voice_key") // a voice note in Cloudflare R2
   voiceType   String?        @map("voice_type")
 
+  @@index([fieldId])
   @@index([status, receivedAt])
   @@map("requests")
 }
@@ -674,17 +698,28 @@ model Payment {
 
 /// Prices and pay the owner sets. Always exactly one row.
 model Settings {
-  id                Int     @id @default(1)
-  toolDayRate       Decimal @map("tool_day_rate") @db.Decimal(8, 2)
-  toolLateRate      Decimal @map("tool_late_rate") @db.Decimal(8, 2) // for each day after the due date
-  toolDeposit       Decimal @map("tool_deposit") @db.Decimal(8, 2)
-  operatorWage      Decimal @map("operator_wage") @db.Decimal(8, 2) // for each hour on the meter
-  workDayHours      Int     @map("work_day_hours") // hours a machine could work in a day, for how busy it is
-  tractorLitres     Decimal @map("tractor_litres") @db.Decimal(5, 2) // normal diesel for an engine hour
-  harvesterLitres   Decimal @map("harvester_litres") @db.Decimal(5, 2)
-  strawReaperLitres Decimal @map("straw_reaper_litres") @db.Decimal(5, 2)
+  id                  Int     @id @default(1)
+  toolDayRate         Decimal @map("tool_day_rate") @db.Decimal(8, 2)
+  toolLateRate        Decimal @map("tool_late_rate") @db.Decimal(8, 2) // for each day after the due date
+  toolDeposit         Decimal @map("tool_deposit") @db.Decimal(8, 2)
+  operatorWage        Decimal @map("operator_wage") @db.Decimal(8, 2) // for each hour on the meter
+  workDayHours        Int     @map("work_day_hours") // hours a machine could work in a day, for how busy it is
+  tractorLitres       Decimal @map("tractor_litres") @db.Decimal(5, 2) // normal diesel for an engine hour
+  harvesterLitres     Decimal @map("harvester_litres") @db.Decimal(5, 2)
+  strawReaperLitres   Decimal @map("straw_reaper_litres") @db.Decimal(5, 2)
+  acreDiscountFrom    Decimal @default(3) @map("acre_discount_from") @db.Decimal(6, 2) // acres in one booking
+  acreDiscountPercent Int     @default(5) @map("acre_discount_percent")
 
   @@map("settings")
+}
+
+/// The days after a hire in which a machine of this kind comes back and is checked.
+model MachineBuffer {
+  kind            ResourceKind @id
+  returnDays      Int          @map("return_days")
+  maintenanceDays Int          @map("maintenance_days")
+
+  @@map("machine_buffers")
 }
 
 enum ToolKind {
@@ -704,31 +739,31 @@ model Tool {
 
 /// A tool taken home. The prices are copied when it goes out. A partial unique index (SQL only) allows one open loan per tool.
 model ToolLoan {
-  id           Int            @id @default(autoincrement())
-  toolId       Int            @map("tool_id")
-  farmerId     Int            @map("farmer_id")
-  requestId    Int?           @map("request_id")
-  outOn        DateTime       @map("out_on") @db.Date
-  dueOn        DateTime       @map("due_on") @db.Date
-  conditionOut String         @map("condition_out")
-  dayRate      Decimal        @map("day_rate") @db.Decimal(8, 2)
-  lateRate     Decimal        @map("late_rate") @db.Decimal(8, 2)
-  deposit      Decimal        @db.Decimal(8, 2)
-  givenById    Int            @map("given_by")
-  returnedAt   DateTime?      @map("returned_at") @db.Timestamptz(3)
-  conditionIn  String?        @map("condition_in")
-  hire         Decimal?       @db.Decimal(10, 2)
-  lateCharge   Decimal?       @map("late_charge") @db.Decimal(10, 2)
-  damage       Decimal?       @db.Decimal(10, 2)
-  refund       Decimal?       @db.Decimal(10, 2) // deposit less damage
-  collected    Decimal?       @db.Decimal(10, 2) // hire, late days and damage above the deposit
-  takenById    Int?           @map("taken_by")
+  id           Int           @id @default(autoincrement())
+  toolId       Int           @map("tool_id")
+  farmerId     Int           @map("farmer_id")
+  requestId    Int?          @map("request_id")
+  outOn        DateTime      @map("out_on") @db.Date
+  dueOn        DateTime      @map("due_on") @db.Date
+  conditionOut String        @map("condition_out")
+  dayRate      Decimal       @map("day_rate") @db.Decimal(8, 2)
+  lateRate     Decimal       @map("late_rate") @db.Decimal(8, 2)
+  deposit      Decimal       @db.Decimal(8, 2)
+  givenById    Int           @map("given_by")
+  returnedAt   DateTime?     @map("returned_at") @db.Timestamptz(3)
+  conditionIn  String?       @map("condition_in")
+  hire         Decimal?      @db.Decimal(10, 2)
+  lateCharge   Decimal?      @map("late_charge") @db.Decimal(10, 2)
+  damage       Decimal?      @db.Decimal(10, 2)
+  refund       Decimal?      @db.Decimal(10, 2) // deposit less damage
+  collected    Decimal?      @db.Decimal(10, 2) // hire, late days and damage above the deposit
+  takenById    Int?          @map("taken_by")
   charges      InvoiceTool[]
-  tool         Tool           @relation(fields: [toolId], references: [id], onDelete: Restrict)
-  farmer       Farmer         @relation(fields: [farmerId], references: [id], onDelete: Restrict)
-  request      Request?       @relation(fields: [requestId], references: [id], onDelete: Restrict)
-  givenBy      User           @relation("toolGivenBy", fields: [givenById], references: [id], onDelete: Restrict)
-  takenBy      User?          @relation("toolTakenBy", fields: [takenById], references: [id], onDelete: Restrict)
+  tool         Tool          @relation(fields: [toolId], references: [id], onDelete: Restrict)
+  farmer       Farmer        @relation(fields: [farmerId], references: [id], onDelete: Restrict)
+  request      Request?      @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  givenBy      User          @relation("toolGivenBy", fields: [givenById], references: [id], onDelete: Restrict)
+  takenBy      User?         @relation("toolTakenBy", fields: [takenById], references: [id], onDelete: Restrict)
 
   @@index([farmerId])
   @@index([returnedAt])
@@ -816,6 +851,8 @@ model Notice {
   sentBy    User?      @relation(fields: [sentById], references: [id], onDelete: Restrict)
 
   @@index([sentAt, id])
+  @@index([bookingId])
+  @@index([invoiceId])
   @@map("notices")
 }
 

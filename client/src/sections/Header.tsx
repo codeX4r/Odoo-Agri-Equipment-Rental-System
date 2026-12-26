@@ -1,11 +1,15 @@
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
+import { LanguagePicker } from '../components/LanguagePicker'
 import { PillLink } from '../components/PillLink'
 import type { Content } from '../content'
+import type { Language } from '../languages'
 import { easeOut, heroTiming } from '../motion'
 import { homeOf, useSession } from '../session'
 
-export function Header({ text, onSwitchLanguage }: { text: Content; onSwitchLanguage: () => void }) {
+type HeaderProps = { text: Content; language: Language; setLanguage: (language: Language) => Promise<void> }
+
+export function Header({ text, language, setLanguage }: HeaderProps) {
   const { user } = useSession()
 
   return (
@@ -29,9 +33,7 @@ export function Header({ text, onSwitchLanguage }: { text: Content; onSwitchLang
       </nav>
 
       <div className="flex items-center gap-1 sm:gap-3">
-        <button type="button" onClick={onSwitchLanguage} className="min-h-11 cursor-pointer px-2 text-sm font-semibold underline underline-offset-4">
-          {text.switchLanguage}
-        </button>
+        <LanguagePicker language={language} onChoose={setLanguage} />
         <Link to={user ? homeOf(user) : '/sign-in'} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4">
           {user ? text.myPortal : text.signIn}
         </Link>

@@ -1,17 +1,50 @@
+import { useState } from 'react'
 import { formatMoney } from '../../rates'
 import { isCode, named, useDates, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
-import { operatorOf } from '../operator/work'
+import { operatorOf, quantityText } from '../operator/work'
 import { useStaff } from '../staff'
-import { ButtonLink, DataTable, Facts, Note, PageHead, Panel, PanelTitle, Status, TextButton } from '../ui'
+import { Button, ButtonLink, DataTable, Facts, Note, PageHead, Panel, PanelTitle, Status, TextButton, TextLink } from '../ui'
 import { ApproveWork } from './ApproveWork'
 import { fieldText } from './farmer'
 import { NewProfile } from './NewProfile'
 import { useRentals, type Rental } from './rentals'
 
-function OpenBooking({ rental, index }: { rental: Rental; index: number }) {
+/** Asks once more, because the time goes to someone else. */
+function CancelBooking({ id, onChanged }: { id: number; onChanged: () => void }) {
+  const { t } = useStaff()
+  const { send, busy, failure } = useSend()
+  const [asked, setAsked] = useState(false)
+  if (!asked) return <TextButton onClick={() => setAsked(true)}>{t('Cancel booking', 'बुकिंग रद्द करें')}</TextButton>
+
+  return (
+    <div className="w-full">
+      <p className="mb-3 text-sm font-semibold">{t('Cancel this booking? Your time and place go to someone else.', 'बुकिंग रद्द करें? आपका समय और नंबर किसी और को मिल जाएगा।')}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button
+          look="danger"
+          disabled={busy}
+          onClick={async () => {
+            await send(`/me/rentals/bookings/${id}/cancel`, {})
+            onChanged()
+          }}
+        >
+          {t('Yes, cancel', 'हाँ, रद्द करें')}
+        </Button>
+        <Button look="plain" onClick={() => setAsked(false)}>
+          {t('Keep it', 'रहने दें')}
+        </Button>
+      </div>
+      <div className="mt-3">
+        <Problem error={failure} />
+      </div>
+    </div>
+  )
+}
+
+function OpenBooking({ rental, index, onChanged }: { rental: Rental; index: number; onChanged: () => void }) {
   const { t, label } = useStaff()
-  const { date, clock, when } = useDates()
+  const { date, span, when } = useDates()
   const { booking, job, queue_place, ahead } = rental
 
   return (
@@ -26,7 +59,7 @@ function OpenBooking({ rental, index }: { rental: Rental; index: number }) {
           {ahead.length > 0 && (
             <div className="my-3 text-sm">
               <p className="font-semibold">{t('Before you, by the time they asked:', 'आपसे पहले, जिस समय उन्होंने माँगा:')}</p>
-              <ol className="mt-1 list-decimal pl-5">
+              <ol className="mt-1 list-decimal ps-5">
                 {ahead.map((other, place) => (
                   <li key={place}>
                     {other.village}, {when(other.received_at)}
@@ -42,18 +75,25 @@ function OpenBooking({ rental, index }: { rental: Rental; index: number }) {
           ...(booking.start_at && booking.end_at
             ? ([
                 [t('Day', 'दिन'), date(booking.start_at)],
-                [t('Time', 'समय'), `${clock(booking.start_at)} - ${clock(booking.end_at)}`],
+                [t('Time', 'समय'), span(booking.start_at, booking.end_at)],
                 [t('Operator', 'ऑपरेटर'), operatorOf(booking)],
+                ...(booking.units ? [[t('Total', 'कुल'), `${quantityText(booking.units, booking.basis, label)}, ${formatMoney(String(booking.units * Number(booking.rate)))}`]] : []),
               ] as [string, string][])
             : ([
                 [t('You asked on', 'आपने माँगा'), when(booking.received_at)],
                 [t('Date wanted', 'कब चाहिए'), date(booking.requested_date)],
               ] as [string, string][])),
           [t('Field', 'खेत'), `${fieldText(booking.field, label)}, ${booking.field.area_acres} ${t('acres', 'एकड़')}`],
-          [t('Rate', 'दर'), `${formatMoney(booking.rate)} / ${label(booking.basis)}`],
+          [t('Rate', 'दर'), `${formatMoney(booking.rate)} / ${label(booking.basis)}${booking.discount_percent ? ` (${t(`${booking.discount_percent}% off`, `${booking.discount_percent}% छूट`)})` : ''}`],
         ]}
       />
       {job?.status === 'disputed' && <Note>{t('You said something is wrong. The manager will call you.', 'आपने बताया कि कुछ गलत है। मैनेजर आपको फ़ोन करेंगे।')}</Note>}
+      {(booking.status === 'queued' || booking.status === 'scheduled') && (
+        <div className="mt-3 flex flex-wrap gap-x-5 text-sm">
+          {booking.status === 'queued' && <TextLink to={`/portal/farmer/request?machine=${booking.service}&field=${booking.field.id}`}>{t('Choose a time', 'समय चुनें')}</TextLink>}
+          <CancelBooking id={booking.id} onChanged={onChanged} />
+        </div>
+      )}
     </Panel>
   )
 }
@@ -74,7 +114,7 @@ export function FarmerBookingsPage() {
   return (
     <>
       <PageHead title={t('My bookings', 'मेरी बुकिंग')} body={t('Everyone is served by the time they asked.', 'जिसने पहले माँगा, उसका काम पहले।')}>
-        <ButtonLink to="/portal/farmer/request">{t('Ask for a machine', 'मशीन मँगाएँ')}</ButtonLink>
+        <ButtonLink to="/portal/farmer/request">{t('Book a machine', 'मशीन बुक करें')}</ButtonLink>
       </PageHead>
       <Problem error={failure} />
       {isEmpty && <Panel>{t('You have no bookings yet.', 'अभी आपकी कोई बुकिंग नहीं है।')}</Panel>}
@@ -107,7 +147,7 @@ export function FarmerBookingsPage() {
       )}
       <div className="grid items-start gap-4 md:grid-cols-2">
         {open.map((rental, index) => (
-          <OpenBooking key={rental.booking.id} rental={rental} index={index} />
+          <OpenBooking key={rental.booking.id} rental={rental} index={index} onChanged={reload} />
         ))}
       </div>
       {data.tools.length > 0 && (

@@ -26,7 +26,7 @@ export function Fairness({ text }: { text: Content['fairness'] }) {
             </div>
             <div className="relative">
               <div className="overflow-hidden rounded-lg">
-                <motion.img variants={pictureIn} src={`/photos/${item.photo}.webp`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                <motion.img variants={pictureIn} src={`/photos/${item.photo}-wide.webp`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
               </div>
               <div className="absolute right-2 bottom-2">
                 <MovingPicture art={pictures[index]} className="w-24 -rotate-3 bg-sky" />

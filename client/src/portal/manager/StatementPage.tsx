@@ -16,14 +16,15 @@ import type { Invoice } from './office'
 
 async function loadOwed(id: string) {
   const bills: Invoice[] = []
-  const farmer = await api<FarmerProfile>('GET', `/farmers/${id}`)
+  const farmer = api<FarmerProfile>('GET', `/farmers/${id}`)
+  farmer.catch(() => {}) // reported below, when it is awaited
   let next: number | null = null
   do {
     const answer: Page<Invoice> = await api('GET', `/invoices?farmer_id=${id}&status=open&limit=100${next ? `&cursor=${next}` : ''}`)
     bills.push(...answer.items)
     next = answer.next_cursor
   } while (next)
-  return { farmer, bills: bills.reverse() }
+  return { farmer: await farmer, bills: bills.reverse() }
 }
 
 /** Everything a farmer still owes on one page: every job, acre, hour and tool, and one payment for all of it. */

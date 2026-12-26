@@ -2,16 +2,18 @@ import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
 import { Prisma, type User } from "../generated/prisma/client.js";
-import { continueBooking, logBooking, queueBooking, queuePlace, service, waitingLonger } from "../lib/bookings.js";
+import { continueBooking, lockResources, logBooking, placeOf, queueBooking, queuePlace, reserve, service, waitingLonger } from "../lib/bookings.js";
 import { ApiError } from "../lib/errors.js";
+import { hirePlan, isHire } from "../lib/hire.js";
 import { once, writeOnce } from "../lib/idempotency.js";
 import { text } from "../lib/identity.js";
-import { day, dayEnd, dayStart, decimal, id as recordId, quantity, toDate, today } from "../lib/input.js";
-import { NEEDS, checkResources, listOperators, resourceView } from "../lib/machines.js";
-import { notify } from "../lib/notices.js";
+import { day, dayEnd, dayStart, decimal, id as recordId, localDay, quantity, toDate, today } from "../lib/input.js";
+import { NEEDS, checkResources, checkWithOperators, resourceView } from "../lib/machines.js";
+import { notify, notifyAll } from "../lib/notices.js";
+import { priceFor } from "../lib/prices.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 import { DEFAULT_TRAVEL_MINUTES, fitTravel, travelTo, villageKey } from "../lib/travel.js";
-import { OFFICE, bookingParts, bookingView, checkHours, jobParts, jobView, lockBooking, meteredMachine, saveMeter, type BookingRow } from "../lib/work.js";
+import { OFFICE, bookingParts, bookingView, checkHours, jobParts, jobView, lockBooking, meteredMachine, saveMeter, visibleTo, type BookingRow } from "../lib/work.js";
 import { lockGroup } from "./groups.js";
 import { lockRequest } from "./requests.js";
 
@@ -19,7 +21,6 @@ import { lockRequest } from "./requests.js";
 export const dispatchRouter = Router();
 const office = requireRole(...OFFICE);
 const recordNumber = z.int().positive().max(2147483647);
-const localDay = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 const createBody = z.strictObject({
   field_id: recordNumber,
@@ -110,12 +111,14 @@ dispatchRouter.post("/:id/change", office, async (req, res) => {
     if (newService && (booking.groupId || (await tx.followUp.findUnique({ where: { reaperId: id } })))) {
       throw new ApiError(422, "WRONG_SERVICE", "The work of a group or a harvest follow-up cannot change. Cancel it and book again.");
     }
-    const price = newService && (await tx.serviceRate.findUniqueOrThrow({ where: { service: newService } }));
+    // A hire stays a hire, at the price of the new machine. Other work gets its usual price.
+    const usual = newService && (await tx.serviceRate.findUniqueOrThrow({ where: { service: newService } }));
+    const price = newService && usual && (isHire(booking.basis) ? { ...(await priceFor(tx, newService, booking.basis)), service: newService } : usual);
     const updated = await tx.booking.update({
       where: { id }, include: bookingParts,
       data: {
         fieldId: field?.id, crop: body.crop ?? field?.crop, requestedDate: body.requested_date && toDate(body.requested_date),
-        ...(price && { service: price.service, basis: price.basis, rate: price.rate }),
+        ...(price && { service: price.service, basis: price.basis, rate: price.rate, discountPercent: 0 }),
       },
     });
     const detail = [newService && `work: ${newService.toLowerCase().replaceAll("_", " ")}`, field && `field: ${field.areaAcres.toFixed(2)} acres`, body.requested_date && `wanted: ${body.requested_date}`, body.crop && `crop: ${body.crop}`];
@@ -133,7 +136,17 @@ const MINUTE = 60_000;
 function busyTime({ start_at, end_at, travel_minutes }: Times) {
   const length = end_at.getTime() - start_at.getTime();
   if (length <= 0 || length > 24 * 60 * MINUTE) throw new ApiError(422, "BAD_TIME", "The end must be after the start, within 24 hours.");
-  return { from: new Date(start_at.getTime() - travel_minutes * MINUTE), until: new Date(end_at.getTime() + travel_minutes * MINUTE) };
+  return withDrive(start_at, end_at, travel_minutes);
+}
+const withDrive = (start: Date, end: Date, travel: number) => ({ from: new Date(start.getTime() - travel * MINUTE), until: new Date(end.getTime() + travel * MINUTE) });
+/** The time as asked, or whole days and the days after them for a hire. */
+async function planFor(tx: Prisma.TransactionClient, booking: BookingRow, { start_at, end_at, travel_minutes: travel }: Times) {
+  const { village } = booking.field.farmer;
+  if (isHire(booking.basis)) {
+    const plan = await hirePlan(tx, booking.service, booking.basis, localDay(start_at), localDay(end_at));
+    return { ...plan, village, travel, busy: withDrive(plan.start, plan.end, travel), queueDay: localDay(end_at) };
+  }
+  return { start: start_at, end: end_at, holds: undefined, units: undefined, village, travel, busy: busyTime({ start_at, end_at, travel_minutes: travel }), queueDay: localDay(start_at) };
 }
 
 /** Which machines and operators are free for a booking at a time, and why the others are not. */
@@ -141,16 +154,18 @@ dispatchRouter.get("/:id/options", office, async (req, res) => {
   const booking = await db.booking.findUnique({ where: { id: recordId.parse(req.params.id) }, include: bookingParts });
   if (!booking) throw new ApiError(404, "NOT_FOUND", "Booking not found.");
   const query = z.object(times).parse(req.query);
-  await listOperators(db);
   const saved = await travelTo(db, booking.field.farmer.village);
   const travel_minutes = query.travel_minutes ?? saved ?? DEFAULT_TRAVEL_MINUTES;
-  const work = { start: query.start_at, end: query.end_at, village: booking.field.farmer.village, travel: travel_minutes };
-  const resources = await checkResources(db, NEEDS[booking.service], busyTime({ ...query, travel_minutes }), booking.id, work);
+  const plan = await planFor(db, booking, { ...query, travel_minutes });
+  const [resources, waiting_longer] = await Promise.all([
+    checkWithOperators(db, NEEDS[booking.service], plan.busy, booking.id, plan, plan.holds),
+    waitingLonger(db, booking, plan.queueDay),
+  ]);
   res.json({
     needs: NEEDS[booking.service].map((k) => k.toLowerCase()),
     travel_minutes,
     travel_saved: saved !== null,
-    waiting_longer: await waitingLonger(db, booking, localDay(query.start_at)),
+    waiting_longer,
     resources: resources.map(resourceView),
   });
 });
@@ -175,15 +190,12 @@ dispatchRouter.post("/:id/schedule", office, async (req, res) => {
       if (saved === null && body.travel_minutes !== undefined) {
         await tx.village.upsert({ where: { key: villageKey(village) }, update: {}, create: { key: villageKey(village), travelMinutes: travel_minutes } });
       }
-      const busy = busyTime({ ...body, travel_minutes });
+      const plan = await planFor(tx, booking, { ...body, travel_minutes });
       const ids = [...new Set(body.resource_ids)].sort((a, b) => a - b);
       const held = booking.slots.map((s) => s.resourceId);
-      // Everyone who books takes these locks in the same order, so the check below stays true until we save.
       await lockResources(tx, [...ids, ...held]);
-      await tx.$queryRaw`SELECT u.id FROM users u JOIN resources r ON r.operator_id = u.id WHERE r.id IN (${Prisma.join(ids)}) ORDER BY u.id FOR UPDATE OF u`;
       const needs = NEEDS[booking.service];
-      const work = { start: body.start_at, end: body.end_at, village, travel: travel_minutes };
-      const chosen = (await checkResources(tx, needs, busy, id, work)).filter((r) => ids.includes(r.id));
+      const chosen = (await checkResources(tx, needs, plan.busy, id, plan, plan.holds)).filter((r) => ids.includes(r.id));
       if (chosen.length !== ids.length || chosen.map((r) => r.kind).sort().join() !== [...needs].sort().join()) {
         throw new ApiError(422, "WRONG_RESOURCES", `Choose one of each: ${needs.map((k) => k.toLowerCase().replaceAll("_", " ")).join(", ")}.`);
       }
@@ -191,15 +203,11 @@ dispatchRouter.post("/:id/schedule", office, async (req, res) => {
       if (taken.length) {
         throw new ApiError(409, "RESOURCE_BUSY", `${taken.map((r) => r.name).join(", ")} cannot be used at this time.`, { resource_ids: taken.map((r) => r.id) });
       }
-      const waiting = booking.status === "QUEUED" ? await waitingLonger(tx, booking, localDay(body.start_at)) : 0;
+      const waiting = booking.status === "QUEUED" ? await waitingLonger(tx, booking, plan.queueDay) : 0;
       if (waiting && !body.early_reason) {
         throw new ApiError(422, "REASON_REQUIRED", `${waiting} asked earlier. Write why this one goes first.`, { waiting_longer: waiting });
       }
-      await tx.slot.updateMany({ where: { bookingId: id, active: true }, data: { active: false } });
-      if (booking.startAt) for (const resourceId of held) await fitTravel(tx, resourceId, booking.startAt); // the work next to the old time
-      await tx.booking.update({ where: { id }, data: { status: "SCHEDULED", startAt: body.start_at, endAt: body.end_at, travelMinutes: travel_minutes, waitReason: null } });
-      await tx.slot.createMany({ data: ids.map((resourceId) => ({ bookingId: id, resourceId, busyFrom: body.start_at, busyUntil: body.end_at, released: true })) });
-      for (const resourceId of ids) await fitTravel(tx, resourceId, body.start_at, id);
+      await reserve(tx, booking, chosen, plan);
       const names = chosen.map((r) => r.name).join(", ");
       await logBooking(tx, id, user.id, "scheduled", body.early_reason && waiting ? `${names}. Served early: ${body.early_reason}` : names);
       await notify(tx, "CONFIRMED", booking.field.farmerId, { bookingId: id });
@@ -214,12 +222,12 @@ export const scheduleRouter = Router();
 scheduleRouter.get("/", office, async (req, res) => {
   const { date } = z.object({ date: day.default(() => today()) }).parse(req.query);
   const busy = { from: dayStart(date), until: dayEnd(date) };
-  await listOperators(db);
   const kinds = [...new Set(Object.values(NEEDS).flat())];
   const [resources, bookings] = await Promise.all([
-    checkResources(db, kinds, busy),
+    checkWithOperators(db, kinds, busy),
     db.booking.findMany({
-      where: { status: { in: ["SCHEDULED", "IN_PROGRESS", "COMPLETED"] }, slots: { some: { active: true, busyFrom: { lt: busy.until }, busyUntil: { gt: busy.from } } } },
+      // A finished hire still keeps its machines for some days, but there is no work on them.
+      where: { status: { in: ["SCHEDULED", "IN_PROGRESS", "COMPLETED"] }, OR: [{ basis: { notIn: ["WEEK", "MONTH"] } }, { endAt: { gt: busy.from } }], slots: { some: { active: true, busyFrom: { lt: busy.until }, busyUntil: { gt: busy.from } } } },
       include: bookingParts,
       orderBy: { startAt: "asc" },
     }),
@@ -241,10 +249,12 @@ dispatchRouter.post("/:id/swap", office, async (req, res) => {
       if (!job || job.status !== "RUNNING" || !old) throw new ApiError(409, "WRONG_STATUS", "Only running work can move to another machine.");
       const slot = booking.slots.find((s) => s.resource.equipmentId === old.id)!;
       const now = new Date();
-      if (body.until <= now || body.until.getTime() - now.getTime() > 24 * 60 * MINUTE) throw new ApiError(422, "BAD_TIME", "Choose an end within the next 24 hours.");
+      // A hire goes on with the other machine to its last day, and that machine then comes back and is checked too.
+      const until = isHire(booking.basis) && booking.endAt && booking.endAt > now ? booking.endAt : body.until;
+      if (until === body.until && (until <= now || until.getTime() - now.getTime() > 24 * 60 * MINUTE)) throw new ApiError(422, "BAD_TIME", "Choose an end within the next 24 hours.");
       const ids = [slot.resourceId, body.resource_id].sort((a, b) => a - b);
       await tx.$queryRaw`SELECT id FROM resources WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
-      const next = (await checkResources(tx, [slot.resource.kind], { from: now, until: body.until }, id)).find((r) => r.id === body.resource_id && r.id !== slot.resourceId);
+      const next = (await checkResources(tx, [slot.resource.kind], { from: now, until: slot.readyAt ?? until }, id)).find((r) => r.id === body.resource_id && r.id !== slot.resourceId);
       if (!next) throw new ApiError(422, "WRONG_RESOURCES", "Choose another machine of the same kind.");
       if (next.reason) throw new ApiError(409, "RESOURCE_BUSY", `${next.name} cannot be used at this time.`, { resource_ids: [next.id] });
       const machine = (await tx.resource.findUniqueOrThrow({ where: { id: next.id }, include: { equipment: true } })).equipment!;
@@ -260,10 +270,10 @@ dispatchRouter.post("/:id/swap", office, async (req, res) => {
       await saveMeter(tx, machine.id, body.new_meter_start);
       await tx.job.update({ where: { id: job.id }, data: { equipmentId: machine.id, meterStart: body.new_meter_start, earlierHours: { increment: worked }, version: { increment: 1 } } });
       await tx.slot.update({ where: { id: slot.id }, data: { active: false } });
-      await tx.slot.create({ data: { bookingId: id, resourceId: next.id, busyFrom: now, busyUntil: body.until } });
+      await tx.slot.create({ data: { bookingId: id, resourceId: next.id, busyFrom: now, busyUntil: slot.readyAt ?? until, returnUntil: slot.returnUntil, readyAt: slot.readyAt } });
       // The operator and the drill stay with the job. If someone else booked them, the overlap rule refuses the whole change.
-      await tx.slot.updateMany({ where: { bookingId: id, active: true, busyUntil: { lt: body.until } }, data: { busyUntil: body.until } });
-      if (booking.endAt && booking.endAt < body.until) await tx.booking.update({ where: { id }, data: { endAt: body.until } });
+      await tx.slot.updateMany({ where: { bookingId: id, active: true, busyUntil: { lt: until } }, data: { busyUntil: until } });
+      if (booking.endAt && booking.endAt < until) await tx.booking.update({ where: { id }, data: { endAt: until } });
       await logBooking(tx, id, user.id, "swapped", `${old.code} to ${machine.code}`);
       return bookingView(await tx.booking.findUniqueOrThrow({ where: { id }, include: bookingParts }));
     });
@@ -271,30 +281,28 @@ dispatchRouter.post("/:id/swap", office, async (req, res) => {
   res.status(reply.status).json(reply.body);
 });
 
-const lockResources = (tx: Prisma.TransactionClient, ids: number[]) =>
-  tx.$queryRaw`SELECT id FROM resources WHERE id IN (${Prisma.join([...new Set(ids)].sort((x, y) => x - y))}) ORDER BY id FOR UPDATE`;
 /** Lets go of the machines of scheduled bookings. The work before and after gets its drive to the yard back. */
 async function freeSlots(tx: Prisma.TransactionClient, bookings: BookingRow[]) {
   const slots = bookings.flatMap((b) => b.slots);
   if (!slots.length) return;
   await lockResources(tx, slots.map((s) => s.resourceId));
   await tx.slot.updateMany({ where: { id: { in: slots.map((s) => s.id) } }, data: { active: false } });
-  for (const b of bookings) for (const s of b.slots) if (b.startAt) await fitTravel(tx, s.resourceId, b.startAt);
+  await fitTravel(tx, bookings.flatMap(placeOf));
 }
 
 /** Rain, a breakdown or a missing operator: back to the queue, all or none. The place stays, because the request time stays. */
 export async function requeue(tx: Prisma.TransactionClient, user: User, bookingIds: number[], reason: string) {
   const ids = [...new Set(bookingIds)].sort((a, b) => a - b);
-  const bookings: BookingRow[] = [];
-  for (const id of ids) {
-    const booking = await lockBooking(tx, user, id);
-    if (booking.status !== "SCHEDULED") throw new ApiError(409, "WRONG_STATUS", `BK-${id} is no longer scheduled. Nothing was moved.`, { booking_id: id });
-    await logBooking(tx, id, user.id, "requeued", reason);
-    const code = meteredMachine(booking)?.code;
-    const broken = code && (await tx.maintenanceTicket.findFirst({ where: { machine_code: code, kind: "breakdown", status: { not: "fixed" } } }));
-    await notify(tx, broken ? "BREAKDOWN" : "RAIN", booking.field.farmerId, { bookingId: id }, booking.startAt);
-    bookings.push(booking);
-  }
+  // Everything is read and saved together, because a rainy day can move a hundred bookings.
+  await tx.$queryRaw`SELECT id FROM bookings WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
+  const bookings = await tx.booking.findMany({ where: { id: { in: ids }, ...visibleTo(user) }, include: bookingParts, orderBy: { id: "asc" } });
+  if (bookings.length !== ids.length) throw new ApiError(404, "NOT_FOUND", "Booking not found.");
+  const moved = bookings.find((b) => b.status !== "SCHEDULED");
+  if (moved) throw new ApiError(409, "WRONG_STATUS", `BK-${moved.id} is no longer scheduled. Nothing was moved.`, { booking_id: moved.id });
+  const codes = bookings.flatMap((b) => meteredMachine(b)?.code ?? []);
+  const broken = new Set((await tx.maintenanceTicket.findMany({ where: { machine_code: { in: codes }, kind: "breakdown", status: { not: "fixed" } }, select: { machine_code: true } })).map((t) => t.machine_code));
+  await tx.bookingEvent.createMany({ data: ids.map((bookingId) => ({ bookingId, userId: user.id, action: "requeued", detail: reason })) });
+  await notifyAll(tx, bookings.map((b) => ({ kind: broken.has(meteredMachine(b)?.code ?? "") ? "BREAKDOWN" : "RAIN", farmerId: b.field.farmerId, bookingId: b.id, wasAt: b.startAt })));
   await freeSlots(tx, bookings);
   await tx.booking.updateMany({ where: { id: { in: ids } }, data: { status: "QUEUED", startAt: null, endAt: null, travelMinutes: null, waitReason: reason } });
   return ids;
@@ -315,6 +323,7 @@ dispatchRouter.post("/:id/continue", office, async (req, res) => {
     const booking = await lockBooking(tx, user, id);
     const job = await tx.job.findUnique({ where: { bookingId: id } });
     if (!job || job.status === "RUNNING" || job.status === "STOPPED") throw new ApiError(409, "WRONG_STATUS", "Only finished work can leave something for later.");
+    if (isHire(booking.basis)) throw new ApiError(422, "NOTHING_LEFT", "A hire by the week or month has no rest to do later.");
     if (await tx.booking.findUnique({ where: { continuesId: id } })) throw new ApiError(409, "ALREADY_CONTINUED", "The rest of this work is already booked.");
     const next = await continueBooking(tx, user.id, booking, body.reason, new Prisma.Decimal(body.acres));
     return { ...bookingView(next), queue_place: await queuePlace(tx, next) };
@@ -322,22 +331,24 @@ dispatchRouter.post("/:id/continue", office, async (req, res) => {
   res.status(reply.status).json(reply.body);
 });
 
+/** For the office, and for farmers with their own bookings. */
+export async function cancelBooking(tx: Prisma.TransactionClient, user: User, id: number, reason: string) {
+  const booking = await lockBooking(tx, user, id);
+  const { status, field, startAt } = booking;
+  if (status !== "QUEUED" && status !== "SCHEDULED") {
+    throw new ApiError(409, "WRONG_STATUS", "Work that has started cannot be cancelled.", { status: status.toLowerCase() });
+  }
+  await freeSlots(tx, [booking]);
+  await logBooking(tx, id, user.id, "cancelled", reason);
+  await notify(tx, "CANCELLED", field.farmerId, { bookingId: id }, startAt);
+  // A cancelled straw reaper puts the stubble at risk again.
+  await tx.followUp.updateMany({ where: { reaperId: id }, data: { reaperId: null, status: "OPEN" } });
+  return bookingView(await tx.booking.update({ where: { id }, data: { status: "CANCELLED", startAt: null, endAt: null }, include: bookingParts }));
+}
 dispatchRouter.post("/:id/cancel", office, async (req, res) => {
   const id = recordId.parse(req.params.id);
   const body = z.strictObject({ reason: text(500) }).parse(req.body);
   const { user } = currentAuth(req);
-  const reply = await writeOnce(req, `bookings/${id}/cancel`, body, 200, async (tx) => {
-    const booking = await lockBooking(tx, user, id);
-    const { status, field, startAt } = booking;
-    if (status !== "QUEUED" && status !== "SCHEDULED") {
-      throw new ApiError(409, "WRONG_STATUS", "Work that has started cannot be cancelled.", { status: status.toLowerCase() });
-    }
-    await freeSlots(tx, [booking]);
-    await logBooking(tx, id, user.id, "cancelled", body.reason);
-    await notify(tx, "CANCELLED", field.farmerId, { bookingId: id }, startAt);
-    // A cancelled straw reaper puts the stubble at risk again.
-    await tx.followUp.updateMany({ where: { reaperId: id }, data: { reaperId: null, status: "OPEN" } });
-    return bookingView(await tx.booking.update({ where: { id }, data: { status: "CANCELLED", startAt: null, endAt: null }, include: bookingParts }));
-  });
+  const reply = await writeOnce(req, `bookings/${id}/cancel`, body, 200, (tx) => cancelBooking(tx, user, id, body.reason));
   res.status(reply.status).json(reply.body);
 });

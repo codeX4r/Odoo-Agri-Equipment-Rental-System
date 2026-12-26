@@ -27,13 +27,13 @@ Operators can use the operator portal and [field work API](API_CONTRACT.md#opera
 
 The whole rental works from the first request to the last payment. Requests arrive from the website form or are typed in. Managers book, assign machines and operators without double booking, move work for rain, share Hindi messages, bill approved work and record cash or UPI. Owners add machines and set the rates.
 
-Tools go out against a deposit and come back with late days and damage settled on the farmer's bill. Operators report breakdowns from the field, and the mechanic, the schedule and the waiting farmers follow. Owners see what each machine earned and cost, what is owed by village, and pay operators for their hours. Farmers ask for machines, follow the queue, approve work and read bills in their own portal.
+Tools go out against a deposit and come back with late days and damage settled on the farmer's bill. Operators report breakdowns from the field, and the mechanic, the schedule and the waiting farmers follow. Owners see what each machine earned and cost, what is owed by village, and pay operators for their hours. Farmers book by the hour, by the acre with a discount for many acres, or for days paid by the week or month. They see which machines are free, or ask for a call, follow the queue, approve work and read bills in their own portal.
 
 Mistakes are cancelled with a reason instead of deleted, and the owner can read who changed what. The old khata comes in from a spreadsheet. Each farmer's next Hindi message waits in one list until staff share it.
 
-Operators take cash or UPI in the field right after the farmer agrees. The owner records loan EMIs and follows the 40% subsidy claim step by step. A job can move to another machine after a breakdown, and cash is followed until it reaches the office. Every page works with real records.
+Operators take cash or UPI in the field right after the farmer agrees. The owner records loan EMIs and follows the 40% subsidy claim step by step. A job can move to another machine after a breakdown, and cash is followed until it reaches the office. Every page works with real records, in English and the 22 official languages of India.
 
-**Still to do** — Offline work for operators is not built. Automatic missed calls and messages are ready on our side and need a paid provider.
+**Still to do** — Native speakers must check the 21 languages that were translated by a computer. Offline work for operators is not built. Automatic missed calls and messages are ready on our side and need a paid provider.
 
 ## Project documents
 

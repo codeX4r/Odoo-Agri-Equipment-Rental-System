@@ -7,7 +7,7 @@ import { Input, Tabs } from './ui'
 
 const step = 100
 const stepButton = 'grid w-12 shrink-0 cursor-pointer place-items-center transition-[background-color,scale] hover:bg-sand active:scale-90 disabled:cursor-not-allowed disabled:opacity-35'
-const quickButton = 'min-h-11 cursor-pointer border border-ink/30 bg-white px-3 text-xs font-semibold transition-colors hover:border-ink hover:bg-sand'
+const quickButton = 'min-h-11 cursor-pointer rounded-full border border-ink/30 bg-white px-4 text-xs font-semibold transition-colors hover:border-ink hover:bg-sand'
 
 type AmountProps = { label: string; hint?: string; /** What is owed, such as "2700.00". */ owed: string }
 
@@ -26,7 +26,7 @@ function AmountInput({ label, hint, owed }: AmountProps) {
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
       </label>
-      <div className="mt-1.5 flex min-h-16 border border-ink bg-white focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf">
+      <div className="mt-1.5 flex min-h-16 overflow-hidden rounded-lg border border-ink/60 bg-white focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf">
         <button type="button" aria-label={t(`${formatMoney(String(step))} less`, `${formatMoney(String(step))} कम`)} disabled={amount <= step} onClick={() => set((Math.ceil(amount / step) - 1) * step)} className={stepButton}>
           <Minus aria-hidden className="size-5" />
         </button>

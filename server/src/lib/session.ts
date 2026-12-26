@@ -40,11 +40,23 @@ function sameText(a: string, b: string) {
   return a.length === b.length && timingSafeEqual(Buffer.from(sha256(a)), Buffer.from(sha256(b)));
 }
 
+const readSession = (tokenHash: string) => db.session.findUnique({ where: { tokenHash }, include: { user: true } });
+/** One page asks for many things at once. Those requests share one read, and nothing is kept after it, so signing out still works at once. */
+const reading = new Map<string, ReturnType<typeof readSession>>();
+function sessionOf(token: string) {
+  const tokenHash = sha256(token);
+  const known = reading.get(tokenHash);
+  if (known) return known;
+  const read = readSession(tokenHash);
+  reading.set(tokenHash, read);
+  const done = () => void reading.delete(tokenHash);
+  read.then(done, done);
+  return read;
+}
+
 async function authenticate(req: Request) {
   const token = parseCookie(req.headers.cookie ?? "")[COOKIE];
-  const session = token
-    ? await db.session.findUnique({ where: { tokenHash: sha256(token) }, include: { user: true } })
-    : null;
+  const session = token ? await sessionOf(token) : null;
   if (!token || !session || session.expiresAt <= new Date() || !session.user.active) {
     throw new ApiError(401, "NOT_SIGNED_IN", "Please sign in.");
   }

@@ -80,7 +80,7 @@ export function GroupMembers({ group, onSaved, onCancel }: { group: Group; onSav
                   <input {...about} type="number" min={0.01} max={99999} step={0.01} aria-label={t(`Field size of family ${index + 1}`, `परिवार ${index + 1} के खेत का आकार`)} value={row.size} onChange={(event) => change(index, { size: event.target.value })} className={cell} />
                 </div>
                 {problem && (
-                  <p id={`family-${index}`} className="mt-1 pl-8 text-sm font-semibold text-error">
+                  <p id={`family-${index}`} className="mt-1 ps-8 text-sm font-semibold text-error">
                     {t(problem, reasons[problem] ?? problem)}
                   </p>
                 )}

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { formatMoney } from '../../rates'
 import { named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
-import { machinesOf, meterText, operatorOf } from '../operator/work'
+import { machinesOf, meterText, operatorOf, quantityText } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
 import { Button, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, Status, Tabs, TextButton, TextLink } from '../ui'
 import type { Invoice, JobList, OfficeJob } from './office'
@@ -48,14 +48,14 @@ function ReadyToBill({ jobs, onChanged }: { jobs: OfficeJob[]; onChanged: () => 
           { label: t('Job', 'काम नंबर'), value: ({ id }) => `J-${id}` },
           { label: t('Work', 'काम'), value: ({ booking }) => label(booking.service) },
           { label: t('Done', 'कब हुआ'), value: ({ booking }) => (booking.start_at ? date(booking.start_at) : '-') },
-          { label: t('Quantity', 'मात्रा'), value: ({ job }) => `${Number(job.billing!.quantity)} ${label(job.billing!.basis === 'acre' ? 'acres' : 'hours')}`, right: true },
+          { label: t('Quantity', 'मात्रा'), value: ({ job }) => quantityText(job.billing!.quantity, job.billing!.basis, label), right: true },
           { label: t('Rate', 'दर'), value: ({ job }) => formatMoney(job.billing!.rate), right: true },
           { label: t('Amount', 'रकम'), value: ({ job }) => formatMoney(job.billing!.amount), right: true },
         ]}
         actions={({ id }) => <TextButton onClick={() => setFixing(id)}>{t('Correct', 'सुधारें')}</TextButton>}
       />
       {wrong && (
-        <div className="my-4 rounded-card border border-dashed border-ink p-4">
+        <div className="my-4 rounded-card border border-ink/25 bg-cream/60 p-4">
           <p className="mb-3 text-sm font-semibold">{t(`Correct J-${wrong.id}. Tell the farmer first, because they agreed to the old numbers.`, `J-${wrong.id} सुधारें। पहले किसान को बताएँ, क्योंकि उन्होंने पुराने अंकों पर हाँ कहा था।`)}</p>
           <StaffForm key={wrong.id} submit={t('Save correction', 'सुधार सहेजें')} busy={busy} onSubmit={correct} onCancel={() => setFixing(null)}>
             <Input name="actual_acres" type="number" label={t('Acres done', 'कितने एकड़')} defaultValue={Number(wrong.job.actual_acres)} min={0} step={0.01} />

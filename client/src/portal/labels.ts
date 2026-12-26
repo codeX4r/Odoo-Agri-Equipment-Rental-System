@@ -20,6 +20,10 @@ export const labels: Record<string, Words> = {
   hour: ['hour', 'घंटा'],
   acre: ['acre', 'एकड़'],
   day: ['day', 'दिन'],
+  week: ['week', 'हफ़्ता'],
+  month: ['month', 'महीना'],
+  weeks: ['weeks', 'हफ़्ते'],
+  months: ['months', 'महीने'],
   hours: ['hours', 'घंटे'],
   acres: ['acres', 'एकड़'],
   bigha: ['bigha', 'बीघा'],
@@ -46,6 +50,8 @@ export const labels: Record<string, Words> = {
   Available: ['Available', 'उपलब्ध'],
   Working: ['Working', 'काम पर'],
   Booked: ['Booked', 'बुक'],
+  Returning: ['Coming back', 'वापस आ रही है'],
+  Maintenance: ['In maintenance', 'रखरखाव में'],
   Breakdown: ['Broken down', 'ख़राब'],
   'Service due': ['Service due', 'सर्विस बाकी'],
   'Out of use': ['Out of use', 'उपयोग में नहीं'],
@@ -122,7 +128,7 @@ export const labels: Record<string, Words> = {
 export const statusColors: Record<string, string> = Object.fromEntries(
   Object.entries({
     'bg-leaf': ['Completed', 'Paid', 'Available', 'Free', 'Returned', 'Sent', 'Active', 'OK', 'Invoiced', 'Converted', 'In store', 'Approved', 'Fixed'],
-    'bg-amber': ['In progress', 'Running', 'Working', 'On job', 'Queued', 'Partial', 'Due today', 'Awaiting approval', 'Callback', 'To confirm', 'Due', 'In repair', 'Waiting for part', 'Due soon', 'Low', 'Pending'],
+    'bg-amber': ['In progress', 'Running', 'Working', 'Returning', 'Maintenance', 'On job', 'Queued', 'Partial', 'Due today', 'Awaiting approval', 'Callback', 'To confirm', 'Due', 'In repair', 'Waiting for part', 'Due soon', 'Low', 'Pending'],
     'bg-accent': ['Scheduled', 'Booked', 'New', 'Out'],
     'bg-error': ['Breakdown', 'In workshop', 'Overdue', 'Unpaid', 'No job', 'Not contacted', 'Open', 'Too much', 'Service due', 'Disputed', 'Out of stock', 'Reported'],
   }).flatMap(([color, values]) => values.map((value) => [value, color])),

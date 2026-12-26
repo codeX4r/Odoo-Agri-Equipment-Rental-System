@@ -21,13 +21,14 @@ PostgreSQL tables for the [architecture](HLD.md), managed with Prisma. Each row 
 | farmers | optional unique user_id for portal access, name, unique phone (10 digits), village, district_id |
 | fields | farmer_id, optional name (a place the operator can find), crop, input_area, unit, acres_per_unit, area_acres. The factor used is saved with the field. |
 | equipment | unique code, meter_hours (last reading, null without an hour meter), in_use |
-| service_rates | service (primary key), basis, rate, confirmed. Filled by a migration with the prices from the brief. |
+| service_rates | service (primary key), basis, rate, confirmed. Filled by a migration with the prices from the brief. This is the usual price, which the office uses. |
+| other_rates | service and basis (primary key), rate, confirmed. Prices of the other ways a farmer can book. `basis` is `HOUR`, `ACRE`, `WEEK` or `MONTH`. |
 | requests | channel, optional field_id (sent by a signed-in farmer), phone (required), name, village, district, machine, crop, input_area, unit, wanted_date, is_group, note, status, close_reason, received_at |
 | booking_groups | name, contact_id, optional unique request_id, families, service, agreed_rate, received_at |
 | resources | kind, equipment_id or operator_id, never both. One resource per machine or operator. |
-| bookings | field_id, service, requested_date, received_at, rate, basis, status, start_at, end_at, crop, optional request_id and group_id, wait_reason. The farmer comes from the field. `crop` is the crop this time, because a field changes crop with the season. |
+| bookings | field_id, service, requested_date, received_at, rate, basis, status, start_at, end_at, crop, optional request_id and group_id, wait_reason, units (weeks or months of a hire, otherwise null), discount_percent (already taken off `rate`). The farmer comes from the field. `crop` is the crop this time, because a field changes crop with the season. |
 | booking_events | booking_id, user_id, action, detail, created_at. Who changed a booking and why. |
-| slots | booking_id, resource_id, busy_from, busy_until (travel included), active. `slots_no_overlap` refuses two active slots of one resource at the same time. |
+| slots | booking_id, resource_id, busy_from, busy_until (travel included), active, released, and for a machine on a hire return_until and ready_at. `slots_no_overlap` refuses two active slots of one resource at the same time. |
 | jobs | unique booking_id, equipment_id, status, version, meter_start, meter_end, idle_hours and idle_reason (as reported), approved_idle_hours (used for billing), actual_acres, note, photo_id, approval_basis, farmer_confirmed, dispute_reason, resolution_reason, optional payout_id, earlier_hours, and who and when for each step |
 | job_parts | job_id, equipment_id, meter_start, meter_end of a machine that was replaced during the job |
 | job_photos | job_id, filename, content_type, unique storage_key (the photo's name in Cloudflare R2), uploaded_by |
@@ -38,7 +39,8 @@ PostgreSQL tables for the [architecture](HLD.md), managed with Prisma. Each row 
 | cash_handovers | operator_id, amount, received_at, received_by. Its payments point to it, so cash is handed over once. |
 | notices | kind, farmer_id, booking_id or invoice_id, was_at, sent_at, sent_by. Something new about a booking or bill replaces its unshared notice. |
 | activities | user_id, action, record_id, detail, created_at. Written in the same transaction as every business change, never edited. A retried request is logged once, and passwords never are. |
-| settings | One row: tool_day_rate, tool_late_rate, tool_deposit, operator_wage, work_day_hours, tractor_litres, harvester_litres, straw_reaper_litres |
+| settings | One row: tool_day_rate, tool_late_rate, tool_deposit, operator_wage, work_day_hours, tractor_litres, harvester_litres, straw_reaper_litres, acre_discount_from, acre_discount_percent |
+| machine_buffers | One row for each kind of machine: return_days, maintenance_days (0 to 30). Tractor, seed drill and straw reaper 1 + 1, harvester 1 + 3. |
 | tools | unique code, kind, in_repair |
 | tool_loans | tool_id, farmer_id, optional request_id, out_on, due_on, condition_out, day_rate, late_rate and deposit (copied when it goes out), returned_at, condition_in, hire, late_charge, damage, refund, collected. A partial unique index allows one open loan per tool. |
 | follow_ups | unique harvest_id, optional unique reaper_id (both bookings), status, note |
@@ -85,7 +87,7 @@ See the [authentication walkthrough](AUTH.md) for the order of checks and error 
 
 - An operator is assigned through an active slot on their resource. Every operator query filters on it, so reassignment ends access at once.
 - A change locks the booking row first, then checks access, the idempotency key, the version and the status. Dispatch locks the same row.
-- The hour meter belongs to the tractor for rotavator and seed drill work, otherwise to the harvester or straw reaper. A start reading cannot be below the machine's last one. A machine runs one job at a time.
+- The hour meter belongs to the tractor for tractor, rotavator and seed drill work, otherwise to the harvester or straw reaper. A start reading cannot be below the machine's last one. A machine runs one job at a time.
 - A farmer's approval and a manager's dispute resolution both complete the booking and lock the measurements. A resolution stores its own idle hours next to the reported ones and can correct the acres. It is never recorded as farmer consent. Database checks require a photo, readings and an approver on approved jobs.
 - Photos are JPEG or PNG up to 5 MB, saved in Cloudflare R2 under random names. The API checks access and then sends the photo itself, and never shows its R2 address. The bucket is public, so anyone who learned an address could open that photo. If saving the job fails after an upload, the unused photo stays in the bucket.
 - Work hours come from finished jobs of the assigned operator: meter end − meter start, with lost hours shown separately. Pay covers every hour on the meter of approved work, also when the machine was stuck. Travel is not on the meter and is not paid. A job is paid once.
@@ -117,20 +119,36 @@ All of these are built. The booking steps from scheduled to completed happen thr
 ## Scheduling transaction
 
 1. The queue follows the original receipt time, then ID, separately for each service. Rescheduling keeps it. Serving someone before people who asked earlier and wanted the work by that day needs a reason, which goes in `booking_events`.
-2. A rotavator job needs a tractor and an operator, seed drilling also a drill, and harvesting or straw reaping its own machine and an operator. A machine with an open workshop ticket cannot be used, unless the mechanic's `ready_at` is before the slot. Approved leave and machines out of use also block. Travel is added before and after the work, using the time saved for the village, or 30 minutes each way. The first time a manager enters for a village is remembered. Later ones change only that booking.
+2. A tractor or rotavator job needs a tractor and an operator, seed drilling also a drill, and harvesting or straw reaping its own machine and an operator. A machine with an open workshop ticket cannot be used, unless the mechanic's `ready_at` is before the slot. Approved leave and machines out of use also block. Travel is added before and after the work, using the time saved for the village, or 30 minutes each way. The first time a manager enters for a village is remembered. Later ones change only that booking.
 3. Lock the booking, then the resource rows and operators in ascending ID order, and check again. Intervals are half open, so slots can meet.
 4. The exclusion constraint `slots_no_overlap` is the last guard. It uses `int4range` for the resource, so it needs no `btree_gist` extension. All slots, the booking and its history are saved in one transaction.
-5. A conflict rolls everything back and returns 409, so a failed move keeps the old schedule. Rain requeue releases the slots of all chosen bookings or none.
+5. A farmer's own booking follows the same steps in one transaction. [free-times.ts](../server/src/lib/free-times.ts) lists each full hour from 6 am that ends by 6 pm. `free` is the smallest number of free machines, drills or operators the work needs. A time is `kept` when taking it would leave fewer places that day than farmers waiting in the same queue for that day or earlier. The day is counted in pieces as long as this work, so it is an estimate. A queued booking of the same farmer, field and work is scheduled instead of making a second one, and an open request for it is marked as booked.
+6. A hire by the week or month runs from 6 am on the first day to 6 pm on the last. Each machine is held until its own `ready_at`, the start of the day after the `return_days` and `maintenance_days` of its kind in `machine_buffers`, so a drill can be free before the tractor of the same hire. The operator is held only until the hire ends. Units are ceil(days ÷ 7), or the calendar months started, so 5 January to 4 February is one month. Every machine must be free from the first day to its `ready_at`. A set is kept for each farmer who asked earlier for a hire, and one more when others wait for shorter work. The rules are in [hire.ts](../server/src/lib/hire.ts).
+7. A conflict rolls everything back and returns 409, so a failed move keeps the old schedule. Rain requeue releases the slots of all chosen bookings or none.
+
+## Fast reads and writes
+
+Each trip to Neon took about 0.14 seconds when measured from the development computer, so the number of trips decides how long a page takes.
+
+- A list never asks the database once per row. Queue places, pay and message texts are read for the whole list, and rows are matched by key.
+- Reads that do not depend on each other run side by side (`together` in [db.ts](../server/src/db.ts)). Inside a transaction they run in order, because it has one connection.
+- A list never asks the database once per row: records and what belongs to them are read in one query, and the rest is looked up by id in memory.
+- Database connections stay open for four minutes, because opening one to Neon takes much longer than a query. Requests that arrive together share one read of the session, which is not kept afterwards.
+- The website keeps the last answer of each page in memory for a minute and shows it while it reads again. Any change, sign-in or sign-out forgets all of them.
+- Checking many times or days uses one read of the machines and their slots ([machines.ts](../server/src/lib/machines.ts)).
+- Moving bookings on a rainy day, adding families to a group and paying several bills save all rows together. The drives between jobs are worked out in memory and saved with at most two updates ([travel.ts](../server/src/lib/travel.ts)).
+- Records and what they include are read in one trip with `relationJoins`, a preview feature of Prisma 7. Removing it from `schema.prisma` changes only the speed.
 
 ## Work and billing rules
 
 - Convert bigha using the configured district factor. Reject unknown factors. Use decimal quantities and round invoice lines to paise.
 - Require nondecreasing meter readings and a completion photo. Approval requires farmer confirmation or Manager/Owner resolution of a disputed job. Resolution records final idle hours, actual actor, reason and server timestamp. It never fabricates farmer consent. Mark the booking complete on approval. A second invoice for the job is blocked.
-- Hourly quantity = meter end − meter start + hours on a replaced machine − approved idle hours. Reject idle time outside the meter difference. Acreage jobs use verified acres.
+- Hourly quantity = meter end − meter start + hours on a replaced machine − approved idle hours. Reject idle time outside the meter difference. Acreage jobs use verified acres. A hire uses its agreed units, whatever the meter shows, and has no rest to do later.
+- Finishing a hire early moves `return_until` and `ready_at` forward, counted from the real last day. They never move later, because the next work may already be booked.
 - Seed drill example — 3 × ₹900 = ₹2,700. A ₹1,000 receipt reduces the invoice balance to ₹1,700. Credit is an outstanding balance.
 - Tool hire = days from out to due × day rate. Late days = max(0, local return date − due date). Charge separately. Refund = max(0, deposit − damage). Record excess damage separately. The charge goes on a bill when the tool is back: a paid one for cash or UPI, or the farmer's newest unpaid bill when they pay later. A late tool that is still out is shown next to money owed, because its charge grows every day.
 - Income of a machine is the approved work finished in the period, billed or not, on the machine whose meter was read. Its cost is diesel filled, parts used in finished repairs and wages. Busy share = hours on the meter ÷ (days so far × `work_day_hours`). Seed drills are not included. Loan payments are shown apart, never as a running cost.
-- `slots.released` marks work that is over. Finishing or stopping work sets it, so the machine and operator can be promised again at once. The overlap constraint only covers active slots that are not released.
+- `slots.released` marks work that is over. Finishing or stopping work sets it, so the machine and operator can be promised again at once. The machines of a finished hire are the exception until `ready_at`. The overlap constraint only covers active slots that are not released.
 - The drive between two jobs is 0 in the same village, the saved drive between two villages, or the way through the yard, whichever is shorter. Moving a booking gives its neighbours their drive back.
 - Work that cannot go on is `STOPPED` when nothing was done. Its booking is cancelled and a new one (`continues_id`) keeps the request time, price and group. Unfinished work gets the same kind of booking with the acres left in `bookings.acres`.
 - A request gives its early place only to the phone number that asked, and a group only to as many bookings as it has families.

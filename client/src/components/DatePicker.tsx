@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useId, useRef, useState } from 'react'
 import { DayPicker, type ChevronProps } from 'react-day-picker'
 import { enIN, hi } from 'react-day-picker/locale'
-import type { Language } from '../content'
+import { localesOf, translate, type Language } from '../languages'
 import { rollIn } from '../motion'
 import { fieldProps } from './fieldProps'
 
@@ -43,7 +43,7 @@ const classNames = {
   dropdowns: 'flex gap-1.5',
   dropdown_root: 'relative rounded-lg border border-ink/30 hover:border-ink focus-within:outline-3 focus-within:outline-leaf',
   dropdown: 'absolute inset-0 w-full cursor-pointer opacity-0',
-  caption_label: 'flex h-9 items-center gap-1 pr-2 pl-3 text-sm font-semibold',
+  caption_label: 'flex h-9 items-center gap-1 pe-2 ps-3 text-sm font-semibold',
   month_grid: 'mt-2 w-full',
   weekdays: 'flex',
   weekday: 'flex-1 py-1.5 text-xs font-medium text-muted',
@@ -71,7 +71,7 @@ export type DatePickerProps = {
 
 /** A date field that opens a calendar. The date stays in a real input, so forms read and require it as usual. */
 export function DatePicker({ id, name, language, value, onChange, today, min, max, required, error }: DatePickerProps) {
-  const t = (english: string, hindi: string) => (language === 'hi' ? hindi : english)
+  const t = (english: string, hindi: string) => (language === 'hi' ? hindi : translate(language, english))
   const popoverId = useId()
   const fieldRef = useRef<HTMLButtonElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -85,7 +85,7 @@ export function DatePicker({ id, name, language, value, onChange, today, min, ma
     setIsLater(value > previous)
   }
 
-  const show = (day: string, options: Intl.DateTimeFormatOptions) => toDate(day).toLocaleDateString(`${language}-IN`, options)
+  const show = (day: string, options: Intl.DateTimeFormatOptions) => toDate(day).toLocaleDateString(localesOf(language), options)
   const isAllowed = (day: string) => (!min || day >= min) && (!max || day <= max)
   const thisYear = Number(today.slice(0, 4))
   const tomorrow = toDate(today)
@@ -127,7 +127,7 @@ export function DatePicker({ id, name, language, value, onChange, today, min, ma
         name={undefined}
         popoverTarget={popoverId}
         aria-haspopup="dialog"
-        className={`${fieldProps(id).className} group relative flex cursor-pointer items-center gap-3 text-left hover:bg-sand/40`}
+        className={`${fieldProps(id).className} group relative flex cursor-pointer items-center gap-3 text-start hover:bg-sand/40`}
       >
         <CalendarDays aria-hidden className="size-5 shrink-0 text-accent" />
         <span className="grid min-w-0 flex-1">

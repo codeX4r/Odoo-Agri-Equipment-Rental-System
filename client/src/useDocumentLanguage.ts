@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
-import type { Language } from './content'
+import { directionOf, type Language } from './languages'
 
 export function useDocumentLanguage(language: Language) {
   useEffect(() => {
     document.documentElement.lang = language
+    document.documentElement.dir = directionOf(language)
   }, [language])
 }

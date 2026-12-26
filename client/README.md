@@ -9,10 +9,13 @@ npm install
 npm run dev      # http://localhost:5173, forwards /api to http://localhost:4000
 npm run build    # type-check and build into dist/
 npm run lint
-npm test         # form rules and staff rules
+npm test         # form rules, staff rules and languages
+npm run languages # lists texts that still need a translation
 ```
 
 - `src/content.ts` holds the Hindi and English text of the public pages, which open in Hindi. Staff pages open in English and write both languages in place with `t('English', 'हिन्दी')`. Names of saved values are in `src/portal/labels.ts`.
+- `src/languages.ts` lists the 23 languages. Hindi and English are in the code. The others are in `src/languages/`, one file each, with the English text as the key. In a key such as `{0} days`, `{0}` is a value that is filled in, so keep it in the translation. A text without a translation is shown in English.
+- The files in `src/languages/` were translated from English with [IndicTrans2](https://github.com/AI4Bharat/IndicTrans2) of AI4Bharat (MIT licence) and are not checked by native speakers yet. To correct a text, change it in the file.
 - `src/index.css` holds colours, fonts and shadows. `src/motion.ts` holds shared animation values.
 - `src/pages/` has one file per page. `src/App.tsx` lists the routes: `/`, `/request`, `/sign-in`, `/password` and one portal per role under `/portal/`.
 - `src/savedLanguage.ts` remembers the chosen language on the device.

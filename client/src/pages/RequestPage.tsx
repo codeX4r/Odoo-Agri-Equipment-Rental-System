@@ -7,7 +7,8 @@ import { Field } from '../components/Field'
 import { fieldProps } from '../components/fieldProps'
 import { SubmitButton } from '../components/SubmitButton'
 import { BodyText, Heading } from '../components/Words'
-import { samplePhone, type Content, type Language } from '../content'
+import { samplePhone, type Content } from '../content'
+import type { Language } from '../languages'
 import { cardIn, detailIn, formStagger, popIn, stagger } from '../motion'
 import { rates } from '../rates'
 import { areaUnits, crops, districts, emptyRequest, needsField, parsePhone, toRequest, validateRequest, type RequestForm } from '../requestForm'
@@ -170,7 +171,7 @@ function Confirmation({ text, form, id, onRestart }: { text: Content; form: Requ
     [labels.phone, parsePhone(form.phone)],
     [labels.village, `${form.village}, ${page.districts[form.district as (typeof districts)[number]]}`],
     [labels.machine, text.rates.machines[machine.service].name],
-    [labels.date, new Date(`${form.date}T00:00`).toLocaleDateString(page.dateLocale, { day: 'numeric', month: 'long', year: 'numeric' })],
+    [labels.date, new Date(`${form.date}T00:00`).toLocaleDateString([page.dateLocale, 'en-IN'], { day: 'numeric', month: 'long', year: 'numeric' })],
     ...(needsField(form.machine)
       ? [
           [labels.crop, page.crops[form.crop as (typeof crops)[number]]],

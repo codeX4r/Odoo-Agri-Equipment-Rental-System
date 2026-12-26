@@ -1,7 +1,7 @@
 import { formatMoney } from '../../rates'
 import { useSend } from '../live'
 import { Problem } from '../liveUi'
-import { meterText, photoUrl, type Booking, type Job } from '../operator/work'
+import { isHire, meterText, photoUrl, quantityText, type Booking, type Job } from '../operator/work'
 import { useStaff } from '../staff'
 import { Button, Facts, Input, Panel, PanelTitle, StaffForm } from '../ui'
 
@@ -16,7 +16,7 @@ export function ApproveWork({ booking, job, onChanged }: { booking: Booking; job
   }
 
   return (
-    <Panel className="border-t-4 border-t-accent bg-white p-4 sm:p-5">
+    <Panel className="border-t-4 border-t-orange bg-white p-4 sm:p-5">
       <PanelTitle>{t('Is this work and amount right?', 'क्या यह काम और रकम सही है?')}</PanelTitle>
       {job.photo_id && <img src={photoUrl(job, job.photo_id)} alt={t('The finished field', 'पूरा हुआ खेत')} className="mb-4 max-h-72 rounded-lg border border-ink" />}
       <Facts
@@ -24,8 +24,8 @@ export function ApproveWork({ booking, job, onChanged }: { booking: Booking; job
           [t('Work', 'काम'), label(booking.service)],
           [t('Acres done', 'कितने एकड़'), job.actual_acres],
           [t('Meter', 'मीटर'), meterText(job, label('hours'))],
-          [t('Time lost, not charged', 'खोया समय, पैसा नहीं लगेगा'), `${job.idle_hours} ${job.idle_reason ?? ''}`],
-          [t('Total', 'कुल'), <strong key="total" className="text-xl">{`${Number(job.billing!.quantity)} × ${formatMoney(job.billing!.rate)} = ${formatMoney(job.billing!.amount)}`}</strong>],
+          [isHire(booking) ? t('Time lost', 'खोया समय') : t('Time lost, not charged', 'खोया समय, पैसा नहीं लगेगा'), `${job.idle_hours} ${job.idle_reason ?? ''}`],
+          [t('Total', 'कुल'), <strong key="total" className="text-xl">{`${quantityText(job.billing!.quantity, job.billing!.basis, label)} × ${formatMoney(job.billing!.rate)} = ${formatMoney(job.billing!.amount)}`}</strong>],
         ]}
       />
       <div className="mt-4">

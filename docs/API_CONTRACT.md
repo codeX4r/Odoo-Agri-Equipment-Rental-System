@@ -237,9 +237,9 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 
 | Method and path | Input | Result |
 |---|---|---|
-| GET /rates | None. Farmers can read it too. | service, basis, rate and `confirmed`, which is false for a sample price |
-| PATCH /rates/{service} | rate. **Owner only.** | New standard rate. Existing bookings keep theirs. |
-| GET /equipment | None | Machines and seed drills with meter, next service, `status` (`available`, `working`, `breakdown`, `in_repair`, `out_of_use`), `issue` and scheduled `booking_ids` |
+| GET /rates | None. Farmers can read it too. | The usual price: service, basis, rate and `confirmed`, which is false for a sample price. `others` has the same for the other ways to book. |
+| PATCH /rates/{service} | rate, basis? (`hour`, `acre`, `week`, `month`, default the usual one). **Owner only.** | New rate. Existing bookings keep theirs. |
+| GET /equipment | None | Machines and seed drills with meter, next service, `status` (`available`, `working`, `returning`, `maintenance`, `breakdown`, `in_repair`, `out_of_use`), `issue`, `busy_until` when it is reserved now, and scheduled `booking_ids` |
 | POST /equipment | code, kind (`tractor`, `seed_drill`, `harvester`, `straw_reaper`), meter_hours?, next_service_hours?. **Owner only.** | Bookable machine (201). Both hours are required unless it is a seed drill, and create its service plan. |
 | PATCH /equipment/{id} | in_use. **Owner only.** | Machine. Taking it out of use is refused while it has work. |
 | POST /public/requests | name, phone, village, district, machine, wanted_date, is_group, crop?, input_area?, unit?, note? **No sign-in.** | `{"request_id":62}` (201). `machine` is a service or `tool`. Other machines need crop, area and unit. 20 requests per address in 15 minutes. The same request within 10 minutes returns the first number. |
@@ -252,12 +252,12 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | POST /groups/{id}/bookings | requested_date, village, district_id, unit, crop, rows (up to 50) with phone, name?, size? | The group with `added` (201). Books many families at the agreed rate and saves new farmers and fields. A saved farmer needs only the phone. Saves all rows or none. |
 | POST /bookings | field_id, service, requested_date, crop?, request_id?, group_id?, follow_up_id? | Queued booking (201) with `queue_place`. The rate comes from the group or the standard rate, and `received_at` from the group or request. |
 | GET /bookings/{id} | None | booking, queue_place, job, invoice (`id`, `paid`) and history `events` |
-| GET /bookings/{id}/options | start_at, end_at, travel_minutes? | Every resource the work needs, with `service_hours_left` (below 0 when late) and `reason` null when free, otherwise `booked`, `on_leave`, `in_repair`, `out_of_use` or `stopped`. `waiting_longer` counts people who asked earlier. |
-| POST /bookings/{id}/schedule | start_at, end_at, resource_ids, travel_minutes? (default the time of the village, or 30), early_reason? | Scheduled booking. Replaces an earlier schedule in one step, or changes nothing. |
+| GET /bookings/{id}/options | start_at, end_at, travel_minutes? | Every resource the work needs, with `service_hours_left` (below 0 when late) and `reason` null when free, otherwise `booked`, `returning`, `maintenance`, `on_leave`, `in_repair`, `out_of_use` or `stopped`. `waiting_longer` counts people who asked earlier. |
+| POST /bookings/{id}/schedule | start_at, end_at, resource_ids, travel_minutes? (default the time of the village, or 30), early_reason? | Scheduled booking. Replaces an earlier schedule in one step, or changes nothing. For a hire only the days of start_at and end_at count, and `units` follows them. |
 | POST /bookings/requeue | booking_ids, reason | All of them back in the queue at their old place, or none |
 | POST /bookings/{id}/change | field_id?, service?, requested_date?, crop? | Corrected booking at the same place in the queue. Only while it is queued. New work gets today's standard rate, and the work of a group or harvest follow-up cannot change. |
-| POST /bookings/{id}/swap | resource_id, old_meter_end, new_meter_start, until | Running job on another machine of the same kind, held until `until` (within 24 hours). The hours on the first machine stay in the job as `earlier_hours`. |
-| POST /bookings/{id}/continue | acres, reason | The rest of finished work as a new booking (201) with the same price and place in the queue. Once for each booking. |
+| POST /bookings/{id}/swap | resource_id, old_meter_end, new_meter_start, until | Running job on another machine of the same kind, held until `until` (within 24 hours), or to the last day of a hire. The hours on the first machine stay in the job as `earlier_hours`. |
+| POST /bookings/{id}/continue | acres, reason | The rest of finished work as a new booking (201) with the same price and place in the queue. Once for each booking. Not for a hire. |
 | POST /jobs/{id}/correct-meter | meter_start, meter_end? (once finished), reason | Job with corrected readings. Hours, pay and the machine follow. Not after the operator is paid, or while hourly work is billed. Hourly work the farmer approved becomes `dispute_resolution`. Needs `If-Match`. |
 | POST /equipment/{id}/meter | meter_hours, reason. **Owner only.** | Machine with a corrected meter, also lower. Refused while it is working. |
 | POST /requests/{id}/voice | content_base64 (OGG, M4A, MP3, AMR or WEBM, up to 5 MB) | Voice note saved (201), one for each request. `GET` on the same path returns the sound. |
@@ -284,6 +284,10 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | Code | Status | Meaning |
 |---|---|---|
 | RESOURCE_BUSY | 409 | A machine or operator cannot be used at this time. `resource_ids` names them unless two people booked at the same moment. |
+| TIME_TAKEN | 409 | Someone else took the last machine or operator for this time |
+| TIME_KEPT | 409 | The time is kept for farmers who asked earlier |
+| TOO_MANY_BOOKINGS | 409 | The farmer would have more than 10 booked machines |
+| TIME_NOT_OFFERED | 422 | The start is not one of the times shown |
 | MACHINE_BOOKED | 409 | The machine has work. `booking_ids` lists it. |
 | REFERENCE_USED | 409 | This UPI reference is already recorded |
 | BILL_HAS_PAYMENTS | 409 | Cancel the payments before the bill |
@@ -295,10 +299,13 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | ALREADY_CONTINUED | 409 | The rest of this work is already booked |
 | ALREADY_PAID_OUT | 409 | The operator is already paid for these hours |
 | METER_JUMP, TOO_MANY_ACRES | 422 | Unusual number. Look again and send `checked`. |
-| NOTHING_LEFT | 422 | The whole field is done, so `rest_later` has nothing to book |
+| NOTHING_LEFT | 422 | The whole field is done or the work is a hire, so there is no rest to book |
+| BAD_ACRES | 422 | More acres than the field, or than what is left of it. `acres` is the most. |
+| BAD_PERIOD | 422 | The last day is before the first |
+| PERIOD_TOO_LONG | 422 | A hire is longer than `max_days` (92) |
 | WRONG_RESOURCES | 422 | Not exactly one of each resource the work needs |
 | WRONG_SERVICE | 422 | The group agreed a rate for other work |
-| BAD_TIME | 422 | The end is not after the start, or the slot is over 24 hours |
+| BAD_TIME | 422 | The end is not after the start, the slot is over 24 hours, or a farmer chose a day more than 90 days ahead |
 | TOO_MUCH | 422 | The payment is more than `balance` |
 | ROWS_TO_CORRECT | 422 | Nothing was saved. `problems` lists each `row`, counted from 1, with a `message`. |
 | MANY_FARMERS | 422 | The jobs belong to different farmers |
@@ -309,8 +316,10 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 
 | Method and path | Who | Input | Result |
 |---|---|---|---|
-| GET /settings | Owner, manager | None | tool_day_rate, tool_late_rate, tool_deposit, operator_wage, work_day_hours, and the normal litres for an engine hour: tractor_litres, harvester_litres, straw_reaper_litres |
+| GET /settings | Owner, manager | None | tool_day_rate, tool_late_rate, tool_deposit, operator_wage, work_day_hours, the normal litres for an engine hour (tractor_litres, harvester_litres, straw_reaper_litres), acre_discount_from and acre_discount_percent |
 | PATCH /settings | Owner | Any of these | Settings. A tool that is out and a job that is paid keep their prices. |
+| GET /settings/buffers | Owner, manager | None | `items` with `kind`, `return_days` and `maintenance_days` after a hire |
+| PATCH /settings/buffers/{kind} | Owner | return_days, maintenance_days (0 to 30) | The days of `tractor`, `seed_drill`, `harvester` or `straw_reaper`. Hires already booked keep theirs, until one is moved or finished. |
 | GET /tools | Owner, manager | None | Every tool with `status` (`in_store`, `out`, `in_repair`) and its open loan |
 | GET /tools/returned | Owner, manager | cursor?, limit? | Returned loans, newest first |
 | POST /tools | Owner | code, kind (`battery_sprayer`, `water_pump`) | Tool (201) |
@@ -336,8 +345,15 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | GET /subsidies, POST /subsidies | Owner | equipment_id, price, percent? (default 40), applied_on | Claims with `claim`, `stage`, `next_stage` and steps |
 | POST /subsidies/{id}/steps | Owner | stage, done_on, note?, received? | Claim one step further, or `rejected`. `received` needs the amount. |
 | GET /me/rentals | Farmer | None | Own open requests, bookings with `queue_place` and the villages `ahead`, bills and tools |
+| GET /me/rentals/machines | Farmer | None | Each machine for hire with `available`, `status` (`available`, `booked`, `working`, `returning`, `maintenance`, `breakdown`, `in_repair`) now, and `free_from` when known. No names or faults. The website does not show this at present. |
+| GET /me/rentals/times | Farmer | type (`hour` with hours 1 to 12, or `acre` with acres?, default the whole field), field_id, service (one, or up to 5 wanted together such as `rotavator,rotavator,harvester`), from? (default today, up to 90 days ahead) | Seven days of start times. Each has `start_at`, `end_at`, `free` (how often everything asked for is there), `status` (`free`, `kept`, `full`) and `taken` machines with a reason. Also `hours`, `rate`, `full_rate`, `discount_percent`, `estimate` for everything, `lines` with the count and price of each kind of machine, `machines`, and `free_days`: each day with a free start in the 35 days from `from`, with the `hours` it can start, so a full day can offer the next ones. The website shows neither `machines` nor `taken`. Names of other farmers are never sent. No times when `hours` is above `max_hours`. |
+| GET /me/rentals/hire | Farmer | field_id, service (as above), unit (`week`, `month`), from (tomorrow or later), to | `units`, price, `status`, `free`, `buffers` with `return_until` and `ready_at` for each kind of machine, `ready_at` when the last one can go out again, `machines` with `reason` and `busy_until`, and `next_from`, the first later day with the same number of days free (up to 60 days on). `next_dates` has the first four of them. The website does not show `machines` or `buffers`. |
+| POST /me/rentals/bookings | Farmer | field_id, services (1 to 5, the same one twice for two machines), and `type`: `hour` with start_at and hours, `acre` with start_at and acres, or `hire` with unit, from and to | `items` (201): one scheduled booking for each machine, with its operator. All are booked or nothing is saved. Machines of the same kind share the acres. Uses the farmer's queued booking or open request for the same field and work. A field can have several bookings at one time. At most 10 booked machines. |
+| POST /me/rentals/bookings/{id}/cancel | Farmer | Empty object | Own booking cancelled, until work starts |
 | POST /me/rentals/requests | Farmer | field_id, machine, wanted_date, note? | Request (201) in the office inbox. At most 10 open. |
 | POST /me/rentals/requests/{id}/cancel | Farmer | Empty object | Cancelled request, while nobody has answered it |
+
+**POST /me/rentals/bookings** with `{"type":"hire","field_id":7,"service":"seed_drill","unit":"week","from":"2027-01-04","to":"2027-01-11"}` books 8 days and returns `"basis":"week"`, `"units":2`, `"rate":"36000.00"` and `"ready_at":"2027-01-13T18:30:00.000Z"`, which is the start of 14 January in India.
 
 **POST /tools/loans/11/return** with `{"condition":"Cracked tank","damage":"250","method":"cash"}`, three days late after a one-day hire, returns `"hire":"300.00"`, `"late_charge":"900.00"`, `"collected":"1200.00"` and `"refund":"750.00"`.
 

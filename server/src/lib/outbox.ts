@@ -1,7 +1,7 @@
 import { db } from "../db.js";
 import { env } from "../env.js";
 import type { Prisma } from "../generated/prisma/client.js";
-import { queuePlace } from "./bookings.js";
+import { queuePlaces } from "./bookings.js";
 import { noticeText } from "./hindi.js";
 import { invoiceParts, invoiceView } from "./invoices.js";
 import { sign } from "./signature.js";
@@ -15,10 +15,15 @@ export const noticeParts = {
 } satisfies Prisma.NoticeInclude;
 
 /** One message as the office sees it and as it is sent. */
-export async function noticeView(n: Prisma.NoticeGetPayload<{ include: typeof noticeParts }>) {
+type NoticeRow = Prisma.NoticeGetPayload<{ include: typeof noticeParts }>;
+/** Many messages, with the place in the queue read once for all of them. */
+export async function noticeViews(rows: NoticeRow[]) {
+  const places = await queuePlaces(db, rows.flatMap((n) => n.booking ?? []));
+  return rows.map((n) => noticeView(n, places.get(n.booking?.id ?? 0)?.place ?? null));
+}
+function noticeView(n: NoticeRow, place: number | null) {
   const booking = n.booking && bookingView(n.booking);
   const invoice = n.invoice && invoiceView(n.invoice);
-  const place = n.booking && (await queuePlace(db, n.booking));
   const wasAt = n.wasAt?.toISOString() ?? null;
   return {
     id: n.id, kind: n.kind.toLowerCase(), farmer: n.farmer, booking, queue_place: place, invoice, was_at: wasAt,
@@ -53,7 +58,7 @@ export async function sendWaiting(): Promise<number> {
     // Two servers cannot take the same message.
     const { count } = await db.notice.updateMany({ where: { id: row.id, sentAt: null, attempts: row.attempts }, data: { attempts: { increment: 1 }, triedAt: new Date() } });
     if (!count) continue;
-    const { text, kind } = await noticeView(row);
+    const { text, kind } = (await noticeViews([row]))[0]!; // read now, because sending takes time and the queue moves
     const body = JSON.stringify({ id: `notice-${row.id}`, to: `+91${row.farmer.phone}`, kind, text });
     const timestamp = String(Math.floor(Date.now() / 1000));
     const res = await fetch(env.MESSAGE_URL, {

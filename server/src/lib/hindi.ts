@@ -7,8 +7,8 @@ type Booking = ReturnType<typeof bookingView>;
 type Invoice = ReturnType<typeof invoiceView>;
 
 const words: Record<string, string> = {
-  rotavator: "रोटावेटर", seed_drill: "सीड ड्रिल", harvester: "हार्वेस्टर", straw_reaper: "स्ट्रॉ रीपर",
-  battery_sprayer: "बैटरी स्प्रेयर", water_pump: "पानी का पंप", acre: "एकड़", hour: "घंटा",
+  tractor: "ट्रैक्टर", rotavator: "रोटावेटर", seed_drill: "सीड ड्रिल", harvester: "हार्वेस्टर", straw_reaper: "स्ट्रॉ रीपर",
+  battery_sprayer: "बैटरी स्प्रेयर", water_pump: "पानी का पंप", acre: "एकड़", hour: "घंटा", week: "हफ़्ता", month: "महीना", weeks: "हफ़्ते", months: "महीने",
 };
 const say = (word: string) => words[word] ?? word;
 const rupees = (amount: string) => `₹${Number(amount).toLocaleString("en-IN", { minimumFractionDigits: Number(amount) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -24,6 +24,7 @@ function booking(b: Booking, place: number | null) {
   const work = say(b.service);
   if (b.start_at && b.status !== "queued") {
     const operator = b.resources.find((r) => r.kind === "operator")?.name;
+    if (b.units && b.end_at) return `${work} की बुकिंग ${day(b.start_at)} से ${day(b.end_at)} तक पक्की है। ${b.units} ${say(b.units === 1 ? b.basis : `${b.basis}s`)} × ${rupees(b.rate!)} = ${rupees(String(b.units * Number(b.rate)))}।${operator ? ` ऑपरेटर: ${operator}।` : ""}`;
     return `${work} की बुकिंग ${day(b.start_at)} को ${clock(b.start_at)} के लिए पक्की है। दर ${rupees(b.rate!)} प्रति ${say(b.basis)} है।${operator ? ` ऑपरेटर: ${operator}।` : ""}`;
   }
   const waiting = `${work} के लिए कतार में आपका नंबर ${place} है।`;

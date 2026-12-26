@@ -1,6 +1,6 @@
 import { useContext } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
-import type { Language } from '../content'
+import type { Language } from '../languages'
 import { FarmerFieldsPage } from './farmer/FarmerFieldsPage'
 import { FarmerHomePage } from './farmer/FarmerHomePage'
 import { FarmerProfilePage } from './farmer/FarmerProfilePage'
@@ -22,7 +22,7 @@ import { WorkPage } from './operator/WorkPage'
 import { StaffContext } from './staff'
 import { StaffLayout } from './StaffLayout'
 
-type Props = { role: 'mechanic' | 'operator' | 'farmer'; language: Language; setLanguage: (language: Language) => void }
+type Props = { role: 'mechanic' | 'operator' | 'farmer'; language: Language; setLanguage: (language: Language) => Promise<void> }
 
 /** Portals that read and save real records through the API. */
 export default function LivePortal({ role, language, setLanguage }: Props) {

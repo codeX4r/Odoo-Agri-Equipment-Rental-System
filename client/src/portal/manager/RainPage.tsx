@@ -3,14 +3,14 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { breakdownMessage, rainMessage } from '../farmerMessages'
 import { addDays, todayInIndia, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
-import type { Booking, Page } from '../operator/work'
+import { isHire, type Booking, type Page } from '../operator/work'
 import { managerPath, plural, useStaff } from '../staff'
 import { DataTable, FarmerMessage, Input, PageHead, Panel, PanelTitle, StaffForm } from '../ui'
 
 /** Moves bookings back to the queue: those of a rainy day, with `?machine=` all that need a broken machine, or with `?late` those nobody started. */
 export function RainPage() {
   const { t, label } = useStaff()
-  const { when, clock } = useDates()
+  const { when, date, span } = useDates()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const machine = params.get('machine')
@@ -60,7 +60,7 @@ export function RainPage() {
               { label: t('Farmer', 'किसान'), value: (booking) => booking.farmer.name },
               { label: t('Village', 'गाँव'), value: (booking) => booking.farmer.village },
               { label: t('Work', 'काम'), value: (booking) => label(booking.service) },
-              { label: t('Time', 'समय'), value: (booking) => `${machine || isLate ? when(booking.start_at) : clock(booking.start_at!)} - ${clock(booking.end_at!)}` },
+              { label: t('Time', 'समय'), value: (booking) => `${(machine || isLate) && !isHire(booking) ? `${date(booking.start_at!)}, ` : ''}${span(booking.start_at!, booking.end_at!)}` },
               { label: t('Becomes free', 'क्या खाली होगा'), value: (booking) => booking.resources.map(({ name }) => name).join(', '), wrap: true },
               { label: t('Received', 'कब आया'), value: (booking) => when(booking.received_at) },
             ]}

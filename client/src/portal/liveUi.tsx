@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { ApiError } from '../api'
+import { ContentShimmer } from '../components/Shimmer'
 import type { Words } from './data'
 import { useStaff } from './staff'
 import { Button, Panel } from './ui'
@@ -32,6 +33,13 @@ const problems: Record<string, Words> = {
   AMOUNT_CHANGED: ['The amount changed meanwhile. Check the new one and try again.', 'इस बीच रकम बदल गई। नई रकम देखकर फिर कोशिश करें।'],
   NOTHING_TO_PAY: ['This operator has no unpaid work.', 'इस ऑपरेटर का कोई वेतन बाकी नहीं है।'],
   TOO_MANY_REQUESTS: ['You already have 10 open requests. We will call you soon.', 'आपके 10 अनुरोध पहले से खुले हैं। हम जल्द फ़ोन करेंगे।'],
+  TIME_TAKEN: ['Someone has just taken this time. Choose another.', 'यह समय अभी किसी और ने ले लिया। दूसरा समय चुनें।'],
+  TIME_KEPT: ['This time is kept for farmers who asked earlier. Choose another.', 'यह समय पहले माँगने वाले किसानों के लिए है। दूसरा समय चुनें।'],
+  TIME_NOT_OFFERED: ['This time is no longer offered. Choose another.', 'यह समय अब नहीं मिल सकता। दूसरा समय चुनें।'],
+  BAD_ACRES: ['This is more than the acres of the field.', 'यह खेत के एकड़ से ज़्यादा है।'],
+  BAD_PERIOD: ['The last day cannot be before the first day.', 'आख़िरी दिन पहले दिन से पहले नहीं हो सकता।'],
+  PERIOD_TOO_LONG: ['A machine can be hired for up to 92 days.', 'मशीन ज़्यादा से ज़्यादा 92 दिन के लिए मिल सकती है।'],
+  TOO_MANY_BOOKINGS: ['You can have 10 booked machines. Please call us for more.', 'आप 10 मशीनें बुक रख सकते हैं। और चाहिए तो हमें फ़ोन करें।'],
   WRONG_STATUS: ['This has already changed. The latest details are shown now.', 'इसमें बदलाव हो चुका है। अब नई जानकारी दिख रही है।'],
   BILL_HAS_PAYMENTS: ['Money was received for this bill. Cancel the payments first.', 'इस बिल पर पैसे मिल चुके हैं। पहले भुगतान रद्द करें।'],
   BILL_CANCELLED: ['This bill is cancelled.', 'यह बिल रद्द है।'],
@@ -40,7 +48,7 @@ const problems: Record<string, Words> = {
   ROWS_TO_CORRECT: ['Nothing was saved. Correct the rows marked in red.', 'कुछ सहेजा नहीं गया। लाल निशान वाली पंक्तियाँ ठीक करें।'],
   METER_JUMP: ['This is much higher than the last reading. Look at the meter again.', 'यह पिछली रीडिंग से बहुत ज़्यादा है। मीटर फिर देखें।'],
   TOO_MANY_ACRES: ['This is more than the size of the field. Check the acres again.', 'यह खेत के आकार से ज़्यादा है। एकड़ फिर देखें।'],
-  NOTHING_LEFT: ['The whole field is done, so nothing is left for later.', 'पूरा खेत हो गया है, इसलिए बाद के लिए कुछ बाकी नहीं है।'],
+  NOTHING_LEFT: ['Nothing is left for later.', 'बाद के लिए कुछ बाकी नहीं है।'],
   ALREADY_CONTINUED: ['The rest of this work is already booked.', 'बाकी काम पहले से बुक है।'],
   ALREADY_PAID_OUT: ['The operator is already paid for these hours, so they cannot change.', 'इन घंटों का वेतन दिया जा चुका है, इसलिए ये नहीं बदल सकते।'],
   REQUEST_USED: ['This request is already booked for someone else.', 'यह अनुरोध किसी और के लिए बुक हो चुका है।'],
@@ -66,7 +74,7 @@ export function Problem({ error }: { error: unknown }) {
 
   return (
     <p ref={place} role="alert" className="rounded-lg border-2 border-error bg-white px-4 py-3 text-sm font-semibold text-error">
-      {detail ? `${language === 'hi' ? 'नहीं हुआ: ' : ''}${detail}` : t(...known)}
+      {detail ? `${language === 'en' ? '' : `${t('Not done:', 'नहीं हुआ:')} `}${detail}` : t(...known)}
     </p>
   )
 }
@@ -74,7 +82,14 @@ export function Problem({ error }: { error: unknown }) {
 /** Shown until the first answer arrives. */
 export function Waiting({ error, reload }: { error: unknown; reload: () => void }) {
   const { t } = useStaff()
-  if (!error) return <p className="py-6 text-sm text-muted">{t('Loading…', 'लोड हो रहा है…')}</p>
+  if (!error) {
+    return (
+      <div role="status">
+        <span className="sr-only">{t('Loading…', 'लोड हो रहा है…')}</span>
+        <ContentShimmer />
+      </div>
+    )
+  }
 
   return (
     <Panel>

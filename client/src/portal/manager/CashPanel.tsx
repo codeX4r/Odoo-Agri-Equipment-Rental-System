@@ -45,7 +45,7 @@ export function CashPanel() {
         />
       )}
       {operator && (
-        <div className="my-4 rounded-card border border-dashed border-ink p-4">
+        <div className="my-4 rounded-card border border-ink/25 bg-cream/60 p-4">
           <p className="mb-3 font-semibold">{t(`Did you count ${formatMoney(operator.amount)} from ${operator.name}?`, `क्या आपने ${operator.name} से ${formatMoney(operator.amount)} गिनकर लिए?`)}</p>
           <div className="flex flex-wrap gap-3">
             <Button disabled={busy} onClick={take}>

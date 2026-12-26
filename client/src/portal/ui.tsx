@@ -16,7 +16,7 @@ import { useStaff } from './staff'
 type PanelProps = { children: ReactNode; className?: string; index?: number }
 
 /** A work card. It rises when the page opens, then reveals the parts that use `rowIn`. */
-export function Panel({ children, className = 'bg-cream p-4 sm:p-5', index = 0 }: PanelProps) {
+export function Panel({ children, className = 'bg-white/55 p-4 sm:p-5', index = 0 }: PanelProps) {
   return (
     <motion.section className={`card min-w-0 ${className}`} variants={panelIn} custom={index * panelStagger} initial="hidden" animate="shown">
       {children}
@@ -24,7 +24,7 @@ export function Panel({ children, className = 'bg-cream p-4 sm:p-5', index = 0 }
   )
 }
 
-const textStyle = 'inline-flex min-h-11 cursor-pointer items-center font-semibold text-accent underline underline-offset-4'
+const textStyle = 'inline-flex min-h-11 cursor-pointer items-center font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent'
 
 export function TextLink({ to, children }: { to: string; children: ReactNode }) {
   return (
@@ -42,8 +42,8 @@ export function TextButton({ onClick, children }: { onClick: () => void; childre
   )
 }
 
-const buttonColors = { main: 'border-ink bg-ink text-cream hover:bg-ink/85', plain: 'border-ink/30 bg-white hover:border-ink', danger: 'border-error bg-white text-error' }
-const buttonStyle = 'inline-flex min-h-11 cursor-pointer items-center gap-3 border px-4 text-sm font-semibold transition-colors'
+const buttonColors = { main: 'border-ink bg-orange shadow-hard active:translate-x-0.5 active:translate-y-[3px] active:shadow-none', plain: 'border-ink/60 bg-white hover:border-ink hover:bg-sand/50', danger: 'border-error bg-white text-error hover:bg-error/5' }
+const buttonStyle = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold transition'
 
 type ButtonProps = { children: ReactNode; onClick?: () => void; look?: keyof typeof buttonColors; disabled?: boolean }
 
@@ -73,37 +73,35 @@ export function ButtonLink({ to, children, look = 'main' }: { to: string; childr
 
 export function PanelTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <motion.div variants={rowIn} className="mb-1 flex min-h-11 flex-wrap items-center justify-between gap-x-4 text-sm">
+    <motion.div variants={rowIn} className="-mt-1.5 mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
       <h2 className="text-lg font-semibold">{children}</h2>
       {action}
     </motion.div>
   )
 }
 
-/** The banner of a page. The moving drawing beside it follows from the address. */
+/** The top of a page. The small moving drawing beside the title follows from the address. */
 export function PageHead({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   const [Art, tile] = artOf(useLocation().pathname) ?? []
 
   return (
-    <div className="flex min-h-36 bg-sand print:min-h-0 print:bg-transparent">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-4 p-5 sm:px-7 print:p-0">
-        <div>
-          <Heading as="h1" lines={[title]} className="text-3xl sm:text-4xl" />
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+      <div className="flex min-w-0 items-center gap-4">
+        {Art && (
+          <div className={`relative h-18 w-24 shrink-0 overflow-hidden rounded-card border border-ink/25 pt-2 max-sm:hidden print:hidden ${tile}`}>
+            <Art />
+          </div>
+        )}
+        <div className="min-w-0">
+          <Heading as="h1" lines={[title]} className="text-2xl sm:text-3xl" />
           <BodyText delay={0.05} className="mt-1">
             {body}
           </BodyText>
         </div>
-        <motion.div variants={stagger(panelStagger, 0.1)} initial="hidden" animate="shown" className="flex flex-wrap gap-3 print:hidden">
-          {children}
-        </motion.div>
       </div>
-      {Art && (
-        <div className={`relative w-24 shrink-0 overflow-hidden sm:w-52 print:hidden ${tile}`}>
-          <div className="absolute inset-x-0 bottom-0 h-full max-h-40 pt-3">
-            <Art />
-          </div>
-        </div>
-      )}
+      <motion.div variants={stagger(panelStagger, 0.1)} initial="hidden" animate="shown" className="flex flex-wrap gap-3 print:hidden">
+        {children}
+      </motion.div>
     </div>
   )
 }
@@ -118,7 +116,7 @@ export function Status({ value }: { value: string }) {
 /** A small white label. The dot repeats its meaning in colour. */
 export function Chip({ color = 'bg-muted', children }: { color?: string; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 border border-ink/10 bg-white px-2 py-1 text-xs font-semibold whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-white px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
       <span aria-hidden className={`size-2 rounded-full ${color}`} />
       {children}
     </span>
@@ -132,16 +130,16 @@ const figureColumns: Record<number, string> = { 3: 'sm:grid-cols-3', 4: 'md:grid
 export function Figures({ items }: { items: Figure[] }) {
   return (
     <div className={`grid grid-cols-2 gap-3 ${figureColumns[items.length]}`}>
-      {items.map(({ label, value, note, to, color = 'bg-cream', art }, index) => {
+      {items.map(({ label, value, note, to, color = 'bg-white/55', art }, index) => {
         const parts = (
           <>
             <motion.span variants={rowIn} className="block text-sm font-medium">
               {label}
             </motion.span>
-            <motion.span variants={rowIn} className="my-1 block text-2xl font-semibold xl:text-3xl">
+            <motion.span variants={rowIn} className="my-1 block text-2xl font-semibold tracking-tight 2xl:text-3xl">
               {value}
             </motion.span>
-            <motion.span variants={rowIn} className="block text-sm">
+            <motion.span variants={rowIn} className="block text-sm text-ink/75">
               {note}
             </motion.span>
           </>
@@ -151,11 +149,11 @@ export function Figures({ items }: { items: Figure[] }) {
         return (
           <Panel key={label} index={index} className={`${color} ${isAlone ? 'max-sm:col-span-2 sm:max-md:col-span-1' : ''}`}>
             {to ? (
-              <Link to={to} className="block h-full rounded-card p-4 hover:underline">
+              <Link to={to} className="block h-full rounded-card p-4 transition-colors hover:bg-ink/4">
                 {parts}
               </Link>
             ) : (
-              <div className={`relative overflow-hidden p-4 ${art ? (items.length > 3 ? 'lg:min-h-44' : 'min-h-28') : ''}`}>
+              <div className={`relative overflow-hidden rounded-card p-4 ${art ? (items.length > 3 ? 'lg:min-h-44' : 'min-h-28') : ''}`}>
                 {parts}
                 {art && <div className="absolute right-0 bottom-0 h-24 w-32 max-lg:hidden">{art}</div>}
               </div>
@@ -180,9 +178,9 @@ export function Tabs<Value extends string>({ label, value, options, onChange }: 
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className="relative isolate min-h-11 cursor-pointer border border-ink/30 bg-white px-4 text-sm font-semibold hover:border-ink aria-pressed:border-ink"
+          className="relative isolate min-h-11 cursor-pointer rounded-full border border-ink/30 bg-white px-4 text-sm font-semibold transition-colors hover:border-ink aria-pressed:border-ink"
         >
-          {value === option.value && <motion.span aria-hidden layoutId={pill} transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }} className="absolute inset-0 -z-10 bg-amber" />}
+          {value === option.value && <motion.span aria-hidden layoutId={pill} transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }} className="absolute inset-0 -z-10 rounded-full bg-amber" />}
           {option.label}
           {option.count !== undefined && ` (${option.count})`}
         </button>
@@ -197,7 +195,7 @@ export function Facts({ items }: { items: [label: string, value: ReactNode][] })
       {items.map(([label, value]) => (
         <motion.div key={label} variants={rowIn} className="flex min-h-11 items-center justify-between gap-4 border-t border-ink/15 py-1">
           <dt className="text-muted">{label}</dt>
-          <dd className="text-right font-medium">{value}</dd>
+          <dd className="text-end font-medium">{value}</dd>
         </motion.div>
       ))}
     </dl>
@@ -210,10 +208,10 @@ export function Bars({ items, format = formatRupees }: { items: { label: string;
   return (
     <ul className="space-y-3 pt-2 text-sm">
       {items.map(({ label, value }) => (
-        <motion.li key={label} variants={rowIn} className="grid grid-cols-[6rem_1fr_5.5rem] items-center gap-3">
+        <motion.li key={label} variants={rowIn} className="grid grid-cols-[6rem_1fr_auto] items-center gap-3">
           <span>{label}</span>
-          <motion.span variants={barIn} className="h-2 origin-left bg-accent" style={{ width: `${(value / largest) * 100}%` }} />
-          <span className="text-right font-semibold tabular-nums">{format(value)}</span>
+          <motion.span variants={barIn} className="h-3 origin-left rounded-full bg-orange" style={{ width: `${(value / largest) * 100}%` }} />
+          <span className="text-end font-semibold tabular-nums">{format(value)}</span>
         </motion.li>
       ))}
     </ul>
@@ -237,7 +235,7 @@ export function Steps({ items }: { items: { label: string; note?: string; done: 
 }
 
 export function Note({ children }: { children: ReactNode }) {
-  return <p className="bg-sky px-4 py-3 text-sm font-medium">{children}</p>
+  return <p className="rounded-lg border border-ink/25 bg-sky px-4 py-3 text-sm font-medium">{children}</p>
 }
 
 type InputProps = {
@@ -370,7 +368,7 @@ export function SearchBox({ label, onSearch }: { label: string; onSearch: (text:
       value={typed}
       maxLength={100}
       onChange={(event) => setTyped(event.target.value)}
-      className="mb-4 min-h-11 w-full rounded-lg border border-ink bg-white px-3 text-base placeholder:text-muted sm:w-72"
+      className="mb-4 min-h-11 w-full rounded-lg border border-ink/60 bg-white px-3 text-base transition-colors hover:border-ink placeholder:text-muted sm:w-72"
     />
   )
 }
@@ -430,7 +428,7 @@ export function DataTable<Row>({ rows, columns, rowKey, actions, highlight, sear
               placeholder={search}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              className="min-h-11 w-full rounded-lg border border-ink bg-white px-3 text-base placeholder:text-muted sm:w-64"
+              className="min-h-11 w-full rounded-lg border border-ink/60 bg-white px-3 text-base transition-colors hover:border-ink placeholder:text-muted sm:w-64"
             />
           )}
           {filterColumns.map((column) => (
@@ -439,7 +437,7 @@ export function DataTable<Row>({ rows, columns, rowKey, actions, highlight, sear
               aria-label={column.label}
               value={chosen[column.label] ?? ''}
               onChange={(event) => setChosen({ ...chosen, [column.label]: event.target.value })}
-              className="min-h-11 rounded-lg border border-ink bg-white px-3 text-base"
+              className="min-h-11 rounded-lg border border-ink/60 bg-white ps-3 pe-3 text-sm font-medium transition-colors hover:border-ink"
             >
               <option value="">
                 {column.label}: {t('all', 'सभी')}
@@ -459,35 +457,42 @@ export function DataTable<Row>({ rows, columns, rowKey, actions, highlight, sear
         </motion.div>
       )}
 
-      <div className="overflow-x-auto overflow-y-hidden">
-        <table role="table" className="w-full text-left text-sm max-lg:block">
+      <div className={visible.length ? 'overflow-x-auto overflow-y-hidden' : 'hidden'}>
+        <table role="table" className="w-full text-start text-sm max-lg:block">
           <thead role="rowgroup" className="text-muted max-lg:sr-only">
             <tr role="row">
+              <th role="columnheader" className="w-14 py-2 pe-4 text-start align-bottom font-medium whitespace-nowrap max-lg:hidden">
+                {t('S.No.', 'क्र.सं.')}
+              </th>
               {columns.map((column) => (
-                <th key={column.label} role="columnheader" className={`py-2 pr-4 font-medium ${isRight(column) ? 'text-right' : ''}`}>
+                <th key={column.label} role="columnheader" className={`py-2 pe-4 align-bottom font-medium ${isRight(column) ? 'text-end' : 'text-start'}`}>
                   {column.label}
                 </th>
               ))}
               {actions && (
-                <th role="columnheader" className="py-2 font-medium print:hidden">
+                <th role="columnheader" className="py-2 text-start font-medium print:hidden">
                   {t('Action', 'काम')}
                 </th>
               )}
             </tr>
           </thead>
           <tbody role="rowgroup" className="max-lg:block">
-            {visible.map((row) => (
+            {visible.map((row, place) => (
               <motion.tr
                 key={rowKey(row)}
                 role="row"
                 variants={rowIn}
                 className={`border-t border-ink/15 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:gap-y-2 max-lg:py-3 ${highlight?.(row) ? 'bg-amber/35 max-lg:px-2' : ''}`}
               >
+                <td role="cell" className="text-muted tabular-nums max-lg:col-span-2 max-lg:text-xs lg:py-3 lg:pe-4">
+                  <span className="lg:hidden">{t('S.No.', 'क्र.सं.')} </span>
+                  {place + 1}
+                </td>
                 {columns.map((column, index) => (
                   <td
                     key={column.label}
                     role="cell"
-                    className={`lg:py-3 lg:pr-4 ${index === 0 ? 'font-semibold lg:pl-1 max-lg:col-span-2' : ''} ${column.wrap ? 'max-lg:col-span-2 lg:min-w-36' : 'max-lg:min-w-0 max-lg:wrap-anywhere lg:whitespace-nowrap'} ${isRight(column) ? 'tabular-nums lg:text-right' : ''}`}
+                    className={`lg:py-3 lg:pe-4 ${index === 0 ? 'font-semibold max-lg:col-span-2' : ''} ${column.wrap ? 'max-lg:col-span-2 lg:min-w-36' : 'max-lg:min-w-0 max-lg:wrap-anywhere lg:whitespace-nowrap'} ${isRight(column) ? 'tabular-nums lg:text-end' : ''}`}
                   >
                     {index > 0 && <span className="block text-xs text-muted lg:hidden">{column.label}</span>}
                     <Cell column={column} row={row} />
@@ -495,7 +500,7 @@ export function DataTable<Row>({ rows, columns, rowKey, actions, highlight, sear
                 ))}
                 {actions && (
                   <td role="cell" className="print:hidden max-lg:col-span-2">
-                    <span className="flex flex-wrap gap-x-4 lg:flex-nowrap lg:whitespace-nowrap">{actions(row)}</span>
+                    <span className="flex flex-wrap gap-x-4">{actions(row)}</span>
                   </td>
                 )}
               </motion.tr>
@@ -503,7 +508,7 @@ export function DataTable<Row>({ rows, columns, rowKey, actions, highlight, sear
           </tbody>
         </table>
       </div>
-      {visible.length === 0 && <p className="py-6 text-center text-sm text-muted">{t('Nothing to show here.', 'यहाँ दिखाने के लिए कुछ नहीं है।')}</p>}
+      {visible.length === 0 && <p className="rounded-lg bg-cream/70 px-4 py-6 text-center text-sm text-muted">{t('Nothing to show here.', 'यहाँ दिखाने के लिए कुछ नहीं है।')}</p>}
     </>
   )
 }

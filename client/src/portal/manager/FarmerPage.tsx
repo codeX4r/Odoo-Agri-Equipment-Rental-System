@@ -97,7 +97,7 @@ function Bills({ farmerId }: { farmerId: number }) {
         {t('Bills', 'बिल')}
       </PanelTitle>
       {adding && (
-        <div className="my-4 rounded-card border border-dashed border-ink p-4">
+        <div className="my-4 rounded-card border border-ink/25 bg-cream/60 p-4">
           <StaffForm
             submit={t('Save old due', 'पुराना बकाया सहेजें')}
             busy={busy}
@@ -194,7 +194,7 @@ function FarmerDetails({ id }: { id: string }) {
           rows={farmer.fields}
           rowKey={(row) => row.id}
           columns={[
-            { label: t('Field', 'खेत'), value: (row) => row.name ?? '-' },
+            { label: t('Field name', 'खेत का नाम'), value: (row) => row.name || t('No name given', 'नाम नहीं दिया') },
             { label: t('Crop', 'फ़सल'), value: (row) => label(row.crop) },
             { label: t('As told by the farmer', 'किसान ने बताया'), value: (row) => `${row.input_area} ${label(row.unit)}` },
             { label: t('Conversion saved', 'सहेजा हिसाब'), value: (row) => (row.unit === 'acre' ? '-' : `1 ${label('bigha')} = ${Number(row.acres_per_unit)} ${label('acre')}`) },

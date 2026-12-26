@@ -1,19 +1,12 @@
 import { useState } from 'react'
-import { api } from '../../api'
 import { formatRupees } from '../../rates'
 import { useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { canTakeBack, type Leave } from '../operator/leave'
-import { meterText, photoUrl, type Booking, type Job, type Page, type Work } from '../operator/work'
+import { meterText, photoUrl, type Page } from '../operator/work'
 import { useStaff } from '../staff'
 import { DataTable, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, TextButton } from '../ui'
-
-/** A disputed job keeps its booking in progress, so only those need a look. */
-async function loadDisputes() {
-  const { items } = await api<Page<Booking>>('GET', '/bookings?status=in_progress&limit=100')
-  const works = await Promise.all(items.map(({ id }) => api<Work>('GET', `/bookings/${id}/work`)))
-  return works.filter((work): work is Work & { job: Job } => work.job?.status === 'disputed')
-}
+import type { JobList } from './office'
 
 /** Real answers to operators, saved on the server. */
 export function ApprovalsPage() {
@@ -21,7 +14,7 @@ export function ApprovalsPage() {
   const { date } = useDates()
   const leaves = useLoad<Page<Leave>>('/leave?status=pending&limit=100')
   const approved = useLoad<Page<Leave>>('/leave?status=approved&limit=100')
-  const disputes = useLoad('disputes', loadDisputes)
+  const disputes = useLoad<JobList>('/jobs?status=disputed&limit=100')
   const { send, busy, failure } = useSend()
   const [done, setDone] = useState('')
 
@@ -84,8 +77,8 @@ export function ApprovalsPage() {
           />
         </Panel>
       )}
-      {disputes.data.length === 0 && <Panel index={1}>{t('No disputed work.', 'कोई विवाद नहीं है।')}</Panel>}
-      {disputes.data.map(({ booking, job }) => (
+      {disputes.data.items.length === 0 && <Panel index={1}>{t('No disputed work.', 'कोई विवाद नहीं है।')}</Panel>}
+      {disputes.data.items.map(({ booking, job }) => (
         <Panel key={job.id} index={1}>
           <PanelTitle>
             {t('Disputed work', 'विवाद')}: {booking.farmer.name}

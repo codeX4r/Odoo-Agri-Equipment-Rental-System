@@ -1,6 +1,7 @@
 import { formatMoney } from '../rates'
 import { useDates } from './live'
 import type { Invoice } from './manager/office'
+import { quantityText } from './operator/work'
 import { useStaff } from './staff'
 import { DataTable } from './ui'
 
@@ -9,7 +10,7 @@ export function BillLines({ invoice }: { invoice: Invoice }) {
   const { t, label } = useStaff()
   const { date } = useDates()
   const rows = [
-    ...invoice.lines.map((line) => ({ key: `job ${line.job_id}`, work: label(line.service), done: line.done_at, quantity: `${Number(line.quantity)} ${label(line.basis === 'acre' ? 'acres' : 'hours')}`, rate: line.rate, amount: line.amount })),
+    ...invoice.lines.map((line) => ({ key: `job ${line.job_id}`, work: label(line.service), done: line.done_at, quantity: quantityText(line.quantity, line.basis, label), rate: line.rate, amount: line.amount })),
     ...invoice.tools.flatMap((tool) => {
       const row = { work: `${label(tool.kind)} ${tool.code}`, done: tool.returned_at }
       const days = (count: number) => t(`${count} ${count === 1 ? 'day' : 'days'}`, `${count} दिन`)

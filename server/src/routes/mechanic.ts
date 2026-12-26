@@ -227,9 +227,8 @@ mechanicRouter.get("/history/:code", async (req, res) => {
   const instant = z.iso.datetime({ offset: true }).transform(value => new Date(value));
   const { from, until } = z.strictObject({ from: instant.optional(), until: instant.optional() })
     .refine(q => !q.from || !q.until || q.from < q.until, "Invalid date range.").parse(req.query);
-  const plan = await db.servicePlan.findUnique({ where: { machine_code } });
-  if (!plan) throw missing();
-  const [last_service, items] = await db.$transaction([
+  const [plan, last_service, items] = await Promise.all([
+    db.servicePlan.findUnique({ where: { machine_code } }),
     db.maintenanceTicket.findFirst({
       where: { machine_code, kind: "service", status: "fixed" }, orderBy: { fixed_at: "desc" },
       select: { meter_hours: true, fixed_at: true },
@@ -240,6 +239,7 @@ mechanicRouter.get("/history/:code", async (req, res) => {
       include: { parts: { include: { part: { select: { name: true } } } } },
     }),
   ]);
+  if (!plan) throw missing();
   const parts_cost = items.reduce((sum, item) => sum.plus(item.parts_cost), new Prisma.Decimal(0));
   res.json({ plan: due(plan), last_service, parts_cost, items, next_cursor: null });
 });

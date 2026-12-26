@@ -10,7 +10,7 @@ import { Button, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Sta
 import { BreakdownForm } from './BreakdownForm'
 import { CollectMoney } from './CollectMoney'
 import { DieselForm } from './DieselForm'
-import { machinesOf, meterText, photoUrl, smallJpeg, type Job, type Work } from './work'
+import { isHire, machinesOf, meterText, photoUrl, quantityText, smallJpeg, type Job, type Work } from './work'
 
 /** One job from start to the farmer's answer. Each step appears when the one before is saved. */
 export function WorkPage() {
@@ -50,7 +50,7 @@ export function WorkPage() {
     input.value = '' // so the same photo can be chosen again
   }
 
-  const partDone = Number(acres ?? field.area_acres) < Number(field.area_acres)
+  const partDone = !isHire(booking) && Number(acres ?? field.area_acres) < Number(field.area_acres)
   const needsLook = failure instanceof ApiError && ['METER_JUMP', 'TOO_MANY_ACRES'].includes(failure.code) ? failure.code : null
 
   const finish = (job: Job, values: Record<string, string>) =>
@@ -92,6 +92,7 @@ export function WorkPage() {
             [t('Machines', 'मशीनें'), machinesOf(booking)],
             [t('Leave yard by', 'यार्ड से निकलें'), when(booking.leave_at)],
             [t('Start', 'शुरू'), when(booking.start_at)],
+            ...(isHire(booking) ? ([[t('Last day', 'आख़िरी दिन'), when(booking.end_at)]] as [string, string][]) : []),
           ]}
         />
       </Panel>
@@ -178,8 +179,9 @@ export function WorkPage() {
           <Facts
             items={[
               [t('Meter', 'मीटर'), meterText(job, label('hours'))],
-              [t('Hours lost, not charged', 'खोया समय, पैसा नहीं लगेगा'), `${job.approved_idle_hours ?? job.idle_hours}${job.idle_reason ? ` (${job.idle_reason})` : ''}`],
+              [isHire(booking) ? t('Hours lost', 'खोया समय') : t('Hours lost, not charged', 'खोया समय, पैसा नहीं लगेगा'), `${job.approved_idle_hours ?? job.idle_hours}${job.idle_reason ? ` (${job.idle_reason})` : ''}`],
               [t('Acres done', 'एकड़'), job.actual_acres],
+              ...(isHire(booking) ? ([[t('Hired for', 'किराए का समय'), quantityText(job.billing.quantity, job.billing.basis, label)]] as [string, string][]) : []),
               [t('Rate', 'दर'), `${formatRupees(Number(job.billing.rate))} / ${label(job.billing.basis)}`],
               [t('Total', 'कुल'), <strong key="total" className="text-xl">{formatRupees(Number(job.billing.amount))}</strong>],
             ]}

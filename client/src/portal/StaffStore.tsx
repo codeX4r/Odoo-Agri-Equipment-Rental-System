@@ -4,6 +4,6 @@ import { StaffContext } from './staff'
 
 /** The language of the staff pages, remembered on this device. */
 export function StaffStore({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useSavedLanguage('staff-language', 'en')
+  const [language, setLanguage] = useSavedLanguage('staff-language')
   return <StaffContext value={{ language, setLanguage }}>{children}</StaffContext>
 }

@@ -10,7 +10,7 @@ const statuses = ['all', 'queued', 'scheduled', 'in_progress', 'completed', 'can
 
 function BookingList({ query }: { query: string }) {
   const { t, label } = useStaff()
-  const { date, clock } = useDates()
+  const { date, span } = useDates()
   const [pages, setPages] = useState(1)
   const { data, error, reload } = useLoad(`bookings ${pages} ${query}`, async () => {
     const items: Booking[] = []
@@ -37,7 +37,7 @@ function BookingList({ query }: { query: string }) {
           { label: t('Village', 'गाँव'), value: (booking) => booking.farmer.village },
           { label: t('Work', 'काम'), value: (booking) => label(booking.service) },
           { label: t('Date', 'तारीख़'), value: (booking) => date(booking.start_at ?? booking.requested_date) },
-          { label: t('Time', 'समय'), value: (booking) => (booking.start_at && booking.end_at ? `${clock(booking.start_at)} - ${clock(booking.end_at)}` : '-') },
+          { label: t('Time', 'समय'), value: (booking) => (booking.start_at && booking.end_at ? span(booking.start_at, booking.end_at) : '-') },
           { label: t('Machines', 'मशीनें'), value: (booking) => booking.resources.map(({ name }) => name).join(', ') || '-', wrap: true },
           { label: t('Status', 'स्थिति'), value: (booking) => named(booking.status), look: 'status' },
         ]}

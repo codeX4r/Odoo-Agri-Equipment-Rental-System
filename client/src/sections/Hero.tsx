@@ -33,7 +33,7 @@ export function Hero({ text }: { text: Content }) {
         <motion.div variants={stagger(0, heroTiming.buttons)} initial="hidden" animate="shown">
           <motion.div variants={blurIn} className="blur-in mt-7 flex flex-wrap justify-center gap-3">
             <PillLink href="/request">{text.request}</PillLink>
-            <PillLink href="/#contact" style="dashed">
+            <PillLink href="/#contact" style="plain">
               {text.whatsapp}
             </PillLink>
           </motion.div>

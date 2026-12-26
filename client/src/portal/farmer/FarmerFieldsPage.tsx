@@ -38,7 +38,7 @@ export function FarmerFieldsPage() {
           rows={farmer.fields}
           rowKey={(row) => row.id}
           columns={[
-            { label: t('Field', 'खेत'), value: (row) => row.name ?? '-' },
+            { label: t('Field name', 'खेत का नाम'), value: (row) => row.name || t('No name given', 'नाम नहीं दिया') },
             { label: t('Crop', 'फ़सल'), value: (row) => label(row.crop) },
             { label: t('Size', 'आकार'), value: (row) => `${row.input_area} ${label(row.unit)}` },
             { label: t('In acres', 'एकड़ में'), value: (row) => row.area_acres, right: true },

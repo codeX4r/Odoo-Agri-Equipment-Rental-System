@@ -34,7 +34,7 @@ export function DistrictsPanel() {
         {t('Bigha to acres', 'बीघा से एकड़')}
       </PanelTitle>
       {open && (
-        <div className="my-4 rounded-card border border-dashed border-ink p-4">
+        <div className="my-4 rounded-card border border-ink/25 bg-cream/60 p-4">
           <StaffForm key={place?.id ?? 'new'} submit={t('Save', 'सहेजें')} busy={busy} onSubmit={save} onCancel={() => setOpen(null)}>
             {!place && (
               <>

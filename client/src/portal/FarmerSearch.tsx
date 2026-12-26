@@ -41,7 +41,7 @@ export function FarmerSearch() {
 
   return (
     <search className="group relative">
-      <Search aria-hidden className="pointer-events-none absolute top-1/2 left-1 size-4 -translate-y-1/2" />
+      <Search aria-hidden className="pointer-events-none absolute top-1/2 start-4 size-4 text-muted -translate-y-1/2" />
       <input
         type="search"
         aria-label={label}
@@ -50,7 +50,7 @@ export function FarmerSearch() {
         maxLength={100}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => event.key === 'Escape' && setQuery('')}
-        className="min-h-11 w-full bg-transparent pr-3 pl-8 text-base placeholder:text-muted"
+        className="min-h-11 w-full rounded-full border border-ink/60 bg-white pe-4 ps-10 text-base transition-colors hover:border-ink placeholder:text-muted"
       />
       {search.length >= 2 && (
         <div className="card absolute inset-x-0 top-full z-30 mt-2 hidden max-h-72 overflow-y-auto bg-white p-2 text-sm group-focus-within:block">

@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react'
-import type { Language } from '../content'
+import { translate, type Language } from '../languages'
 import { labels } from './labels'
 
-type StaffState = { language: Language; setLanguage: (language: Language) => void }
+type StaffState = { language: Language; setLanguage: (language: Language) => Promise<void> }
 
 export const StaffContext = createContext<StaffState | null>(null)
 
@@ -11,7 +11,8 @@ export function useStaff() {
   const state = useContext(StaffContext)
   if (!state) throw new Error('useStaff needs StaffStore')
 
-  const t = (english: string, hindi: string) => (state.language === 'hi' ? hindi : english)
+  /** The other languages are looked up by the English text, in src/languages. */
+  const t = (english: string, hindi: string) => (state.language === 'hi' ? hindi : translate(state.language, english))
   return { ...state, t, label: (value: string) => (labels[value] ? t(...labels[value]) : value) }
 }
 

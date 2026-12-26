@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
 import { Prisma, type Field } from "../generated/prisma/client.js";
-import { queueBooking, service } from "../lib/bookings.js";
+import { queueBookings, service } from "../lib/bookings.js";
 import { ApiError } from "../lib/errors.js";
 import { toAcres, village } from "../lib/farmers.js";
 import { writeOnce } from "../lib/idempotency.js";
@@ -116,11 +116,15 @@ groupsRouter.post("/:id/bookings", async (req, res) => {
     }
     if (problems.length) throw new ApiError(422, "ROWS_TO_CORRECT", "Nothing was saved. Correct these rows.", { problems });
 
-    for (const { row, farmerId: savedId, field, area } of ready) {
-      const farmerId = savedId ?? (await tx.farmer.create({ data: { name: row.name!, phone: row.phone, village: body.village, districtId: district.id } })).id;
-      const place = field ?? (await tx.field.create({ data: { farmerId, crop: body.crop, ...area! } }));
-      await queueBooking(tx, userId, { field: place, service: group.service, basis, rate: group.agreedRate, requestedDate: body.requested_date, receivedAt: group.receivedAt, crop: body.crop, groupId: id });
-    }
+    // Saved together, so fifty families take as long as one.
+    const added = await tx.farmer.createManyAndReturn({ data: ready.filter((r) => !r.farmerId).map(({ row }) => ({ name: row.name!, phone: row.phone, village: body.village, districtId: district.id })), select: { id: true, phone: true } });
+    const idOf = new Map(added.map((f) => [f.phone, f.id]));
+    const farmerOf = (r: (typeof ready)[number]) => r.farmerId ?? idOf.get(r.row.phone)!;
+    const fields = await tx.field.createManyAndReturn({ data: ready.filter((r) => !r.field).map((r) => ({ farmerId: farmerOf(r), crop: body.crop, ...r.area! })), select: { id: true, farmerId: true } });
+    const newField = new Map(fields.map((f) => [f.farmerId, f])); // each farmer is in the list once
+    await queueBookings(tx, userId, ready.map((r) => ({
+      field: r.field ?? newField.get(farmerOf(r))!, service: group.service, basis, rate: group.agreedRate, requestedDate: body.requested_date, receivedAt: group.receivedAt, crop: body.crop, groupId: id,
+    })));
     return { ...view(await tx.group.findUniqueOrThrow({ where: { id }, include: parts })), added: ready.length };
   });
   res.status(reply.status).json(reply.body);

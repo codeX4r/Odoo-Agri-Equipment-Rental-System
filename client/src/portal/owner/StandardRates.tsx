@@ -2,30 +2,30 @@ import { useState } from 'react'
 import { formatMoney } from '../../rates'
 import { useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
-import type { Rate } from '../manager/office'
+import type { Price, Rate } from '../manager/office'
 import { useStaff } from '../staff'
 import { DataTable, Input, Panel, PanelTitle, StaffForm, TextButton } from '../ui'
 
-/** Real prices. A new price is used for bookings made after the change. */
+/** Real prices, for each way to book. The first one of a service is what the office uses. A new price is used for bookings made after the change. */
 export function StandardRates() {
   const { t, label } = useStaff()
   const { data, error, reload } = useLoad<{ items: Rate[] }>('/rates')
   const { send, busy, failure } = useSend()
-  const [open, setOpen] = useState<Rate | null>(null)
+  const [open, setOpen] = useState<Price | null>(null)
   if (!data) return <Waiting error={error} reload={reload} />
 
   return (
     <Panel index={1}>
       <PanelTitle>{t('Standard rates', 'सामान्य दरें')}</PanelTitle>
       {open && (
-        <div className="my-4 rounded-card border border-dashed border-ink p-4">
+        <div className="my-4 rounded-card border border-ink/25 bg-cream/60 p-4">
           <StaffForm
-            key={open.service}
+            key={`${open.service} ${open.basis}`}
             submit={t('Save rate', 'दर सहेजें')}
             busy={busy}
             onCancel={() => setOpen(null)}
             onSubmit={async ({ rate }) => {
-              if (await send(`/rates/${open.service}`, { rate }, { method: 'PATCH' })) setOpen(null)
+              if (await send(`/rates/${open.service}`, { rate, basis: open.basis }, { method: 'PATCH' })) setOpen(null)
               reload()
             }}
           >
@@ -35,8 +35,8 @@ export function StandardRates() {
       )}
       <Problem error={failure} />
       <DataTable
-        rows={data.items}
-        rowKey={(rate) => rate.service}
+        rows={data.items.flatMap((rate): Price[] => [rate, ...rate.others])}
+        rowKey={(rate) => `${rate.service} ${rate.basis}`}
         columns={[
           { label: t('Work', 'काम'), value: (rate) => label(rate.service) },
           { label: t('Rate', 'दर'), value: (rate) => formatMoney(rate.rate), right: true },

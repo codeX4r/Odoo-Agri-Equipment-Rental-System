@@ -1,3 +1,4 @@
+export type Basis = 'hour' | 'acre' | 'week' | 'month'
 export type Booking = {
   id: number
   status: string
@@ -9,7 +10,11 @@ export type Booking = {
   start_at: string | null
   end_at: string | null
   rate: string
-  basis: 'hour' | 'acre'
+  basis: Basis
+  units: number | null // weeks or months of a hire
+  discount_percent: number // already taken off the rate
+  return_until: string | null
+  ready_at: string | null // when the machines of a hire can go out again
   farmer: { id: number; name: string; phone: string; village: string }
   field: { id: number; name: string | null; crop: string; area_acres: string }
   group: { id: number; name: string } | null
@@ -35,11 +40,16 @@ export type Job = {
   photo_id: number | null
   photos: { id: number; filename: string }[]
   dispute_reason: string | null
-  billing: { basis: 'hour' | 'acre'; quantity: string; rate: string; amount: string } | null
+  billing: { basis: Basis; quantity: string; rate: string; amount: string } | null
 }
 export type Bill = { id: number; total: string; paid: string; balance: string }
 export type Work = { booking: Booking; job: Job | null; bill: Bill | null }
 export type Page<Item> = { items: Item[]; next_cursor: number | null }
+
+/** Paid by whole weeks or months, whatever is done in them. */
+export const isHire = ({ basis }: { basis: Basis }) => basis === 'week' || basis === 'month'
+/** "3 acres" or "2 weeks" */
+export const quantityText = (quantity: string | number, basis: Basis, label: (value: string) => string) => `${Number(quantity)} ${label(Number(quantity) === 1 ? basis : `${basis}s`)}`
 
 export const machinesOf = (booking: Booking) =>
   booking.resources

@@ -5,7 +5,7 @@ import { env } from "../env.js";
 import { ApiError } from "../lib/errors.js";
 import { writeOnce } from "../lib/idempotency.js";
 import { id as recordId, pageQuery, paged } from "../lib/input.js";
-import { markSent, noticeParts, noticeView } from "../lib/outbox.js";
+import { markSent, noticeParts, noticeViews } from "../lib/outbox.js";
 import { prepareReminders } from "../lib/reminders.js";
 import { requireRole } from "../lib/session.js";
 import { OFFICE } from "../lib/work.js";
@@ -23,7 +23,7 @@ messagesRouter.get("/", async (req, res) => {
   ]);
   const page = paged(rows, limit, (n) => n);
   res.json({
-    items: await Promise.all(page.items.map(noticeView)),
+    items: await noticeViews(page.items),
     next_cursor: page.next_cursor,
     waiting,
     automatic: !!(env.MESSAGE_URL && env.MESSAGE_SECRET), // messages go out by themselves

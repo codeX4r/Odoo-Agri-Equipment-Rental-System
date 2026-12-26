@@ -14,7 +14,7 @@ import { Facts, Status } from './ui'
 export function Paper({ children, index = 0 }: { children: ReactNode; index?: number }) {
   return (
     <section className="min-w-0 print:break-inside-avoid">
-      <div aria-hidden className="relative z-10 h-3 bg-ink print:hidden" />
+      <div aria-hidden className="relative z-10 h-3 rounded-full bg-ink print:hidden" />
       <div className="overflow-hidden px-2 sm:px-4 print:overflow-visible print:p-0">
         <motion.div variants={paperIn} custom={index * panelStagger} initial="hidden" animate="shown">
           <div className="border-x border-ink/15 bg-white p-5 sm:p-8 print:border-0 print:p-0">{children}</div>
@@ -37,7 +37,7 @@ export function PaperHead({ title, note, status, farmer }: HeadProps) {
           <p className="text-xl font-semibold tracking-tight">Dharti Agri Rentals</p>
           <p className="text-sm text-muted">{t('Farm machines on hire, near Indore', 'किराए पर खेती की मशीनें, इंदौर के पास')}</p>
         </div>
-        <div className="sm:text-right">
+        <div className="sm:text-end">
           <h2 className="text-xl font-semibold">{title}</h2>
           <p className="text-sm text-muted">{note}</p>
         </div>
@@ -58,7 +58,7 @@ export function PaperHead({ title, note, status, farmer }: HeadProps) {
 
 export function PaperTotal({ label, amount }: { label: string; amount: string }) {
   return (
-    <motion.p variants={rowIn} className="flex flex-wrap items-center justify-between gap-x-4 bg-sand px-4 py-3 font-semibold">
+    <motion.p variants={rowIn} className="flex flex-wrap items-center justify-between gap-x-4 rounded-lg bg-sand px-4 py-3 font-semibold">
       <span>{label}</span>
       <span className="text-3xl tracking-tight">
         <RollingMoney amount={amount} />
@@ -79,7 +79,7 @@ function PaidBar({ invoice }: { invoice: Invoice }) {
           <RollingMoney amount={invoice.paid} />
         </strong>
       </p>
-      <div aria-hidden className="h-2 bg-sand">
+      <div aria-hidden className="h-2 overflow-hidden rounded-full bg-sand">
         <motion.div className="h-full origin-left bg-leaf" initial={{ scaleX: 0 }} animate={{ scaleX: share }} transition={{ duration: 0.8, delay: 0.4, ease: easeOut }} />
       </div>
     </div>
@@ -138,7 +138,7 @@ export function InvoiceSheet({ invoice, index, forStaff = false }: { invoice: In
         </div>
       </div>
       {forStaff && invoice.lines.length > 0 && (
-        <ul className="mt-6 border-t border-dashed border-ink/30 pt-4 text-xs text-muted">
+        <ul className="mt-6 border-t border-ink/30 pt-4 text-xs text-muted">
           {invoice.lines.map((line) => (
             <li key={line.job_id}>
               J-{line.job_id}: {t('meter', 'मीटर')} {meterText(line, label('hours'))}, {t('hours lost', 'खोया समय')} {Number(line.idle_hours)}, {line.acres} {t('acres', 'एकड़')}

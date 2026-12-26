@@ -9,7 +9,7 @@ import type { Tool } from '../manager/tools'
 import { managerPath, useStaff } from '../staff'
 import { Button, DataTable, Input, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton, TextLink } from '../ui'
 
-const statusLabels = { available: 'Available', working: 'Working', breakdown: 'Breakdown', in_repair: 'In workshop', out_of_use: 'Out of use' }
+const statusLabels = { available: 'Available', working: 'Working', returning: 'Returning', maintenance: 'Maintenance', breakdown: 'Breakdown', in_repair: 'In workshop', out_of_use: 'Out of use' }
 
 /** One picture for each type, with how many are ready to use. */
 function Types({ items }: { items: { kind: string; ready: boolean }[] }) {
@@ -79,7 +79,7 @@ function Tools() {
         {t('Tools', 'औज़ार')}
       </PanelTitle>
       {adding && (
-        <div className="my-4 rounded-card border border-dashed border-ink p-4">
+        <div className="my-4 rounded-card border border-ink/25 bg-cream/60 p-4">
           <StaffForm
             submit={t('Save tool', 'औज़ार सहेजें')}
             busy={busy}

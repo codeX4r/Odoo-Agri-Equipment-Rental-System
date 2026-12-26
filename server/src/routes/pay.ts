@@ -19,14 +19,22 @@ const payoutView = (p: Payout & { operator: { name: string } }) => ({
 payRouter.get("/", requireRole("OWNER", "OPERATOR"), async (req, res) => {
   const { user } = currentAuth(req);
   const mine = user.role === "OPERATOR" ? user.id : undefined;
-  const { operatorWage } = await settings(db);
-  const operators = await db.user.findMany({ where: { role: "OPERATOR", id: mine }, orderBy: { id: "asc" }, select: { id: true, name: true, phone: true, active: true } });
-  const items = await Promise.all(operators.map(async (o) => {
-    const jobs = await db.job.findMany({ where: workOf(o.id), select: { meterStart: true, meterEnd: true, earlierHours: true } });
-    const hours = add(jobs.map(paidHours));
-    return { ...o, jobs: jobs.length, hours: hours.toFixed(2), amount: hours.times(operatorWage).toFixed(2) };
-  }));
-  const payouts = await db.payout.findMany({ where: { operatorId: mine }, include: { operator: { select: { name: true } } }, orderBy: { id: "desc" }, take: 50 });
+  const isOperator = { kind: "OPERATOR", ...(mine && { operatorId: mine }) } satisfies Prisma.ResourceWhereInput;
+  const [{ operatorWage }, operators, jobs, payouts] = await Promise.all([
+    settings(db),
+    db.user.findMany({ where: { role: "OPERATOR", id: mine }, orderBy: { id: "asc" }, select: { id: true, name: true, phone: true, active: true } }),
+    db.job.findMany({
+      where: { ...DONE, payoutId: null, booking: { slots: { some: { active: true, resource: isOperator } } } },
+      select: { meterStart: true, meterEnd: true, earlierHours: true, booking: { select: { slots: { where: { active: true, resource: isOperator }, select: { resource: { select: { operatorId: true } } } } } } },
+    }),
+    db.payout.findMany({ where: { operatorId: mine }, include: { operator: { select: { name: true } } }, orderBy: { id: "desc" }, take: 50 }),
+  ]);
+  const jobsOf = Map.groupBy(jobs.flatMap((j) => [...new Set(j.booking.slots.map((s) => s.resource.operatorId))].map((operatorId) => ({ operatorId, hours: paidHours(j) }))), (j) => j.operatorId);
+  const items = operators.map((o) => {
+    const done = jobsOf.get(o.id) ?? [];
+    const hours = add(done.map((j) => j.hours));
+    return { ...o, jobs: done.length, hours: hours.toFixed(2), amount: hours.times(operatorWage).toFixed(2) };
+  });
   res.json({ wage: operatorWage.toFixed(2), items: items.filter((o) => o.active || o.jobs > 0), payouts: payouts.map(payoutView) });
 });
 

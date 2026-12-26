@@ -24,7 +24,7 @@
 ## How a rental moves through the system
 
 1. The website form creates a request, or staff enter a call, missed call or WhatsApp message. A signed endpoint can add missed calls by itself once a provider is connected. Staff link it to a farmer and field.
-2. Dispatch reserves all required resources and saves the agreed rate. A Hindi confirmation becomes available after commit.
+2. Dispatch reserves all required resources and saves the agreed rate. A Hindi confirmation becomes available after commit. A signed-in farmer can start this step by choosing hours, acres or whole days, under the same rules. After a hire of whole days each machine stays reserved for the days its kind needs to return and be maintained.
 3. The assigned operator records work, saving locally when offline and automatically uploading when connected. Farmer approval, or an audited Manager/Owner resolution of a dispute, locks the measurements used for billing after server validation.
 4. Finance posts an invoice and applies receipts. Reports use its remaining balance.
 
@@ -45,6 +45,6 @@ Offline work is planned. Missed calls have a signed endpoint that waits for a pr
 
 **Telephony** — A business-number provider sends signed missed-call webhooks to the API. Verify signatures and freshness using the provider's supported mechanism, deduplicate by provider/event ID and commit the open request before acknowledging success. Provider retries and reconciliation recover failed events; staff can see capture failures and add a callback manually. Select and configure the provider, number and credentials before deployment; no provider is implemented yet.
 
-**Repository layout** — The API lives in `server/`. The website lives in `client/`, a static React, Vite, Tailwind and Motion app. It has the public pages, sign-in and one portal per role. The browser calls `/api/v1` on its own address, so the session cookie stays on one site. In development Vite forwards `/api` to the server. A host must do the same. Queue order, conflicts and billing run on the server. See the [design decisions](DESIGN.md). The P0 offline support will be added to the operator portal.
+**Repository layout** — The API lives in `server/`. The website lives in `client/`, a static React, Vite, Tailwind and Motion app. It has the public pages, sign-in and one portal per role. The browser calls `/api/v1` on its own address, so the session cookie stays on one site. In development Vite forwards `/api` to the server. A host must do the same. Queue order, conflicts and billing run on the server. Each language is one file that the browser fetches when it is chosen, so nobody downloads the others. See the [design decisions](DESIGN.md). The P0 offline support will be added to the operator portal.
 
 [Requirements](PRD.md) · [Implementation details](LLD.md) · [API](API_CONTRACT.md)

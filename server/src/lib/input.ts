@@ -36,6 +36,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const dayStart = (date: string) => new Date(`${date}T00:00:00+05:30`);
 export const dayEnd = (date: string) => new Date(dayStart(date).getTime() + DAY_MS);
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+/** The day a moment falls on in India. */
+export const localDay = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 /** For DATE columns, which Prisma reads and writes as midnight UTC. */
 export const toDate = (date: string) => new Date(`${date}T00:00:00Z`);
 export const fromDate = (date: Date) => date.toISOString().slice(0, 10);
+export const addDays = (date: string, count: number) => fromDate(new Date(toDate(date).getTime() + count * DAY_MS));

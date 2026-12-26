@@ -20,9 +20,10 @@ villagesRouter.get("/", async (_req, res) => {
     if (seen) seen.farmers += f._count;
     else villages.set(villageKey(f.village), { name: f.village, farmers: f._count });
   }
+  const minutes = new Map(times.map((t) => [t.key, t.travelMinutes]));
   res.json({
     default_minutes: DEFAULT_TRAVEL_MINUTES,
-    items: [...villages].map(([key, v]) => ({ ...v, travel_minutes: times.find((t) => t.key === key)?.travelMinutes ?? null })),
+    items: [...villages].map(([key, v]) => ({ ...v, travel_minutes: minutes.get(key) ?? null })),
     drives: pairs.map((p) => ({ from: villages.get(p.fromKey)?.name ?? p.fromKey, to: villages.get(p.toKey)?.name ?? p.toKey, minutes: p.minutes })),
   });
 });

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { db } from "../db.js";
+import { db, together } from "../db.js";
 import type { Prisma, ResourceKind } from "../generated/prisma/client.js";
 import { logActivity } from "../lib/activity.js";
 import { ApiError } from "../lib/errors.js";
@@ -15,28 +15,35 @@ export const equipmentRouter = Router();
 
 const parts = {
   resource: {
-    include: { slots: { where: { active: true, booking: { status: { in: ["SCHEDULED", "IN_PROGRESS"] } } }, include: { booking: { select: { id: true, status: true, endAt: true } } }, orderBy: { busyFrom: "asc" } } },
+    include: { slots: { where: { active: true, OR: [{ booking: { status: { in: ["SCHEDULED", "IN_PROGRESS"] } } }, { released: false, readyAt: { not: null } }] }, include: { booking: { select: { id: true, status: true, endAt: true, job: { select: { status: true } } } } }, orderBy: { busyFrom: "asc" } } },
   },
 } satisfies Prisma.EquipmentInclude;
 
-async function views(tx: Prisma.TransactionClient, where: Prisma.EquipmentWhereInput = {}) {
-  const machines = await tx.equipment.findMany({ where: { resource: { isNot: null }, ...where }, include: parts, orderBy: { code: "asc" } });
-  const codes = { in: machines.map((m) => m.code) };
-  // One after the other, because a transaction has a single connection.
-  const plans = await tx.servicePlan.findMany({ where: { machine_code: codes } });
-  const repairs = await tx.maintenanceTicket.findMany({ where: { machine_code: codes, status: { not: "fixed" } }, orderBy: { id: "asc" } });
+export async function machineViews(tx: Prisma.TransactionClient, where: Prisma.EquipmentWhereInput = {}) {
+  const [machines, plans, repairs] = await together(tx, [
+    () => tx.equipment.findMany({ where: { resource: { isNot: null }, ...where }, include: parts, orderBy: { code: "asc" } }),
+    () => tx.servicePlan.findMany(),
+    () => tx.maintenanceTicket.findMany({ where: { status: { not: "fixed" } }, orderBy: { id: "asc" } }),
+  ]);
+  const planOf = new Map(plans.map((p) => [p.machine_code, p]));
+  const repairOf = Map.groupBy(repairs, (t) => t.machine_code);
+  const now = new Date();
   return machines.map((m) => {
     const bookings = m.resource!.slots.map((s) => s.booking);
-    const repair = repairs.find((t) => t.machine_code === m.code);
-    const next = plans.find((p) => p.machine_code === m.code)?.next_service_hours;
+    const repair = repairOf.get(m.code)?.[0];
+    const slot = m.resource!.slots.find((s) => !s.released && s.busyFrom <= now && s.busyUntil > now);
+    // The hire is over and the machine is on its way back or being checked.
+    const back = slot?.returnUntil && slot.booking.endAt! <= now && slot.booking.job?.status !== "RUNNING" ? (now < slot.returnUntil ? "returning" : "maintenance") : null;
+    const next = planOf.get(m.code)?.next_service_hours;
     return {
       id: m.id,
       code: m.code,
       kind: m.resource!.kind.toLowerCase(),
       meter_hours: m.meterHours?.toFixed(2) ?? null,
       next_service_hours: next?.toFixed(1) ?? null,
-      status: !m.inUse ? "out_of_use" : repair ? (repair.kind === "breakdown" ? "breakdown" : "in_repair") : bookings.some((b) => b.status === "IN_PROGRESS") ? "working" : "available",
+      status: !m.inUse ? "out_of_use" : repair ? (repair.kind === "breakdown" ? "breakdown" : "in_repair") : back ? back : bookings.some((b) => b.status === "IN_PROGRESS") ? "working" : "available",
       issue: repair?.issue ?? null,
+      busy_until: slot?.busyUntil.toISOString() ?? null, // reserved right now, with the drive, or the days after a hire
       ready_at: repair?.ready_at?.toISOString() ?? null,
       booking_ids: bookings.filter((b) => b.status === "SCHEDULED").map((b) => b.id),
     };
@@ -44,7 +51,7 @@ async function views(tx: Prisma.TransactionClient, where: Prisma.EquipmentWhereI
 }
 
 equipmentRouter.get("/", requireRole(...OFFICE), async (_req, res) => {
-  res.json({ items: await views(db) });
+  res.json({ items: await machineViews(db) });
 });
 
 const kinds = z.enum(["tractor", "seed_drill", "harvester", "straw_reaper"]).transform((k) => k.toUpperCase() as ResourceKind);
@@ -71,7 +78,7 @@ equipmentRouter.post("/", requireRole("OWNER"), async (req, res) => {
         data: { machine_code: body.code, machine_type: typeName(body.kind), meter_hours: body.meter_hours!, next_service_hours: body.next_service_hours! },
       });
     }
-    return (await views(tx, { id }))[0]!;
+    return (await machineViews(tx, { id }))[0]!;
   });
   res.status(reply.status).json(reply.body);
 });
@@ -86,7 +93,7 @@ equipmentRouter.post("/:id/meter", requireRole("OWNER"), async (req, res) => {
     if (!machine?.meterHours) throw new ApiError(404, "NOT_FOUND", "No machine with an hour meter has this number.");
     if (await tx.job.findFirst({ where: { equipmentId: id, status: "RUNNING" } })) throw new ApiError(409, "MACHINE_IN_USE", `${machine.code} is working now. Correct the job instead.`);
     await setMeter(tx, id, body.meter_hours);
-    return (await views(tx, { id }))[0]!;
+    return (await machineViews(tx, { id }))[0]!;
   });
   res.status(reply.status).json(reply.body);
 });
@@ -94,7 +101,7 @@ equipmentRouter.post("/:id/meter", requireRole("OWNER"), async (req, res) => {
 equipmentRouter.patch("/:id", requireRole("OWNER"), async (req, res) => {
   const id = recordId.parse(req.params.id);
   const { in_use } = z.strictObject({ in_use: z.boolean() }).parse(req.body);
-  const [machine] = await views(db, { id });
+  const [machine] = await machineViews(db, { id });
   if (!machine) throw new ApiError(404, "NOT_FOUND", "Machine not found.");
   if (!in_use && (machine.booking_ids.length || machine.status === "working")) {
     throw new ApiError(409, "MACHINE_BOOKED", "This machine has booked work. Move it first.", { booking_ids: machine.booking_ids });
@@ -103,5 +110,5 @@ equipmentRouter.patch("/:id", requireRole("OWNER"), async (req, res) => {
     await tx.equipment.update({ where: { id }, data: { inUse: in_use } });
     await logActivity(tx, currentAuth(req).user.id, in_use ? "equipment/use" : "equipment/stop", id, machine.code);
   });
-  res.json((await views(db, { id }))[0]);
+  res.json((await machineViews(db, { id }))[0]);
 });

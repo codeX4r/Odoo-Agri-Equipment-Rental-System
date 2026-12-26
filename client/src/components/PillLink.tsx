@@ -1,10 +1,10 @@
 import { Link } from 'react-router'
 
-type Props = { href: string; children: string; style?: 'solid' | 'dashed' }
+type Props = { href: string; children: string; style?: 'solid' | 'plain' }
 
 const styles = {
-  solid: 'border-solid bg-orange',
-  dashed: 'border-dashed bg-cream',
+  solid: 'bg-orange',
+  plain: 'bg-white',
 }
 
 export function PillLink({ href, children, style = 'solid' }: Props) {

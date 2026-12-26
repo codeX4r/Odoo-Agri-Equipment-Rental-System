@@ -106,14 +106,26 @@ invoicesRouter.post("/farmer/:farmerId/payments", async (req, res) => {
     let left = new Prisma.Decimal(body.amount);
     if (owed.lt(left)) throw new ApiError(422, "TOO_MUCH", `Only ₹${owed.toFixed(2)} is left to pay.`, { balance: owed.toFixed(2) });
     const paid: { invoice_id: number; amount: string }[] = [];
+    const closed: number[] = [];
     for (const b of bills) {
       if (left.isZero()) break;
-      const amount = Prisma.Decimal.min(left, b.total.minus(b.paid)).toFixed(2);
-      // One transfer has one number, which can only be used once, so the parts are counted.
-      await takePayment(tx, b.id, { ...body, amount, reference: body.reference && (paid.length ? `${body.reference} (${paid.length + 1})` : body.reference) }, userId);
-      paid.push({ invoice_id: b.id, amount });
+      const balance = b.total.minus(b.paid);
+      const amount = Prisma.Decimal.min(left, balance);
+      if (amount.equals(balance)) closed.push(b.id);
+      paid.push({ invoice_id: b.id, amount: amount.toFixed(2) });
       left = left.minus(amount);
     }
+    // One transfer has one number, which can only be used once, so the parts are counted.
+    const reference = body.reference?.toUpperCase();
+    const parts = paid.map((p, i) => ({ invoiceId: p.invoice_id, amount: p.amount, method: body.method, receivedById: userId, reference: reference && (i ? `${reference} (${i + 1})` : reference) }));
+    if (reference && (await tx.payment.findFirst({ where: { reference: { in: parts.map((p) => p.reference!) }, cancelledAt: null } }))) {
+      throw new ApiError(409, "REFERENCE_USED", "This UPI reference is already recorded.");
+    }
+    await tx.payment.createMany({ data: parts });
+    if (closed.length) await tx.$executeRaw`UPDATE invoices SET paid = total WHERE id IN (${Prisma.join(closed)})`;
+    const last = paid.at(-1);
+    if (last && !closed.includes(last.invoice_id)) await tx.invoice.update({ where: { id: last.invoice_id }, data: { paid: { increment: last.amount } } });
+    await tx.notice.deleteMany({ where: { invoiceId: { in: closed }, sentAt: null } }); // a paid bill needs no reminder
     return { farmer_id: farmerId, bills: paid, balance: money(owed.minus(body.amount)) };
   });
   res.status(reply.status).json(reply.body);

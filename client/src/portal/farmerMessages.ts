@@ -19,6 +19,9 @@ const letter = (name: string, text: string) => [`नमस्ते ${name} ज�
 export function bookingMessage(booking: Booking, place: number | null) {
   const work = hindi(booking.service)
   const operator = booking.resources.find(({ kind }) => kind === 'operator')?.name
+  if (booking.start_at && booking.end_at && booking.units && booking.status !== 'queued') {
+    return letter(booking.farmer.name, `${work} की बुकिंग ${hindiDay(booking.start_at)} से ${hindiDay(booking.end_at)} तक पक्की है। ${booking.units} ${hindi(booking.units === 1 ? booking.basis : `${booking.basis}s`)} × ${formatMoney(booking.rate)} = ${formatMoney(String(booking.units * Number(booking.rate)))}।${operator ? ` ऑपरेटर: ${operator}।` : ''}`)
+  }
   if (booking.start_at && booking.status !== 'queued') {
     return letter(booking.farmer.name, `${work} की बुकिंग ${hindiDay(booking.start_at)} को ${hindiTime(booking.start_at)} के लिए पक्की है। दर ${formatMoney(booking.rate)} प्रति ${hindi(booking.basis)} है।${operator ? ` ऑपरेटर: ${operator}।` : ''}`)
   }

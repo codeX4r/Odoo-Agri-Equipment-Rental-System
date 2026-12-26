@@ -1,14 +1,14 @@
 import { motion } from 'motion/react'
-import { Art } from '../components/Art'
 import { Card } from '../components/Card'
 import { MovingPicture } from '../components/MovingPicture'
+import { Photo } from '../components/Photo'
 import { BodyText, Heading } from '../components/Words'
 import type { Content } from '../content'
 import { detailIn, pictureIn } from '../motion'
-import { HarvesterArt, SeedDrillArt, TractorArt } from '../portal/art'
+import { HarvesterArt, PumpArt, SeedDrillArt, StrawArt, TractorArt } from '../portal/art'
 import { formatRupees, rates } from '../rates'
 
-const pictures = { rotavator: TractorArt, 'seed-drill': SeedDrillArt, harvester: HarvesterArt }
+const pictures = { rotavator: TractorArt, 'seed-drill': SeedDrillArt, harvester: HarvesterArt, sprayer: PumpArt }
 
 export function Rates({ text }: { text: Content['rates'] }) {
   return (
@@ -27,9 +27,9 @@ export function Rates({ text }: { text: Content['rates'] }) {
                 <div className="size-full overflow-hidden rounded-lg bg-peach/60 sm:aspect-[4/3]">
                   <motion.div variants={pictureIn} className="size-full">
                     {'photo' in rate ? (
-                      <img src={`/photos/${rate.photo}.webp`} alt="" className="size-full object-cover" />
+                      <Photo name={`${rate.photo}-wide`} className="size-full" />
                     ) : (
-                      <Art name={rate.art} />
+                      <StrawArt />
                     )}
                   </motion.div>
                 </div>

@@ -43,7 +43,7 @@ function DayLine({ date }: { date: string }) {
         </div>
         {rows.map((resource) => (
           <motion.div key={resource.id} variants={rowIn} className="grid grid-cols-[9rem_1fr] items-center border-b border-ink/15">
-            <span className="pr-2">
+            <span className="pe-2">
               <span className="block text-sm font-semibold">{resource.name}</span>
               <span className="text-muted">{label(resource.kind)}</span>
             </span>
@@ -91,7 +91,7 @@ function WeekList({ date }: { date: string }) {
       rowKey={(booking) => booking.id}
       columns={[
         { label: t('Date', 'तारीख़'), value: (booking) => dates.date(booking.start_at!) },
-        { label: t('Time', 'समय'), value: (booking) => `${dates.clock(booking.start_at!)} - ${dates.clock(booking.end_at!)}` },
+        { label: t('Time', 'समय'), value: (booking) => dates.span(booking.start_at!, booking.end_at!) },
         { label: t('Farmer', 'किसान'), value: (booking) => booking.farmer.name },
         { label: t('Village', 'गाँव'), value: (booking) => booking.farmer.village },
         { label: t('Work', 'काम'), value: (booking) => label(booking.service) },

@@ -25,8 +25,8 @@ function periodOf(input: unknown) {
 reportsRouter.get("/money", requireRole("OWNER"), async (req, res) => {
   const { from, until, days, period } = periodOf(req.query);
 
-  const { operatorWage, workDayHours } = await settings(db);
-  const [machines, jobs, fuel, repairs, bills, payments, tools, emis] = await Promise.all([
+  const [{ operatorWage, workDayHours }, machines, jobs, fuel, repairs, bills, payments, tools, emis] = await Promise.all([
+    settings(db),
     db.equipment.findMany({ where: { resource: { kind: { in: ["TRACTOR", "HARVESTER", "STRAW_REAPER"] } } }, include: { resource: true }, orderBy: { code: "asc" } }),
     db.job.findMany({ where: { ...DONE, finishedAt: period }, include: { booking: true, earlierParts: true, payout: { select: { wage: true } } } }),
     db.fuelFill.groupBy({ by: ["equipmentId"], where: { filledAt: period, cancelledAt: null }, _sum: { cost: true, litres: true } }),
@@ -43,12 +43,15 @@ reportsRouter.get("/money", requireRole("OWNER"), async (req, res) => {
     const amount = billedQuantity(j)!.times(j.booking.rate).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
     return machineShares(j).map((s) => ({ ...s, stopped: j.status === "STOPPED", income: amount.times(s.share), wage: j.payout?.wage ?? operatorWage }));
   });
+  const sharesOf = Map.groupBy(shares, (s) => s.equipmentId);
+  const fuelOf = new Map(fuel.map((f) => [f.equipmentId, f._sum.cost]));
+  const repairOf = new Map(repairs.map((r) => [r.machine_code, r._sum.parts_cost]));
   const rows = machines.map((m) => {
-    const work = shares.filter((s) => s.equipmentId === m.id);
+    const work = sharesOf.get(m.id) ?? [];
     const hours = add(work.map((s) => s.hours));
     const income = add(work.map((s) => s.income));
-    const diesel = fuel.find((f) => f.equipmentId === m.id)?._sum.cost ?? zero;
-    const repair = repairs.find((r) => r.machine_code === m.code)?._sum.parts_cost ?? zero;
+    const diesel = fuelOf.get(m.id) ?? zero;
+    const repair = repairOf.get(m.code) ?? zero;
     const wages = add(work.map((s) => s.hours.times(s.wage)));
     const cost = diesel.plus(repair).plus(wages);
     return { code: m.code, kind: m.resource!.kind.toLowerCase(), jobs: work.filter((s) => !s.stopped).length, hours, income, diesel, repair, wages, cost, left: income.minus(cost) };
@@ -90,11 +93,12 @@ reportsRouter.get("/diesel", requireRole(...OFFICE), async (req, res) => {
     db.fuelFill.findMany({ where: { filledAt: period, cancelledAt: null }, select: { equipmentId: true, jobId: true, litres: true } }),
     db.job.findMany({ where: { finishedAt: period }, include: { earlierParts: true } }),
   ]);
-  const shares = jobs.flatMap(machineShares);
+  const sharesOf = Map.groupBy(jobs.flatMap(machineShares), (s) => s.equipmentId);
+  const fillsOf = Map.groupBy(fills, (f) => f.equipmentId);
   const rows = machines.map((m) => {
-    const mine = fills.filter((f) => f.equipmentId === m.id);
+    const mine = fillsOf.get(m.id) ?? [];
     const litres = add(mine.map((f) => f.litres));
-    const hours = add(shares.filter((s) => s.equipmentId === m.id).map((s) => s.hours));
+    const hours = add((sharesOf.get(m.id) ?? []).map((s) => s.hours));
     const expected = hours.times(litresFor[m.resource!.kind]!);
     return {
       code: m.code, kind: m.resource!.kind.toLowerCase(), hours: hours.toFixed(2), litres: litres.toFixed(2),

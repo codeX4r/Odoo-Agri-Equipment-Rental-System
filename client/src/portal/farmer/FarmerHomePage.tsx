@@ -29,7 +29,9 @@ function Now() {
           {t('Finished work is waiting for your answer.', 'पूरा हुआ काम आपकी हाँ का इंतज़ार कर रहा है।')} <TextLink to={place}>{t('Check it', 'देखें')}</TextLink>
         </Note>
       )}
-      <ButtonLink to="/portal/farmer/request">{t('Ask for a machine', 'मशीन मँगाएँ')}</ButtonLink>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <ButtonLink to="/portal/farmer/request">{t('Book a machine', 'मशीन बुक करें')}</ButtonLink>
+      </div>
       <Figures
         items={[
           next

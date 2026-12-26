@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, test } from "vitest";
 import { db } from "../src/db.js";
+import { hireUnits } from "../src/lib/hire.js";
 import { Client, signedIn, startServer } from "./helpers.js";
 
 // First, because the shared cleanup cannot delete fields that have bookings.
@@ -188,6 +189,49 @@ describe("dispatch", () => {
     expect((await post(s.manager, `/bookings/${a.id}/schedule`, await s.slot(a.id, T1, 2))).code).toBe("RESOURCE_BUSY");
     expect((await get(s.manager, `/bookings/${a.id}`)).booking.start_at).toBe(new Date(at(1, "06:00")).toISOString());
     expect((await post(s.manager, `/bookings/${a.id}/schedule`, await s.slot(a.id, T1, 1, "07:00", "10:00"))).status).toBe(200); // overlaps only itself
+  });
+
+  test("many bookings: everyone sees the right place, and rain moves them all at once", async () => {
+    const { manager, farmer, book, slot } = await setup();
+    await signedIn("OPERATOR", "second@x.example");
+    await db.user.update({ where: { email: "second@x.example" }, data: { name: "Second" } });
+    const people = [];
+    for (let i = 0; i < 8; i++) people.push(await farmer(`Farmer ${i}`, i % 2 ? "Sanwer" : "Depalpur"));
+    const made: Awaited<ReturnType<typeof book>>[] = [];
+    for (const p of people) made.push(await book(p.field_id));
+    const account = await signedIn("FARMER", "last@x.example");
+    await db.farmer.update({ where: { id: people[7]!.id }, data: { userId: account.id } });
+    const mine = (await get(account, "/me/rentals")).bookings[0];
+    expect(mine.queue_place).toBe(8);
+    expect(mine.ahead).toHaveLength(7);
+    expect(mine.ahead[0]).toEqual({ village: "Depalpur", received_at: made[0].received_at });
+    expect((await get(manager, "/messages")).items.filter((m: { text: string }) => m.text).length).toBe(8);
+
+    // Six jobs one after another for two sets, so moving them also changes the drives between them.
+    const sets = [T1, ["T-02", "SD-2", "Second"]];
+    for (let i = 0; i < 6; i++) {
+      const [from, until] = [["06:00", "08:00"], ["10:00", "12:00"], ["14:00", "16:00"]][Math.floor(i / 2)]!;
+      const placed = await post(manager, `/bookings/${made[i].id}/schedule`, { ...(await slot(made[i].id, sets[i % 2]!, 1, from, until)), early_reason: "Test" });
+      expect(placed.status, JSON.stringify(placed.body)).toBe(200);
+    }
+    const busy = () => db.slot.findMany({ where: { active: true }, orderBy: { id: "asc" }, select: { bookingId: true, busyFrom: true, busyUntil: true, booking: { select: { startAt: true, endAt: true } } } });
+    // The middle jobs move away, so the ones around them get their own drives back.
+    expect((await post(manager, "/bookings/requeue", { booking_ids: [made[2].id, made[3].id], reason: "Rain" })).status).toBe(200);
+    const left = await busy();
+    expect(new Set(left.map((s) => s.bookingId))).toEqual(new Set([0, 1, 4, 5].map((i) => made[i].id)));
+    for (const s of left) {
+      expect(s.busyFrom.getTime()).toBeLessThan(s.booking.startAt!.getTime());
+      expect(s.busyUntil.getTime()).toBeGreaterThan(s.booking.endAt!.getTime());
+    }
+    const all = [0, 1, 4, 5].map((i) => made[i].id);
+    expect((await post(manager, "/bookings/requeue", { booking_ids: [...all, 99999], reason: "Rain" })).status).toBe(404);
+    expect((await post(manager, "/bookings/requeue", { booking_ids: [...all, made[2].id], reason: "Rain" })).code).toBe("WRONG_STATUS");
+    expect(await busy()).toHaveLength(12);
+    expect((await post(manager, "/bookings/requeue", { booking_ids: all, reason: "Rain" })).status).toBe(200);
+    expect(await busy()).toEqual([]);
+    expect(await db.booking.count({ where: { status: "QUEUED" } })).toBe(8);
+    expect(await db.notice.count({ where: { kind: "RAIN", sentAt: null } })).toBe(6);
+    expect((await get(account, "/me/rentals")).bookings[0].queue_place).toBe(8);
   });
 
   test("a group shares one time and one rate", async () => {
@@ -761,3 +805,327 @@ describe("when the day goes wrong", () => {
   });
 });
 
+describe("a farmer chooses the time", () => {
+  type Time = { start_at: string; status: string; free: number; taken: { name: string; reason: string }[] };
+  /** Most tests book one machine, so its booking is the answer. */
+  const one = async (reply: ReturnType<typeof post>) => {
+    const { body, ...rest } = await reply;
+    return { ...rest, body: body.items?.[0] ?? body };
+  };
+  async function people() {
+    const s = await setup(); // two tractors, two drills and one operator
+    const link = async (name: string, email: string) => {
+      const record = await s.farmer(name);
+      const account = await signedIn("FARMER", email);
+      await db.farmer.update({ where: { id: record.id }, data: { userId: account.id } });
+      const times = async (ahead: number): Promise<Time[]> => (await get(account, `/me/rentals/times?type=acre&field_id=${record.field_id}&service=seed_drill&from=${day(ahead)}`)).days[0].times;
+      const take = (ahead: number, time: string, key: string = randomUUID()) =>
+        one(post(account, "/me/rentals/bookings", { type: "acre", acres: "3", field_id: record.field_id, services: ["seed_drill"], start_at: at(ahead, time) }, { "Idempotency-Key": key }));
+      const book = (body: object) => one(post(account, "/me/rentals/bookings", { field_id: record.field_id, services: ["seed_drill"], ...body }));
+      const hire = async (from: number, to: number, unit = "week") => get(account, `/me/rentals/hire?field_id=${record.field_id}&service=seed_drill&unit=${unit}&from=${day(from)}&to=${day(to)}`);
+      return { ...record, account, times, take, book, hire };
+    };
+    return { ...s, ramesh: await link("Ramesh", "r@x.example"), sunita: await link("Sunita", "s@x.example") };
+  }
+  const iso = (ahead: number, time: string) => new Date(at(ahead, time)).toISOString();
+  const statusAt = (times: Time[], ahead: number, time: string) => times.find((t: Time) => t.start_at === iso(ahead, time))?.status;
+
+  test("sees free machines, books at once, and others see the time as taken without a name", async () => {
+    const { ramesh, sunita, manager } = await people();
+    const seen = await get(ramesh.account, `/me/rentals/times?type=acre&field_id=${ramesh.field_id}&service=seed_drill&from=${day(2)}`);
+    expect(seen).toMatchObject({ acres: "3.00", hours: 3, basis: "acre", full_rate: "900.00", discount_percent: 5, rate: "855.00", estimate: "2565.00" });
+    expect(seen.days).toHaveLength(7);
+    expect(seen.days[0].times).toHaveLength(10); // 6 am to 3 pm, so 3 hours end by 6 pm
+    expect(seen.machines.map((m: { name: string }) => m.name).sort()).toEqual(["SD-1", "SD-2", "T-01", "T-02"]);
+    expect(seen.days[0].times[0]).toMatchObject({ start_at: iso(2, "06:00"), end_at: iso(2, "09:00"), free: 1, status: "free", taken: [] });
+    expect((await get(sunita.account, `/me/rentals/times?type=acre&field_id=${ramesh.field_id}&service=seed_drill`)).error.code).toBe("NOT_FOUND");
+
+    const key = randomUUID();
+    const made = await ramesh.take(2, "09:00", key);
+    expect(made).toMatchObject({ status: 201, body: { status: "scheduled", start_at: iso(2, "09:00"), end_at: iso(2, "12:00"), rate: "855.00", discount_percent: 5 } });
+    expect(made.body.resources.map((r: { kind: string }) => r.kind).sort()).toEqual(["operator", "seed_drill", "tractor"]);
+    expect((await ramesh.take(2, "09:00", key)).body).toEqual(made.body); // pressed twice
+    expect(await db.booking.count()).toBe(1);
+
+    const times = await sunita.times(2);
+    expect(statusAt(times, 2, "10:00")).toBe("full");
+    expect(statusAt(times, 2, "06:00")).toBe("free"); // both are in Sanwer, so there is no drive in between
+    expect(statusAt(times, 2, "12:00")).toBe("free");
+    expect(times.find((t: Time) => t.start_at === iso(2, "10:00"))!.taken).toEqual(expect.arrayContaining([{ name: "T-01", reason: "booked" }]));
+    expect(JSON.stringify(times)).not.toContain("Ramesh");
+    expect((await sunita.take(2, "10:00")).code).toBe("TIME_TAKEN");
+    expect((await sunita.take(2, "10:30")).code).toBe("TIME_NOT_OFFERED");
+    expect((await sunita.take(-1, "10:00")).code).toBe("TIME_NOT_OFFERED");
+    expect((await sunita.take(200, "10:00")).code).toBe("BAD_TIME");
+    expect((await post(manager, "/me/rentals/bookings", {})).status).toBe(403);
+    expect((await get(manager, `/schedule?date=${day(2)}`)).bookings.map((b: { id: number }) => b.id)).toEqual([made.body.id]);
+
+    expect((await post(sunita.account, `/me/rentals/bookings/${made.body.id}/cancel`)).status).toBe(404);
+    expect((await post(ramesh.account, `/me/rentals/bookings/${made.body.id}/cancel`)).body.status).toBe("cancelled");
+    expect(statusAt(await sunita.times(2), 2, "10:00")).toBe("free");
+  });
+
+  test("two farmers pressing at once get one booking", async () => {
+    const { ramesh, sunita } = await people();
+    const both = await Promise.all([ramesh.take(2, "08:00"), sunita.take(2, "09:00")]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(both.find((r) => r.status === 409)!.code).toBe("TIME_TAKEN");
+    expect(await db.booking.count()).toBe(1);
+  });
+
+  test("a machine in repair and an operator on leave are not offered", async () => {
+    const { ramesh, operator } = await people();
+    const mechanic = await signedIn("MECHANIC", "mechanic@x.example");
+    await post(mechanic, "/mechanic/tickets", { machine_code: "T-01", kind: "breakdown", issue: "Belt" });
+    expect((await ramesh.times(2))[0]).toMatchObject({ status: "free", taken: [{ name: "T-01", reason: "in_repair" }] });
+    expect((await ramesh.take(2, "06:00")).body.resources.map((r: { name: string }) => r.name)).toContain("T-02");
+    await db.leave.create({ data: { operatorId: operator.id, fromDate: new Date(`${day(3)}T00:00:00Z`), toDate: new Date(`${day(3)}T00:00:00Z`), reason: "Sowing", status: "APPROVED" } });
+    expect((await ramesh.times(3)).every((t: Time) => t.status === "full")).toBe(true);
+    expect((await ramesh.take(3, "06:00")).code).toBe("TIME_TAKEN");
+  });
+
+  test("sees which machines are available now, without names or faults", async () => {
+    const { ramesh, manager, book, slot } = await people();
+    const mechanic = await signedIn("MECHANIC", "mechanic@x.example");
+    await post(mechanic, "/mechanic/tickets", { machine_code: "T-01", kind: "breakdown", issue: "Secret fault" });
+    const work = await book(ramesh.field_id);
+    expect((await post(manager, `/bookings/${work.id}/schedule`, await slot(work.id, ["T-02", "SD-1", "OPERATOR"]))).status).toBe(200);
+    const seen = async () => Object.fromEntries((await get(ramesh.account, "/me/rentals/machines")).items.map((m: { name: string }) => [m.name, m]));
+    expect(await seen()).toEqual({
+      "T-01": { name: "T-01", kind: "tractor", available: false, status: "breakdown", free_from: null },
+      "T-02": { name: "T-02", kind: "tractor", available: true, status: "available", free_from: null }, // booked tomorrow, free now
+      "SD-1": { name: "SD-1", kind: "seed_drill", available: true, status: "available", free_from: null },
+      "SD-2": { name: "SD-2", kind: "seed_drill", available: true, status: "available", free_from: null },
+    });
+    const until = new Date(Date.now() + 60 * 60 * 1000);
+    await db.slot.updateMany({ where: { bookingId: work.id }, data: { busyFrom: new Date(Date.now() - 1000), busyUntil: until } });
+    expect((await seen())["T-02"]).toMatchObject({ available: false, status: "booked", free_from: until.toISOString() });
+    await db.booking.update({ where: { id: work.id }, data: { status: "IN_PROGRESS" } });
+    expect((await seen())["T-02"]).toMatchObject({ available: false, status: "working" });
+    expect((await get(manager, "/me/rentals/machines")).error.code).toBe("NOT_ALLOWED");
+  });
+
+  test("nobody jumps the queue, and choosing a time keeps an early place and price", async () => {
+    const { ramesh, sunita, book, owner } = await people();
+    const waiting = await Promise.all([1, 2, 3, 4].map(() => book(ramesh.field_id, { requested_date: day(2) })));
+    // One operator can do four jobs of 3 hours that day, and four asked earlier.
+    expect((await sunita.times(2)).every((t: Time) => t.status === "kept")).toBe(true);
+    expect((await sunita.take(2, "06:00")).code).toBe("TIME_KEPT");
+    expect((await sunita.times(1)).some((t: Time) => t.status === "free")).toBe(true); // they wanted a later day
+
+    await owner.call("PATCH", `${API}/rates/seed_drill`, { rate: "950" });
+    const own = await ramesh.take(2, "06:00");
+    await owner.call("PATCH", `${API}/rates/seed_drill`, { rate: "900" });
+    expect(own).toMatchObject({ status: 201, body: { id: waiting[0].id, received_at: waiting[0].received_at, rate: "900.00", status: "scheduled" } });
+    expect((await ramesh.take(2, "07:00")).status).toBe(409); // the only operator is busy
+  });
+
+  test("answers an earlier request, takes a second machine on the same field, and leaves large fields to the office", async () => {
+    const { ramesh, manager, owner } = await people();
+    const asked = (await post(ramesh.account, "/me/rentals/requests", { field_id: ramesh.field_id, machine: "seed_drill", wanted_date: day(2) })).body;
+    const made = (await ramesh.take(2, "06:00")).body;
+    expect(made).toMatchObject({ request_id: asked.id, received_at: asked.received_at });
+    expect((await get(manager, "/requests")).counts).toEqual({ open: 0, converted: 1, closed: 0 });
+    await signedIn("OPERATOR", "second@x.example");
+    expect((await ramesh.take(2, "07:00")).status).toBe(201);
+
+    const big = (await post(manager, `/farmers/${ramesh.id}/fields`, { crop: "Wheat", input_area: "20", unit: "acre" })).body;
+    const seen = await get(ramesh.account, `/me/rentals/times?type=acre&field_id=${big.id}&service=seed_drill`);
+    expect(seen).toMatchObject({ hours: 20, max_hours: 12 });
+    expect(seen.days.every((d: { times: unknown[] }) => d.times.length === 0)).toBe(true);
+    expect(seen.free_days).toEqual([]);
+    expect((await get(owner, "/activity")).items.some((a: { action: string }) => a.action === "me/bookings")).toBe(true);
+  });
+
+  test("several machines at one time, the same or different, are booked together or not at all", async () => {
+    const { ramesh, sunita } = await people(); // two tractors, two drills and one operator
+    await signedIn("OPERATOR", "second@x.example");
+    const ask = (services: string[], more: object = {}) => post(ramesh.account, "/me/rentals/bookings", { type: "hour", hours: 2, start_at: at(2, "08:00"), field_id: ramesh.field_id, services, ...more });
+    const seen = (services: string, more = "type=hour&hours=2") => get(ramesh.account, `/me/rentals/times?${more}&field_id=${ramesh.field_id}&service=${services}&from=${day(2)}`);
+
+    const mixed = await seen("tractor,seed_drill");
+    expect(mixed).toMatchObject({ estimate: "3200.00", lines: [{ service: "tractor", count: 1, rate: "700.00" }, { service: "seed_drill", count: 1, rate: "900.00" }] });
+    expect(mixed.days[0].times[0]).toMatchObject({ free: 1, status: "free" }); // both tractors and both operators
+    expect((await seen("tractor,tractor,tractor")).free_days).toEqual([]);
+    expect((await ask(["tractor", "tractor", "tractor"])).code).toBe("TIME_TAKEN");
+    expect(await db.booking.count()).toBe(0);
+    expect((await seen("seed_drill,seed_drill", "type=acre")).lines).toMatchObject([{ count: 2, estimate: "2565.00", discount_percent: 5 }]);
+    expect(await seen("seed_drill,seed_drill", "type=acre")).toMatchObject({ hours: 2 }); // 3 acres shared by two
+
+    const made = await ask(["seed_drill", "seed_drill"], { type: "acre", hours: undefined, acres: "3" });
+    expect(made.status).toBe(201);
+    expect(made.body.items.map((b: { field: { area_acres: string } }) => b.field.area_acres)).toEqual(["1.50", "1.50"]);
+    const names = made.body.items.flatMap((b: { resource_ids: number[] }) => b.resource_ids);
+    expect(new Set(names).size).toBe(6);
+    expect(statusAt(await sunita.times(2), 2, "08:00")).toBe("full");
+    expect((await ask(["seed_drill", "seed_drill"], { type: "acre", hours: undefined, acres: "0.01", start_at: at(3, "08:00") })).code).toBe("BAD_ACRES");
+    expect((await ask(["tractor", "seed_drill"], { start_at: at(3, "08:00") })).body.items.map((b: { service: string }) => b.service)).toEqual(["tractor", "seed_drill"]);
+  });
+
+  test("by the hour: the farmer says how many hours, and the bill follows the meter", async () => {
+    const { ramesh } = await people();
+    const path = `/me/rentals/times?type=hour&field_id=${ramesh.field_id}&service=seed_drill&from=${day(2)}`;
+    expect(await get(ramesh.account, `${path}&hours=5`)).toMatchObject({ hours: 5, basis: "hour", rate: "900.00", discount_percent: 0, estimate: "4500.00" });
+    expect((await ramesh.account.call("GET", `${API}${path}&hours=13`)).status).toBe(422);
+    const made = await ramesh.book({ type: "hour", start_at: at(2, "08:00"), hours: 5 });
+    expect(made).toMatchObject({ status: 201, body: { basis: "hour", units: null, start_at: iso(2, "08:00"), end_at: iso(2, "13:00"), ready_at: null } });
+  });
+
+  test("by the acre: a part of the field, and a discount from 3 acres that the owner sets", async () => {
+    const { ramesh, sunita, owner } = await people();
+    const small = await get(ramesh.account, `/me/rentals/times?type=acre&acres=2&field_id=${ramesh.field_id}&service=seed_drill&from=${day(2)}`);
+    expect(small).toMatchObject({ acres: "2.00", max_acres: "3.00", hours: 2, rate: "900.00", discount_percent: 0, estimate: "1800.00", discount: { from_acres: "3.00", percent: 5 } });
+    expect((await ramesh.book({ type: "acre", acres: "3.5", start_at: at(2, "08:00") })).code).toBe("BAD_ACRES");
+    expect((await ramesh.book({ type: "acre", acres: "2", start_at: at(2, "08:00") })).body).toMatchObject({ rate: "900.00", field: { area_acres: "2.00" }, end_at: iso(2, "10:00") });
+    expect((await owner.call("PATCH", `${API}/settings`, { acre_discount_from: "2", acre_discount_percent: 10 })).body).toMatchObject({ acre_discount_from: "2.00", acre_discount_percent: 10 });
+    expect((await sunita.book({ type: "acre", acres: "2", start_at: at(3, "08:00") })).body.rate).toBe("810.00");
+    await owner.call("PATCH", `${API}/settings`, { acre_discount_from: "3", acre_discount_percent: 5 });
+  });
+
+  test("a hire of 8 days is 2 weeks, and the machines are kept 1 day to return and 1 for maintenance", async () => {
+    const { ramesh, sunita, manager, operator } = await people();
+    await signedIn("OPERATOR", "second@x.example"); // so only the machines can be missing
+    const seen = await ramesh.hire(2, 9);
+    expect(seen).toMatchObject({ days: 8, units: 2, basis: "week", rate: "36000.00", estimate: "72000.00", status: "free", free: 2, start_at: iso(2, "06:00"), end_at: iso(9, "18:00"), ready_at: iso(12, "00:00") });
+    expect(seen.buffers).toHaveLength(2);
+    for (const b of seen.buffers) expect(b).toMatchObject({ return_until: iso(11, "00:00"), ready_at: iso(12, "00:00") });
+    expect((await ramesh.hire(2, 8)).units).toBe(1);
+    expect((await ramesh.hire(2, 1)).error.code).toBe("BAD_PERIOD");
+    expect((await ramesh.hire(0, 5)).error.code).toBe("PAST_DATE");
+    expect((await ramesh.hire(2, 95)).error.code).toBe("PERIOD_TOO_LONG");
+
+    const made = await ramesh.book({ type: "hire", unit: "week", from: day(2), to: day(9) });
+    expect(made).toMatchObject({ status: 201, body: { basis: "week", units: 2, rate: "36000.00", ready_at: iso(12, "00:00"), return_until: iso(11, "00:00") } });
+    const machine = made.body.resources.find((r: { kind: string }) => r.kind === "tractor").name;
+    const other = machine === "T-01" ? "T-02" : "T-01";
+    await post(await signedIn("MECHANIC", "mechanic@x.example"), "/mechanic/tickets", { machine_code: other, kind: "breakdown", issue: "Belt" });
+
+    // Only the hired tractor is left, so its days decide.
+    const why = async (ahead: number) => (await sunita.times(ahead))[0]!.taken.find((t: { name: string }) => t.name === machine)?.reason;
+    expect(await why(9)).toBe("booked");
+    expect([await why(10), await why(11)]).toEqual(["returning", "maintenance"]);
+    expect(await why(12)).toBeUndefined();
+    expect((await sunita.times(12))[0]!.status).toBe("free");
+    expect((await sunita.take(11, "08:00")).code).toBe("TIME_TAKEN");
+    const wanted = await sunita.hire(8, 10);
+    expect(wanted).toMatchObject({ status: "full", next_from: day(12), next_dates: [day(12), day(13), day(14), day(15)] });
+    // Days without a free start are left out, and days after the week on the page are listed too.
+    const week = await get(sunita.account, `/me/rentals/times?type=acre&field_id=${sunita.field_id}&service=seed_drill&from=${day(5)}`);
+    expect(week.days.map((d: { date: string }) => d.date)).toEqual([5, 6, 7, 8, 9, 10, 11].map(day));
+    expect(week.free_days[0]).toEqual({ date: day(12), hours: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15] });
+    expect(wanted.machines.find((m: { name: string }) => m.name === machine)).toMatchObject({ reason: "booked", busy_until: iso(12, "00:00") });
+    expect(JSON.stringify(wanted)).not.toContain("Ramesh");
+    expect((await sunita.book({ type: "hire", unit: "week", from: day(8), to: day(10) })).code).toBe("TIME_TAKEN");
+
+    // The hire of another farmer must also be back and checked before the first one starts.
+    expect((await sunita.take(12, "06:00")).status).toBe(201);
+    expect((await get(manager, `/schedule?date=${day(10)}`)).bookings).toEqual([]);
+    expect((await get(manager, `/schedule?date=${day(10)}`)).resources.find((r: { name: string }) => r.name === machine).reason).toBe("returning");
+
+    expect((await post(ramesh.account, `/me/rentals/bookings/${made.body.id}/cancel`)).body.status).toBe("cancelled");
+    expect(await why(9)).toBeUndefined();
+    expect((await sunita.hire(8, 10)).status).toBe("full"); // return and maintenance would run into the work on day 12
+    expect((await sunita.hire(7, 9)).status).toBe("free");
+    expect(operator.id).toBeGreaterThan(0);
+  });
+
+  test("each kind of machine has its own days after a hire, and only the owner changes them", async () => {
+    const { ramesh, sunita, owner, manager } = await people();
+    const buffer = (kind: string, return_days: number, maintenance_days: number, who = owner) => who.call("PATCH", `${API}/settings/buffers/${kind}`, { return_days, maintenance_days });
+    expect((await get(manager, "/settings/buffers")).items).toEqual([
+      { kind: "tractor", return_days: 1, maintenance_days: 1 },
+      { kind: "seed_drill", return_days: 1, maintenance_days: 1 },
+      { kind: "harvester", return_days: 1, maintenance_days: 3 },
+      { kind: "straw_reaper", return_days: 1, maintenance_days: 1 },
+    ]);
+    await signedIn("OPERATOR", "second@x.example");
+    expect((await post(owner, "/equipment", { code: "HV-1", kind: "harvester", meter_hours: "100", next_service_hours: "250" })).status).toBe(201);
+    const cut = (from: number, to: number) => get(sunita.account, `/me/rentals/hire?field_id=${sunita.field_id}&service=harvester&unit=week&from=${day(from)}&to=${day(to)}`);
+    expect(await cut(2, 8)).toMatchObject({ status: "free", buffers: [{ kind: "harvester", return_until: iso(10, "00:00"), ready_at: iso(13, "00:00") }], ready_at: iso(13, "00:00") });
+    expect((await sunita.book({ type: "hire", services: ["harvester"], unit: "week", from: day(2), to: day(8) })).status).toBe(201);
+    expect(await cut(9, 10)).toMatchObject({ status: "full", next_from: day(13) });
+
+    expect((await buffer("seed_drill", 0, 1, manager)).status).toBe(403);
+    expect((await buffer("operator", 0, 1)).status).toBe(422);
+    expect((await buffer("seed_drill", 0, 31)).status).toBe(422);
+    expect((await buffer("seed_drill", 0, 1)).body).toEqual({ kind: "seed_drill", return_days: 0, maintenance_days: 1 });
+    const made = (await ramesh.book({ type: "hire", unit: "week", from: day(14), to: day(20) })).body;
+    await buffer("seed_drill", 1, 1);
+    expect(made).toMatchObject({ return_until: iso(22, "00:00"), ready_at: iso(23, "00:00") }); // the last machine back
+    const nameOf = (kind: string) => made.resources.find((r: { kind: string }) => r.kind === kind).name;
+    const taken = async (ahead: number) => new Map((await sunita.times(ahead))[0]!.taken.map((t: { name: string; reason: string }) => [t.name, t.reason]));
+    const [first, second] = [await taken(21), await taken(22)];
+    expect([first.get(nameOf("tractor")), first.get(nameOf("seed_drill"))]).toEqual(["returning", "maintenance"]);
+    expect([second.get(nameOf("tractor")), second.get(nameOf("seed_drill"))]).toEqual(["maintenance", undefined]);
+    expect((await get(owner, "/activity")).items.some((a: { action: string; detail?: string }) => a.action === "settings/change" && JSON.stringify(a).includes("seed drill"))).toBe(true);
+  });
+
+  test("a month runs to the day before the same date", async () => {
+    expect(hireUnits("MONTH", "2027-01-05", "2027-02-04")).toBe(1);
+    expect(hireUnits("MONTH", "2027-01-05", "2027-02-05")).toBe(2);
+    expect(hireUnits("MONTH", "2027-01-31", "2027-02-27")).toBe(1);
+    expect(hireUnits("MONTH", "2027-01-31", "2027-02-28")).toBe(2);
+    expect(["2027-01-01", "2027-01-07", "2027-01-08", "2027-01-14", "2027-01-15"].map((to) => hireUnits("WEEK", "2027-01-01", to))).toEqual([1, 1, 2, 2, 3]);
+  });
+
+  test("a finished hire is billed by the week, and the machine still comes back and is checked", async () => {
+    const { ramesh, sunita, manager, operator } = await people();
+    const { id, resources } = (await ramesh.book({ type: "hire", unit: "week", from: day(2), to: day(9) })).body;
+    const machine = resources.find((r: { kind: string }) => r.kind === "tractor").name;
+    // The hire began three days ago.
+    const back = (d: Date | null) => new Date(d!.getTime() - 5 * DAY);
+    const b = await db.booking.findUniqueOrThrow({ where: { id }, include: { slots: true } });
+    await db.booking.update({ where: { id }, data: { startAt: back(b.startAt), endAt: back(b.endAt) } });
+    for (const s of b.slots) await db.slot.update({ where: { id: s.id }, data: { busyFrom: back(s.busyFrom), busyUntil: back(s.busyUntil), ...(s.readyAt && { returnUntil: back(s.returnUntil), readyAt: back(s.readyAt) }) } });
+    const job = (await post(operator, `/bookings/${id}/jobs`, { meter_start: "100" })).body;
+    const photo = await db.jobPhoto.create({ data: { jobId: job.id, filename: "f.jpg", contentType: "image/jpeg", storageKey: randomUUID(), uploadedById: operator.id } });
+    const done = { meter_end: "112", idle_hours: "1", idle_reason: "Rain", actual_acres: "9", photo_id: photo.id };
+    expect((await post(operator, `/jobs/${job.id}/finish`, { ...done, actual_acres: "1", rest_later: true }, { "If-Match": '"1"' })).code).toBe("NOTHING_LEFT");
+    const finished = await post(operator, `/jobs/${job.id}/finish`, done, { "If-Match": '"1"' });
+    expect(finished.body.billing).toEqual({ basis: "week", quantity: "2.00", rate: "36000.00", amount: "72000.00" });
+
+    // Finished early today, so the two days count from tomorrow, for the machine and not for the operator.
+    const now = async () => (await get(sunita.account, "/me/rentals/machines")).items.find((m: { name: string }) => m.name === machine);
+    expect(await now()).toMatchObject({ available: false, status: "returning", free_from: iso(3, "00:00") });
+    const why = async (ahead: number) => (await sunita.times(ahead))[0]!;
+    expect(await why(1)).toMatchObject({ status: "free", taken: expect.arrayContaining([{ name: machine, reason: "returning" }]) });
+    expect((await why(2)).taken).toEqual(expect.arrayContaining([{ name: machine, reason: "maintenance" }]));
+    expect((await why(3)).taken).toEqual([]);
+
+    expect((await post(operator, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"2"' })).status).toBe(200);
+    const bill = (await post(manager, "/invoices", { job_ids: [job.id] })).body;
+    expect(bill).toMatchObject({ total: "72000.00", lines: [{ basis: "week", quantity: "2.00" }] });
+    expect(await now()).toMatchObject({ status: "returning" });
+  });
+
+  test("the office moves a hire by its days, rain keeps its price, and short work asked earlier keeps a machine", async () => {
+    const { ramesh, sunita, book, manager } = await people();
+    await signedIn("OPERATOR", "second@x.example");
+    const made = (await ramesh.book({ type: "hire", unit: "week", from: day(2), to: day(9) })).body;
+    await book(sunita.field_id, { requested_date: day(3) });
+    const options = (from: number, to: number) => get(manager, `/bookings/${made.id}/options?${new URLSearchParams({ start_at: at(from, "06:00"), end_at: at(to, "18:00") })}`);
+    const resource_ids = (await options(3, 17)).resources.filter((r: { id: number }) => made.resources.some((x: { id: number }) => x.id === r.id)).map((r: { id: number }) => r.id);
+    const moved = await post(manager, `/bookings/${made.id}/schedule`, { start_at: at(3, "06:00"), end_at: at(17, "18:00"), resource_ids });
+    expect(moved.body).toMatchObject({ units: 3, end_at: iso(17, "18:00"), ready_at: iso(20, "00:00") });
+    expect((await post(manager, "/bookings/requeue", { booking_ids: [made.id], reason: "Rain" })).status).toBe(200);
+    expect((await get(manager, `/bookings/${made.id}`)).booking).toMatchObject({ status: "queued", basis: "week", units: 3, ready_at: null });
+
+    // One set stays for the farmer who asked for a short job.
+    const third = await signedIn("FARMER", "t@x.example");
+    await db.farmer.update({ where: { id: (await db.field.findUniqueOrThrow({ where: { id: made.field.id } })).farmerId }, data: { userId: third.id } });
+    await db.booking.updateMany({ where: { id: made.id }, data: { status: "CANCELLED" } });
+    expect((await get(third, `/me/rentals/hire?field_id=${made.field.id}&service=seed_drill&unit=month&from=${day(2)}&to=${day(9)}`))).toMatchObject({ units: 1, basis: "month", free: 2, status: "free" });
+    await db.leave.create({ data: { operatorId: (await db.user.findUniqueOrThrow({ where: { email: "second@x.example" } })).id, fromDate: new Date(`${day(3)}T00:00:00Z`), toDate: new Date(`${day(3)}T00:00:00Z`), reason: "Sowing", status: "APPROVED" } });
+    expect((await get(third, `/me/rentals/hire?field_id=${made.field.id}&service=seed_drill&unit=month&from=${day(2)}&to=${day(9)}`))).toMatchObject({ free: 1, status: "kept" });
+  });
+
+  test("the owner sets the price of each way to book", async () => {
+    const { owner, manager } = await people();
+    const drill = (await get(manager, "/rates")).items.find((r: { service: string }) => r.service === "seed_drill");
+    expect(drill).toMatchObject({ basis: "acre", rate: "900.00" });
+    expect(drill.others.map((o: { basis: string }) => o.basis)).toEqual(["hour", "week", "month"]);
+    expect((await owner.call("PATCH", `${API}/rates/seed_drill`, { basis: "week", rate: "30000" })).body).toMatchObject({ basis: "week", rate: "30000.00", confirmed: true });
+    expect((await owner.call("PATCH", `${API}/rates/seed_drill`, { basis: "acre", rate: "900" })).body).toMatchObject({ basis: "acre", rate: "900.00" });
+    await db.otherRate.updateMany({ where: { service: "SEED_DRILL", basis: "WEEK" }, data: { rate: 36000, confirmed: false } });
+  });
+});

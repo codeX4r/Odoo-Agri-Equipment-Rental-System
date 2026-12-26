@@ -51,7 +51,7 @@ export const menus: Record<Role, MenuItem[]> = {
   ],
   farmer: [
     { path: '', name: ['Home', 'होम'] },
-    { path: 'request', name: ['Ask for a machine', 'मशीन मँगाएँ'] },
+    { path: 'request', name: ['Book a machine', 'मशीन बुक करें'] },
     { path: 'bookings', name: ['My bookings', 'मेरी बुकिंग'] },
     { path: 'bills', name: ['My bills', 'मेरे बिल'] },
     { path: 'fields', name: ['My fields', 'मेरे खेत'] },

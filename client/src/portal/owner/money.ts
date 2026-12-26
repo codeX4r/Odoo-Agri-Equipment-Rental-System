@@ -27,4 +27,5 @@ export type Money = {
   machines: MachineMoney[]
 }
 export const useMoney = (period: Period) => useLoad<Money>(`/reports/money?from=${startOf(period, todayInIndia())}`)
-export type Settings = { tool_day_rate: string; tool_late_rate: string; tool_deposit: string; operator_wage: string; work_day_hours: number; tractor_litres: string; harvester_litres: string; straw_reaper_litres: string }
+export type Settings = { tool_day_rate: string; tool_late_rate: string; tool_deposit: string; operator_wage: string; work_day_hours: number; tractor_litres: string; harvester_litres: string; straw_reaper_litres: string; acre_discount_from: string; acre_discount_percent: number }
+export type MachineBuffer = { kind: string; return_days: number; maintenance_days: number }

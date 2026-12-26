@@ -51,7 +51,7 @@ export function QueuePage() {
       </Panel>
       <Panel index={2} className="bg-sand p-4 sm:p-5">
         <PanelTitle>{t('How the order works', 'क्रम कैसे चलता है')}</PanelTitle>
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+        <ol className="list-decimal space-y-1.5 ps-5 text-sm">
           <li>{t('Each kind of work has its own order. The earliest request goes first.', 'हर काम का अपना क्रम है। सबसे पुराना अनुरोध पहले।')}</li>
           <li>{t('A booking moved by rain or a breakdown keeps its original time. These rows are amber.', 'बारिश या ख़राबी से रुकी बुकिंग का समय वही रहता है। ये पंक्तियाँ पीली हैं।')}</li>
           <li>{t('Group members share the time of the group request.', 'समूह के सभी सदस्यों का समय एक ही होता है।')}</li>

@@ -6,7 +6,7 @@ import './art.css'
 const ink = 'var(--color-ink)'
 const cream = 'var(--color-cream)'
 const amber = 'var(--color-amber)'
-const violet = 'var(--color-accent)'
+const blue = 'var(--color-accent)'
 const red = '#e2543b'
 const leaf = 'var(--color-leaf)'
 
@@ -74,8 +74,8 @@ export function TractorArt({ paint = amber }: { paint?: string }) {
   )
 }
 
-export function VioletTractorArt() {
-  return <TractorArt paint={violet} />
+export function BlueTractorArt() {
+  return <TractorArt paint={blue} />
 }
 
 export function HarvesterArt() {
@@ -130,7 +130,7 @@ export function PhoneArt() {
       </g>
       <g className="art-ring">
         <g transform="rotate(10 130 100)">
-          <rect x="98" y="42" width="62" height="118" rx="9" fill={violet} />
+          <rect x="98" y="42" width="62" height="118" rx="9" fill={blue} />
           <rect x="104" y="54" width="50" height="100" fill={cream} />
           <path d="M122 48h14" stroke={cream} />
           <circle cx="129" cy="86" r="15" fill={amber} />
@@ -149,8 +149,8 @@ export function SackArt() {
       <Falling x={63} y={62} late="art-late-1" />
       <Falling x={123} y={42} />
       <g className="art-squash art-late-1">
-        <path d="M36 138c-16-22-8-52 14-62h26c20 10 28 40 14 62z" fill={violet} />
-        <path d="M48 76 40 60c8 4 10-3 23-3s16 7 24 3l-9 16z" fill={violet} />
+        <path d="M36 138c-16-22-8-52 14-62h26c20 10 28 40 14 62z" fill={blue} />
+        <path d="M48 76 40 60c8 4 10-3 23-3s16 7 24 3l-9 16z" fill={blue} />
         <path d="M46 76h34" strokeWidth="4" />
       </g>
       <g className="art-squash">
@@ -206,7 +206,7 @@ export function MeterArt() {
       {[-90, -60, -30, 0, 30, 60, 90].map((turn) => (
         <path key={turn} d="M104 54v9" transform={`rotate(${turn} 104 104)`} />
       ))}
-      <path d="M60 104a44 44 0 0 1 82-22" stroke={violet} strokeWidth="6" />
+      <path d="M60 104a44 44 0 0 1 82-22" stroke={blue} strokeWidth="6" />
       <path d="m104 104 30-26" strokeWidth="3.5" className="art-needle" style={{ transformOrigin: '104px 104px' }} />
       <circle cx="104" cy="104" r="6" fill={ink} />
       <path d="M80 118h48v16H80z" fill={ink} />
@@ -246,7 +246,7 @@ export function CalendarArt() {
       <path d="M70 24v18M130 24v18" strokeWidth="4" />
       {[70, 90, 110].flatMap((y) => [60, 82, 104, 126].map((x) => <path key={`${x} ${y}`} d={`M${x} ${y}h14v12h-14z`} fill={cream} />))}
       <path d="M82 90h14v12H82z" fill={amber} />
-      <path d="M126 70h14v12h-14z" fill={violet} />
+      <path d="M126 70h14v12h-14z" fill={blue} />
       <path d="m102 116 9 9 20-24" stroke={leaf} strokeWidth="6" pathLength="1" className="art-write" />
     </Drawing>
   )
@@ -301,7 +301,7 @@ export function PeopleArt() {
   return (
     <Drawing>
       {[
-        { x: 58, y: 92, shirt: violet, late: 'art-late-1' },
+        { x: 58, y: 92, shirt: blue, late: 'art-late-1' },
         { x: 146, y: 92, shirt: leaf, late: 'art-late-2' },
         { x: 102, y: 80, shirt: amber, late: '' },
       ].map(({ x, y, shirt, late }) => (
@@ -336,7 +336,7 @@ export function BillArt() {
     <Drawing>
       <g className="art-rise">
         <path d="M58 22h84v124H58z" fill={cream} />
-        <path d="M58 22h84v20H58z" fill={violet} />
+        <path d="M58 22h84v20H58z" fill={blue} />
         <path d="M70 56h38M70 70h48M70 84h30" pathLength="1" className="art-write" />
         <path d="M128 56h4M128 70h4M128 84h4M70 98h60" />
       </g>
@@ -370,7 +370,7 @@ export function SprayerArt() {
       <path d="M92 60c-20 14-20 48 0 66" strokeWidth="5" />
       <rect x="88" y="44" width="56" height="94" rx="12" fill={amber} />
       <rect x="98" y="58" width="36" height="34" rx="4" fill={cream} />
-      <path d="M98 76h36v12q0 4-4 4h-28q-4 0-4-4z" fill={violet} />
+      <path d="M98 76h36v12q0 4-4 4h-28q-4 0-4-4z" fill={blue} />
       <path d="M104 32h24v12h-24z" fill={ink} />
       <path d="M88 118c-26 6-30-14-22-30" strokeWidth="4" />
       <path d="M72 96 52 52" stroke={leaf} strokeWidth="6" />
@@ -385,7 +385,7 @@ export function PumpArt() {
   return (
     <Drawing>
       <Ground />
-      <path d="M62 86h84v44H62z" fill={violet} />
+      <path d="M62 86h84v44H62z" fill={blue} />
       <path d="M72 98v22M80 98v22M88 98v22" stroke={cream} />
       <path d="M96 86V66h34v20" fill={amber} />
       <path d="M70 130v8M138 130v8" strokeWidth="6" />
@@ -424,7 +424,7 @@ export function ChartArt() {
       <path d="M40 138V96h24v42z" fill={cream} className="art-grow" />
       <path d="M74 138V76h24v62z" fill={amber} className="art-grow" />
       <path d="M108 138V86h24v52z" fill={red} className="art-grow" />
-      <path d="M142 138V50h24v88z" fill={violet} className="art-grow" />
+      <path d="M142 138V50h24v88z" fill={blue} className="art-grow" />
       <path d="M40 76 80 50l34 14 44-38m-14 0h14v14" strokeWidth="3.5" pathLength="1" className="art-write" />
     </Drawing>
   )
@@ -449,7 +449,7 @@ export function BankArt() {
   return (
     <Drawing>
       <Ground />
-      <path d="M38 66 100 30l62 36z" fill={violet} />
+      <path d="M38 66 100 30l62 36z" fill={blue} />
       <path d="M44 66h112v10H44z" fill={cream} />
       {[54, 82, 108, 136].map((x) => (
         <path key={x} d={`M${x} 76h12v44h-12z`} fill={cream} />
@@ -471,7 +471,7 @@ export function BoxArt() {
       <g className="art-float">
         <path d="M84 30h16l-3 10h-10zM87 40h10v32H87z" fill={cream} />
         <path d="M87 48h10M87 55h10M87 62h10" />
-        <circle cx="126" cy="54" r="15" fill={violet} />
+        <circle cx="126" cy="54" r="15" fill={blue} />
         <circle cx="126" cy="54" r="6" fill={cream} />
       </g>
       <path d="M48 82h108v56H48z" fill={amber} />
@@ -484,7 +484,7 @@ export function BoxArt() {
 export function BadgeArt() {
   return (
     <Drawing>
-      <path d="M78 0l22 30L122 0" stroke={violet} strokeWidth="7" />
+      <path d="M78 0l22 30L122 0" stroke={blue} strokeWidth="7" />
       <g className="art-ring">
         <path d="M54 34h92v112H54z" fill={cream} />
         <path d="M88 42h24" strokeWidth="4" />
@@ -511,17 +511,28 @@ export function LeaveArt() {
   )
 }
 
+/** A straw reaper: the reel lifts the stubble, and the pipe blows chopped straw into the net trailer behind it. */
 export function StrawArt() {
   return (
     <Drawing>
       <Ground />
-      <g className="art-squash">
-        <path d="M30 92h72v46H30zM106 98h56v40h-56z" fill={amber} />
-        <path d="M54 50h68v42H54z" fill={cream} />
-        <path d="M48 92v46M84 92v46M124 98v40M146 98v40M72 50v42M104 50v42" stroke={red} strokeWidth="3.5" />
-        <path d="M56 106h20M92 118h6M110 114h10M130 124h10M80 64h16M60 78h8M110 72h8" />
+      <path d="M-2 138v-12M5 138v-15M12 138v-11M19 138v-14" stroke={amber} strokeWidth="3" />
+      <g className="art-bob">
+        <path d="M122 62h52v58h-52z" fill={cream} />
+        <path d="M122 88c14-14 36-14 52-4v36h-52z" fill={amber} />
+        <path d="M122 62h52v58h-52zM135 62v58M148 62v58M161 62v58M122 81h52M122 100h52" strokeWidth="1.2" />
+        <path d="M84 62V40c0-12 8-18 20-18h32v12h-30c-6 0-8 3-8 8v20z" fill={blue} />
+        <path d="M50 62h54l10 14v40H44V76z" fill={red} />
+        <path d="M58 72h30v16H58zM58 98h44M58 104h44" />
+        <path d="M46 104 28 96" strokeWidth="5" />
       </g>
-      <path d="M20 60 34 48M140 40l14 8M28 84l-14 4" stroke={amber} strokeWidth="3" className="art-float" />
+      <g className="art-spin-back">
+        <circle cx="24" cy="104" r="18" />
+        <path d="M24 86v36M6 104h36M11.5 91.5l25 25M36.5 91.5l-25 25" stroke={red} strokeWidth="3" />
+      </g>
+      <path d="M140 38l4 10M148 40l7 8M138 48l2 8M152 52l4 5" stroke={amber} strokeWidth="3" className="art-float" />
+      <Wheel x={84} y={118} r={20} />
+      <Wheel x={150} y={124} r={14} />
     </Drawing>
   )
 }
@@ -547,7 +558,7 @@ export function OperatorArt() {
         <g className="art-ring" style={{ transformOrigin: 'right bottom' }}>
           <path d="M96 68 70 38" stroke="#c68a5a" strokeWidth="8" />
         </g>
-        <path d="M86 88V66c0-9 7-14 18-14s18 5 18 14v22z" fill={violet} />
+        <path d="M86 88V66c0-9 7-14 18-14s18 5 18 14v22z" fill={blue} />
         <circle cx="104" cy="36" r="15" fill="#c68a5a" />
         <path d="M86 33c-2-21 38-21 36 0-12-6-24-6-36 0Z" fill={red} />
         <path d="M95 42c4 5 10 5 14 0M97 36h.1M107 36h.1" />
@@ -568,7 +579,7 @@ export function PayArt() {
   return (
     <Drawing>
       <Ground />
-      <rect x="22" y="16" width="70" height="116" rx="10" fill={violet} />
+      <rect x="22" y="16" width="70" height="116" rx="10" fill={blue} />
       <rect x="29" y="28" width="56" height="94" fill={cream} />
       <path d="M36 38h16v16H36zM62 38h16v16H62zM36 64h16v16H36zM62 64h6v6h-6zM72 74h6v6h-6zM43 45h2v2h-2zM69 45h2v2h-2zM43 71h2v2h-2z" fill={ink} strokeWidth="1" />
       <g className="art-pop">
@@ -593,7 +604,7 @@ export function RainArt() {
     <Drawing>
       <path d="M-80 122c50-10 170-12 260 0v24H-80z" fill={leaf} />
       {[52, 78, 104, 130].map((x, index) => (
-        <path key={x} d={`M${x} 68l-3 12`} stroke={violet} strokeWidth="4" className={`art-rain ${['', 'art-late-1', 'art-late-half', 'art-late-1'][index]}`} />
+        <path key={x} d={`M${x} 68l-3 12`} stroke={blue} strokeWidth="4" className={`art-rain ${['', 'art-late-1', 'art-late-half', 'art-late-1'][index]}`} />
       ))}
       <path d="M50 66c-26 0-26-32-2-33 6-25 44-28 54-6 22-8 42 8 36 24 12 4 8 15-4 15z" fill={cream} />
       <path d="M150 124v-24M150 112c-9 0-11-6-11-11 8 0 11 5 11 11Zm0-6c9 0 11-6 11-11-8 0-11 5-11 11Z" fill={amber} className="art-sway" />
@@ -643,7 +654,7 @@ export function SeedDrillArt() {
 export function CameraArt() {
   return (
     <Drawing>
-      <path d="M40 48h26l10-16h40l10 16h30v84H40z" fill={violet} />
+      <path d="M40 48h26l10-16h40l10 16h30v84H40z" fill={blue} />
       <path d="M40 66h116" stroke={cream} />
       <circle cx="98" cy="92" r="32" fill={cream} />
       <circle cx="98" cy="92" r="22" fill={ink} />

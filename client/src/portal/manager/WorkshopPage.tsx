@@ -33,7 +33,7 @@ export function WorkshopPage() {
           return (
             <Panel key={ticket.id} index={index}>
               {machine && (
-                <div className="group relative mb-3 h-44 overflow-hidden">
+                <div className="group relative mb-3 h-44 overflow-hidden rounded-lg">
                   <MachinePhoto kind={machine.kind} />
                 </div>
               )}
@@ -49,7 +49,7 @@ export function WorkshopPage() {
                   [t('Expected back', 'कब तक लौटेगी'), ticket.ready_at ? when(ticket.ready_at) : t('Not known yet', 'अभी पता नहीं')],
                 ]}
               />
-              <ol className="mt-4 space-y-1 border-l-4 border-ink/20 pl-3 text-sm">
+              <ol className="mt-4 space-y-1 border-s-4 border-ink/20 ps-3 text-sm">
                 {ticket.steps.map((step) => (
                   <li key={step.id}>
                     <strong className="font-semibold">{label(named(step.status))}</strong>

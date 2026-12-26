@@ -74,7 +74,7 @@ function RequestDetails({ request, onChanged }: { request: Request; onChanged: (
       {request.note && <p className="mt-3 rounded-lg bg-white px-3 py-2 text-sm">“{request.note}”</p>}
       <VoiceNote key={String(request.has_voice)} request={request} onSaved={onChanged} />
       {request.booking_ids.map((id) => (
-        <span key={id} className="mr-4">
+        <span key={id} className="me-4">
           <TextLink to={managerPath(`bookings/${id}`)}>BK-{id}</TextLink>
         </span>
       ))}

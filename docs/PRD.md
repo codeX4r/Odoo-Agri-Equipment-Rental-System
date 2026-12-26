@@ -59,7 +59,19 @@ Every approved harvest appears under “Harvest follow-up” until a straw reape
 
 The owner sees income, running cost, use and money received for today, this week and the season, dues by village, and can print or export them. Operators are paid once for each approved hour on the meter.
 
-In their own portal, farmers ask for a machine for a saved field, see their place in the queue and which villages are before them, approve or dispute finished work and read their bills.
+In their own portal, farmers choose a machine, a saved field and one of three ways to book:
+
+- **By the hour** — 1 to 12 hours from a start time. The bill follows the hour meter.
+- **By days** — a first and last day, up to 92 days, paid by whole weeks or months. 8 days are 2 weeks, and one day more than a month is 2 months. After the last day each machine stays unavailable while it returns and is maintained: 1 + 1 days for a tractor, seed drill or straw reaper, and 1 + 3 days for a harvester, which has the most to clean and check. The operator is free again when the hire ends.
+- **By the acre** — all or part of the field from a start time. From 3 acres in one booking the rate is 5% lower. The bill follows the acres done.
+
+The owner can change each price, the discount and, for each kind of machine, the days after a hire. The prices the brief does not give, the 5% and these days are sample values to confirm. Bookings made by the office keep the usual rate of the brief, without the discount.
+
+ A farmer can take up to 5 machines at the same time, the same or different, such as two rotavators and a harvester. Only times when all of them are free are offered, and they are booked together or not at all. Two machines of one kind share the acres. A tractor with its operator can also be booked for the farmer's own tool; its price (₹700 an hour or acre) is a sample value to confirm. Booking works like buying a cinema ticket: pick the machines from photos, a day, then a start time marked free, last one or booked, and see the price before booking. A booked farmer gets a ticket with the booking number. When a time, a day or the days of a hire are taken, the page shows the next free dates and one tap chooses them. Farmers never see the status of single machines or the names of other farmers. The time is booked at once with a machine and an operator. Times that farmers who asked earlier still need that day are kept for them, so nobody jumps the queue online. Choosing a time for work already in the queue keeps its place, and its price when that is lower for the same way of booking. For tools, acres that need more than 12 hours, or when no time suits, farmers send a request and staff call back. They can cancel a booking until the work starts.
+
+Work is offered between 6 am and 6 pm, at least 2 hours ahead and up to 90 days ahead. The time held is estimated at 1 acre an hour, or 2 for the harvester. **Dharti must confirm these speeds.** The bill still follows the real hours and acres.
+
+Farmers see their place in the queue and which villages are before them, approve or dispute finished work and read their bills.
 
 ### Corrections, messages and the old khata available today
 
@@ -87,7 +99,7 @@ All open bills of a farmer show as one bill with one payment. Voice notes are ke
 
 The manager's dashboard lists planned work that nobody started, to move back to the queue. When a machine breaks down in the middle of a job, the manager moves the job to another free machine of the same kind. Both meter readings are kept, so the bill, the pay and each machine's figures stay right. The seed drill of a job cannot be changed this way.
 
-The language someone chooses is remembered on their device.
+The website and all portals can be read in English and the 22 languages of the Eighth Schedule of the Constitution: Assamese, Bengali, Bodo, Dogri, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu and Urdu. The language someone chooses is remembered on their device. Names, notes and other typed text stay as they were written, and messages to farmers are still in Hindi. The Hindi and English texts were written by hand. The other 21 were translated by a computer and must be checked by a native speaker before real use.
 
 ## Role permissions
 
@@ -121,6 +133,7 @@ Manager decides and approves disputed downtime, recording the final idle hours a
 
 | Rental | Standard rate |
 |---|---:|
+| Tractor and operator with diesel, for the farmer's own tool (sample price, to confirm) | ₹700/hour or ₹700/acre |
 | Tractor and rotavator including operator and diesel | ₹1,000/hour |
 | Seed drill with tractor and operator | ₹900/acre |
 | Combine harvester | ₹2,000/acre |

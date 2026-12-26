@@ -1,3 +1,4 @@
+import { localesOf } from '../../languages'
 import { formatMoney } from '../../rates'
 import { dayInIndia, named, useDates, useLoad } from '../live'
 import { Waiting } from '../liveUi'
@@ -24,7 +25,7 @@ export function DuesPage() {
       return { name, count: items.length, owed: owed(items) }
     })
   const months = group(({ created_at }) => dayInIndia(created_at).slice(0, 7)).sort((a, b) => a.name.localeCompare(b.name))
-  const monthName = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(`${language}-IN`, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const monthName = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(localesOf(language), { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
   return (
     <>

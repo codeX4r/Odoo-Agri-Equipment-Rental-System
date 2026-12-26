@@ -10,7 +10,7 @@ const dayOf = (time: string) => new Date(time).toLocaleDateString('en-CA', { tim
 
 export function MyJobsPage() {
   const { t, label } = useStaff()
-  const { clock, date } = useDates()
+  const { span, date } = useDates()
   // The two lists are separate, so finished work can never push open work off the page.
   const running = useLoad<Page<Booking>>('/bookings?status=in_progress&limit=100')
   const scheduled = useLoad<Page<Booking>>('/bookings?status=scheduled&limit=100')
@@ -42,7 +42,7 @@ export function MyJobsPage() {
         {jobs.map((booking, index) => (
           <Panel key={booking.id} index={index}>
             <PanelTitle action={<Status value={named(booking.status)} />}>
-              {booking.start_at && booking.end_at ? `${clock(booking.start_at)} - ${clock(booking.end_at)}` : label(booking.service)}
+              {booking.start_at && booking.end_at ? span(booking.start_at, booking.end_at) : label(booking.service)}
             </PanelTitle>
             <Facts
               items={[

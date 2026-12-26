@@ -5,7 +5,7 @@ import { fieldText } from '../farmer/farmer'
 import { bookingMessage } from '../farmerMessages'
 import { named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
-import { machinesOf, meterText, operatorOf } from '../operator/work'
+import { isHire, machinesOf, meterText, operatorOf, quantityText } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
 import { Button, ButtonLink, Facts, FarmerMessage, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, Steps, TextLink } from '../ui'
 import { EditBooking } from './EditBooking'
@@ -15,7 +15,7 @@ import { SwapMachine } from './SwapMachine'
 export function BookingPage() {
   const { id } = useParams()
   const { t, label } = useStaff()
-  const { when, date, clock } = useDates()
+  const { when, date, span } = useDates()
   const { data, error, reload } = useLoad<BookingDetails>(`/bookings/${id}`)
   const { send, busy, failure } = useSend()
   const [form, setForm] = useState<'move' | 'cancel' | 'edit' | 'swap' | 'meter' | 'rest' | null>(null)
@@ -62,7 +62,7 @@ export function BookingPage() {
             {t('Correct the meter', 'मीटर सुधारें')}
           </Button>
         )}
-        {job && job.status !== 'running' && job.status !== 'stopped' && !continued_by && (
+        {job && job.status !== 'running' && job.status !== 'stopped' && !isHire(booking) && !continued_by && (
           <Button look="plain" onClick={() => setForm('rest')}>
             {t('Book the rest of the field', 'बाकी खेत बुक करें')}
           </Button>
@@ -135,12 +135,13 @@ export function BookingPage() {
               ...(booking.start_at && booking.end_at
                 ? ([
                     [t('Date', 'तारीख़'), date(booking.start_at)],
-                    [t('Time', 'समय'), `${clock(booking.start_at)} - ${clock(booking.end_at)}`],
+                    [t('Time', 'समय'), span(booking.start_at, booking.end_at)],
+                    ...(booking.ready_at ? [[t('Machines ready again', 'मशीनें फिर तैयार'), date(booking.ready_at)]] : []),
                     [t('Machines', 'मशीनें'), machinesOf(booking)],
                     [t('Operator', 'ऑपरेटर'), operatorOf(booking)],
                   ] as [string, string][])
                 : []),
-              [t('Agreed rate', 'तय दर'), `${formatMoney(booking.rate)} / ${label(booking.basis)}`],
+              [t('Agreed rate', 'तय दर'), `${booking.units ? `${quantityText(booking.units, booking.basis, label)} × ` : ''}${formatMoney(booking.rate)} / ${label(booking.basis)}${booking.discount_percent ? ` (${t(`${booking.discount_percent}% off`, `${booking.discount_percent}% छूट`)})` : ''}`],
               ...(queue_place ? [[t('Place in queue', 'कतार में नंबर'), String(queue_place)] as [string, string]] : []),
               ...(booking.group ? [[t('Group', 'समूह'), <TextLink key="group" to={managerPath(`groups?id=${booking.group.id}`)}>{booking.group.name}</TextLink>] as [string, ReactNode]] : []),
               ...(booking.continues_id ? [[t('Rest of', 'इसका बाकी काम'), <TextLink key="before" to={managerPath(`bookings/${booking.continues_id}`)}>BK-{booking.continues_id}</TextLink>] as [string, ReactNode]] : []),

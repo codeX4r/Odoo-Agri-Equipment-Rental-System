@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ContentShimmer } from '../../components/Shimmer'
 import { api, ApiError, type SessionUser } from '../../api'
 import { useSession } from '../../session'
 import { shortestPassword } from '../../signInForm'
@@ -183,7 +184,7 @@ export function UsersPage() {
             }
           />
         ) : (
-          failure === null && <p className="py-6 text-sm text-muted">{t('Loading…', 'लोड हो रहा है…')}</p>
+          failure === null && <ContentShimmer />
         )}
       </Panel>
       <Panel index={2}>

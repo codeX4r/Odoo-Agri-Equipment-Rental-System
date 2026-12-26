@@ -23,6 +23,27 @@ let signedOut = () => {}
 /** Runs when the server says the session has ended, whatever page asked. */
 export const onSignedOut = (run: () => void) => (signedOut = run)
 
+// The last answer of each page, so opening it again within a minute shows it at once while it is read again.
+// Any change forgets them all. Signing in and out are changes too, so nobody sees the pages of someone else.
+const KEEP_MS = 60_000
+const answers = new Map<string, { data: unknown; at: number }>()
+let changes = 0
+export function forgetAnswers() {
+  changes++
+  answers.clear()
+}
+export function lastAnswer<Result>(key: string) {
+  const saved = answers.get(key)
+  return saved && Date.now() - saved.at < KEEP_MS ? (saved.data as Result) : undefined
+}
+/** Loads, and keeps the answer unless something changed meanwhile. */
+export async function loadAndKeep<Result>(key: string, load: () => Promise<Result>) {
+  const before = changes
+  const data = await load()
+  if (before === changes) answers.set(key, { data, at: Date.now() })
+  return data
+}
+
 /** Calls the server. Pages and API share one address, so the browser sends the session cookie by itself. */
 export async function api<Result>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<Result> {
   const response = await fetch(`/api/v1${path}`, {
@@ -31,6 +52,7 @@ export async function api<Result>(method: string, path: string, body?: unknown, 
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => null)
   const answer = await response?.json().catch(() => null)
+  if (method !== 'GET' || response?.status === 401) forgetAnswers()
 
   if (response?.ok) return answer
   const problem = answer?.error

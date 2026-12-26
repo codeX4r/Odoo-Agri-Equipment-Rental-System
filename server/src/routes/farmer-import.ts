@@ -40,7 +40,8 @@ farmerImportRouter.post("/", requireRole(...OFFICE), async (req, res) => {
     // A farmer who is already saved keeps their details and fields. Rows with the same new phone are more fields of one farmer.
     const phones = [...new Set(good.map((r) => r.phone))];
     const known = new Set((await tx.farmer.findMany({ where: { phone: { in: phones } }, select: { phone: true } })).map((f) => f.phone));
-    const fresh = phones.filter((p) => !known.has(p)).map((p) => good.find((r) => r.phone === p)!);
+    const rowsOf = Map.groupBy(good, (r) => r.phone);
+    const fresh = phones.filter((p) => !known.has(p)).map((p) => rowsOf.get(p)![0]!);
     await tx.farmer.createMany({ data: fresh.map((r) => ({ name: r.name, phone: r.phone, village: r.village, districtId: districts.get(r.district.toLowerCase())!.id })) });
     const farmers = new Map((await tx.farmer.findMany({ where: { phone: { in: phones } }, include: { district: true, invoices: { where: { oldDue: true, cancelledAt: null }, select: { id: true } } } })).map((f) => [f.phone, f]));
 
@@ -59,7 +60,7 @@ farmerImportRouter.post("/", requireRole(...OFFICE), async (req, res) => {
 
     // One old balance per farmer, so importing the same file again adds nothing.
     const dues = phones.flatMap((p) => {
-      const row = good.find((r) => r.phone === p && r.old_due);
+      const row = rowsOf.get(p)!.find((r) => r.old_due);
       const farmer = farmers.get(p)!;
       return row && !farmer.invoices.length ? [{ farmerId: farmer.id, total: row.old_due!, oldDue: true, ...(row.due_since && { createdAt: dayStart(row.due_since) }) }] : [];
     });

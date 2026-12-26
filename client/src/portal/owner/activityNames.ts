@@ -69,6 +69,8 @@ const names: Record<string, [words: Words, ref?: string]> = {
   'messages/:id/sent': [['Shared message', 'संदेश भेजा']],
   'messages/reminders': [['Prepared reminders', 'याद के संदेश बनाए']],
   'me/requests': [['Asked for a machine', 'मशीन माँगी'], 'RQ'],
+  'me/bookings': [['Booked own time', 'अपना समय बुक किया'], 'BK'],
+  'me/bookings/:id/cancel': [['Cancelled own booking', 'अपनी बुकिंग रद्द की'], 'BK'],
   'me/requests/:id/cancel': [['Cancelled own request', 'अपना अनुरोध रद्द किया'], 'RQ'],
   'mechanic/service-plans': [['Added service plan', 'सर्विस योजना जोड़ी']],
   'mechanic/service-plans/:code/meter': [['Entered meter', 'मीटर दर्ज किया']],

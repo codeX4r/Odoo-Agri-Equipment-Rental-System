@@ -5,6 +5,7 @@ import { Prisma, type JobStatus, type User } from "../generated/prisma/client.js
 import { makeBill, takePayment } from "../lib/billing.js";
 import { continueBooking, logBooking } from "../lib/bookings.js";
 import { ApiError } from "../lib/errors.js";
+import { isHire } from "../lib/hire.js";
 import { once } from "../lib/idempotency.js";
 import { quantity, pageQuery, paged, id as recordId, text } from "../lib/input.js";
 import { billSummary } from "../lib/invoices.js";
@@ -95,10 +96,12 @@ jobsRouter.post("/:id/finish", requireRole(...FIELD_WORK), jobAction("finish", f
   }
   const booking = await tx.booking.findUniqueOrThrow({ where: { id: job.bookingId }, include: bookingParts });
   const area = booking.acres ?? booking.field.areaAcres;
-  if (!body.checked && area.times(MORE_THAN_FIELD).lt(body.actual_acres)) {
+  const hire = isHire(booking.basis); // paid for the time, whatever was done in it
+  if (!hire && !body.checked && area.times(MORE_THAN_FIELD).lt(body.actual_acres)) {
     throw new ApiError(422, "TOO_MANY_ACRES", `The field is ${area.toFixed(2)} acres. Check the acres again.`, { field_acres: area.toFixed(2) });
   }
   if (body.rest_later) {
+    if (hire) throw new ApiError(422, "NOTHING_LEFT", "A hire by the week or month has no rest to do later.");
     const rest = area.minus(body.actual_acres);
     if (rest.lte(0)) throw new ApiError(422, "NOTHING_LEFT", `All ${area.toFixed(2)} acres are done, so nothing is left for later.`);
     await continueBooking(tx, user.id, booking, body.note ?? `${rest.toFixed(2)} acres are left`, rest);
