@@ -8,5 +8,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "prisma", "tests", "*.ts"]
+  "include": ["src", "prisma", "scripts", "tests", "*.ts"]
 }

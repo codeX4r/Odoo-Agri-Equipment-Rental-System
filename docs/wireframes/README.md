@@ -19,7 +19,7 @@ Planned screens for every Dharti portal. The OTP screens in L1 and F1 show a fut
 
 ## Seed data
 
-[seed-data.json](seed-data.json) holds the fictional records shown on the screens. Bigha factors, straw reaper and late-day rates, wages, loans, part prices and season totals are sample values to confirm with Dharti.
+[seed-data.json](seed-data.json) holds the fictional records shown on the screens. Bigha factors here are old samples. The app uses the [researched sizes](../BIGHA.md). Straw reaper and late-day rates, wages, loans, part prices and season totals are sample values to confirm with Dharti.
 
 ## Rebuild after a change
 

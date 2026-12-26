@@ -27,6 +27,7 @@ await new Promise<void>((done, fail) => {
 
 // Set before the app loads. Values already set win over .env.
 process.env.NODE_ENV = "test";
+for (const name of ["ACCOUNT_ID", "BUCKET", "ACCESS_KEY_ID", "SECRET_ACCESS_KEY", "PUBLIC_URL"]) process.env[`R2_${name}`] = "";
 process.env.DATABASE_URL = `postgresql://postgres:postgres@${server.getServerConn()}/postgres?sslmode=disable`;
 process.env.REDIS_URL = `redis://127.0.0.1:${redisPort}`;
 

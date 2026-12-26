@@ -29,6 +29,7 @@ model User {
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions           Session[]
+  farmer             Farmer?
 
   @@map("users")
 }
@@ -44,4 +45,83 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+enum AreaUnit {
+  BIGHA
+  ACRE
+}
+
+/// How far to trust a researched size.
+enum Reliability {
+  OFFICIAL // read on a government page
+  COMMON // widely repeated, no government page read
+  DISPUTED // sources disagree or only one source
+}
+
+/// Researched bigha sizes by state and area. Filled by a migration. See docs/BIGHA.md.
+model BighaSize {
+  id            Int         @id @default(autoincrement())
+  code          String      @unique
+  state         String
+  area          String
+  squareFeet    Decimal     @map("square_feet") @db.Decimal(10, 2)
+  acresPerBigha Decimal     @map("acres_per_bigha") @db.Decimal(10, 6)
+  reliability   Reliability
+  note          String
+  sourceUrl     String      @map("source_url")
+  districts     District[]
+
+  @@index([state])
+  @@map("bigha_sizes")
+}
+
+/// A bigha has a different size in each district. The owner sets the factor.
+model District {
+  id            Int        @id @default(autoincrement())
+  state         String
+  name          String
+  acresPerBigha Decimal    @map("acres_per_bigha") @db.Decimal(10, 6)
+  bighaSizeId   Int?       @map("bigha_size_id") // empty when the owner typed their own factor
+  bighaSize     BighaSize? @relation(fields: [bighaSizeId], references: [id], onDelete: Restrict)
+  farmers       Farmer[]
+
+  @@unique([state, name])
+  @@index([bighaSizeId])
+  @@map("districts")
+}
+
+/// The rental record. It works without an account, because many farmers only call.
+model Farmer {
+  id         Int      @id @default(autoincrement())
+  userId     Int?     @unique @map("user_id")
+  name       String
+  phone      String   @unique // 10 digits, used to recognise a caller
+  village    String
+  districtId Int      @map("district_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  district   District @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  fields     Field[]
+
+  @@index([districtId])
+  @@map("farmers")
+}
+
+/// Keeps what the farmer said, the factor used and the acres, so a later factor change alters nothing here.
+model Field {
+  id           Int      @id @default(autoincrement())
+  farmerId     Int      @map("farmer_id")
+  crop         String
+  inputArea    Decimal  @map("input_area") @db.Decimal(7, 2)
+  unit         AreaUnit
+  acresPerUnit Decimal  @map("acres_per_unit") @db.Decimal(10, 6)
+  areaAcres    Decimal  @map("area_acres") @db.Decimal(9, 2)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  farmer       Farmer   @relation(fields: [farmerId], references: [id], onDelete: Restrict)
+
+  @@index([farmerId])
+  @@map("fields")
 }

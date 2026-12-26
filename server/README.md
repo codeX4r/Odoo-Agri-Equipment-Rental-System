@@ -2,7 +2,7 @@
 
 Express 5, TypeScript, Prisma 7, PostgreSQL on Neon and Redis. Needs Node.js 24.11 or newer.
 
-Staff and farmers can sign in with email and password. Farmers register through `POST /api/v1/auth/register`. No endpoint creates staff. Owners can edit, block and reset existing staff. The web client, farmer profiles, bookings, jobs and bills are planned. See [how authentication works](../docs/AUTH.md) for a walkthrough.
+Staff and farmers can sign in with email and password. Farmers register through `POST /api/v1/auth/register`. No endpoint creates staff. Owners can edit, block and reset existing staff. The web client, bookings, jobs and bills are planned. See [how authentication works](../docs/AUTH.md) for a walkthrough.
 
 ## Setup
 
@@ -35,7 +35,13 @@ Use an isolated development database. Production mode refuses to seed demo users
 | Mechanic | mechanic@dharti.example |
 | Farmer | farmer@dharti.example |
 
-The farmer can sign in, view their own account, change their password and sign out. The staff endpoints exclude farmers.
+The seed also adds 3 districts, 12 demo farmers and 13 fields from the [wireframe data](../docs/wireframes/seed-data.json). The farmer account is linked to the first one. Bigha sizes come from [research](../docs/BIGHA.md) and need a local check.
+
+The farmer can manage their own profile and fields. Managers and owners can manage every farmer record.
+
+## Photo storage
+
+Photos go to Cloudflare R2. The public `r2.dev` address can only show photos. Uploading needs an R2 API token with Object Read & Write for one bucket. Fill in the five `R2_` values in `.env`, then run `npm run storage:check`. It uploads a tiny photo, opens its public address and deletes it.
 
 ## Commands
 
@@ -49,6 +55,8 @@ The farmer can sign in, view their own account, change their password and sign o
 When hosting, set `NODE_ENV=production`, `CLIENT_ORIGIN` and `TRUST_PROXY` (number of proxies, often 1). Serve over HTTPS, otherwise browsers drop the session cookie. Several server copies can share the same Redis, so the attempt limits apply across all of them.
 
 ## Adding a route
+
+Register it in `src/routes/v1.ts`, so its path starts with `/api/v1`.
 
 Protect every business route with `requireRole("OWNER", "MANAGER")` from `src/lib/session.ts`. An operator route must also filter by the signed-in operator, because a role alone does not limit them to their own jobs.
 

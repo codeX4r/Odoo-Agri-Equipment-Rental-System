@@ -14,5 +14,6 @@ export const phone = z.string().transform((value, ctx) => {
   return z.NEVER;
 });
 /** Any script, including Hindi. PostgreSQL cannot store a null character, so control characters are refused. */
-export const personName = z.string().trim().min(1).max(100).regex(/^\P{Cc}*$/u, "Remove hidden characters from the name.");
+export const text = (max: number) => z.string().trim().min(1).max(max).regex(/^\P{Cc}*$/u, "Remove hidden characters.");
+export const personName = text(100);
 export const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address."));

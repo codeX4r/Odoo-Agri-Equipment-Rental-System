@@ -1,55 +1,11 @@
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { app } from "../src/app.js";
+import { describe, expect, test } from "vitest";
 import { db } from "../src/db.js";
-import { env } from "../src/env.js";
-import type { Role } from "../src/generated/prisma/client.js";
 import { normalizePhone } from "../src/lib/identity.js";
 import { hashPassword } from "../src/lib/password.js";
 import { redis } from "../src/redis.js";
+import { addUser, base, Client, PASSWORD, signedIn, startServer } from "./helpers.js";
 
-const PASSWORD = "correct-horse-1";
-let server: Server;
-let base: string;
-let passwordHash: string;
-
-beforeAll(async () => {
-  expect(env.DATABASE_URL).toContain("127.0.0.1"); // never the real database
-  passwordHash = await hashPassword(PASSWORD);
-  await new Promise<void>((done) => (server = app.listen(0, "127.0.0.1", () => done())));
-  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-});
-afterAll(() => new Promise((done) => server.close(done)));
-beforeEach(() => db.user.deleteMany());
-
-const addUser = (role: Role, email: string, extra = {}) =>
-  db.user.create({ data: { name: role, role, email, passwordHash, mustChangePassword: false, ...extra } });
-
-class Client {
-  cookie = "";
-  csrf = "";
-  async call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
-    const res = await fetch(base + path, {
-      method,
-      headers: { "Content-Type": "application/json", Cookie: this.cookie, "X-CSRF-Token": this.csrf, ...headers },
-      body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
-    });
-    const set = res.headers.get("set-cookie");
-    if (set) this.cookie = set.split(";")[0]!;
-    const text = await res.text();
-    const json = text ? JSON.parse(text) : null;
-    if (json?.csrf_token) this.csrf = json.csrf_token;
-    return { status: res.status, body: json, code: json?.error?.code as string | undefined, setCookie: set };
-  }
-  login = (email: string, password = PASSWORD) => this.call("POST", "/api/v1/auth/login", { email, password });
-}
-async function signedIn(role: Role, email: string) {
-  const user = await addUser(role, email);
-  const client = new Client();
-  expect((await client.login(email)).status).toBe(200);
-  return Object.assign(client, { id: user.id });
-}
+startServer();
 
 describe("farmer registration", () => {
   const path = "/api/v1/auth/register";
@@ -216,15 +172,23 @@ describe("staff accounts", () => {
     expect((await new Client().call("GET", "/api/v1/users")).status).toBe(401);
   });
 
-  test("the staff list and staff updates exclude farmer accounts", async () => {
+  test("the owner can block or reset a farmer, but not turn one into staff", async () => {
     const owner = await signedIn("OWNER", "o@x.example");
     const farmer = await signedIn("FARMER", "f@x.example");
     const list = await owner.call("GET", "/api/v1/users");
     expect(list.body.items).toEqual([expect.objectContaining({ id: owner.id })]);
     expect(await owner.call("PATCH", `/api/v1/users/${farmer.id}`, { role: "manager" })).toMatchObject({
-      status: 404, code: "NOT_FOUND",
+      status: 409, code: "FARMER_ACCOUNT",
     });
     expect((await farmer.call("GET", "/api/v1/auth/me")).body.user.role).toBe("farmer");
+    const farmers = await owner.call("GET", "/api/v1/users?type=farmer&search=FARM");
+    expect(farmers.body).toEqual({ items: [expect.objectContaining({ id: farmer.id, role: "farmer" })], next_cursor: null });
+    expect((await owner.call("PATCH", `/api/v1/users/${farmer.id}`, { active: false })).status).toBe(200);
+    expect((await farmer.call("GET", "/api/v1/auth/me")).status).toBe(401);
+    expect((await farmer.login("f@x.example")).code).toBe("WRONG_LOGIN");
+    await owner.call("PATCH", `/api/v1/users/${farmer.id}`, { active: true, temporary_password: "temporary-123" });
+    expect((await farmer.login("f@x.example", "temporary-123")).body.user.must_change_password).toBe(true);
+    expect((await farmer.call("GET", "/api/v1/me/farmer")).code).toBe("PASSWORD_CHANGE_REQUIRED");
   });
 
   test("the previous staff creation endpoint cannot add accounts even for the owner", async () => {
@@ -284,6 +248,7 @@ test("health, unknown routes and allowed origin", async () => {
   const c = new Client();
   expect((await c.call("GET", "/health")).body).toEqual({ status: "ok" });
   expect((await c.call("GET", "/nope")).code).toBe("NOT_FOUND");
+  for (const path of ["/auth/me", "/api/auth/me", "/api/v2/auth/me"]) expect((await c.call("GET", path)).status).toBe(404);
   const res = await fetch(`${base}/health`, { headers: { Origin: "https://evil.example" } });
   expect(res.headers.get("access-control-allow-origin")).not.toBe("https://evil.example");
 });

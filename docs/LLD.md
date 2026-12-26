@@ -16,8 +16,12 @@ PostgreSQL tables for the [architecture](HLD.md), managed with Prisma. Each row 
 |---|---|
 | users | name, unique email (required, lower case, used to sign in), optional unique phone (10 digits, contact only), role, password_hash, must_change_password, active |
 | sessions | token_hash (primary key), user_id, expires_at. Only a hash of the cookie is stored. |
+| bigha_sizes | unique code, state, area, square_feet, acres_per_bigha, reliability (`OFFICIAL`, `COMMON`, `DISPUTED`), note, source_url. Filled by a migration. See [bigha sizes](BIGHA.md). |
+| districts | state, name (unique together), acres_per_bigha (above 0), optional bigha_size_id. Empty when the owner typed a local factor. |
+| farmers | optional unique user_id for portal access, name, unique phone (10 digits), village, district_id |
+| fields | farmer_id, crop, input_area, unit, acres_per_unit, area_acres. The factor used is saved with the field. |
 
-Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use email and password. The demo farmer is a row in `users`. The rental profile and its link to this account are planned.
+Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use email and password. A farmer can have an account in `users`, a rental record in `farmers`, or both linked by `user_id`.
 
 ### Account rules
 
@@ -25,17 +29,23 @@ Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use 
 - Hash passwords individually with Argon2id. New and temporary passwords through the API require 10–128 characters. Only the non-production seed allows 5–128 characters and sets `must_change_password` to false for new demo accounts.
 - Each login creates a separate 12-hour session. Logout ends that session. A password change clears all sessions and issues a fresh one to the caller. Blocking staff, setting a temporary password or submitting a role update revokes all sessions for that user.
 - A temporary password permits viewing the current account, changing the password and signing out. Other protected routes require a password change first.
-- Only owners list and update staff. Farmers are excluded from the staff list and staff writes. Owners cannot block themselves, assign themselves a role or reset their own password through staff management. A transaction locks owner rows and requires at least one active owner after an update.
+- Only owners list and update staff. Farmer accounts are listed separately. The owner can rename, block or reset them, but a farmer account never becomes a staff account. Owners cannot block themselves, assign themselves a role or reset their own password through staff management. A transaction locks owner rows and requires at least one active owner after an update.
 - Within a 15-minute window, five failed logins block further attempts for that email and IP pair. Fifty failures block the IP across emails. Registration allows 50 requests per IP in the same window. Counters are kept in Redis with a 15-minute expiry, not in PostgreSQL. If Redis is down, login and registration return 503 while existing sessions keep working.
 
 See the [authentication walkthrough](AUTH.md) for the order of checks and error cases.
+
+### Farmer and field rules
+
+- `area_acres = input_area × acres_per_unit`, rounded half up to 2 decimals. The factor is 1 for acres and the district factor for bigha.
+- `saveImage` in the server stores JPEG or PNG photos up to 5 MB in Cloudflare R2 under a random name. No endpoint uses it yet. The bucket is public, so anyone with a photo's address can open it.
+- Changing a district factor or moving a farmer leaves saved fields unchanged. Changing a field's area or unit converts it again with the current factor.
+- Phone numbers are not verified by SMS. A farmer who enters a phone that is already saved gets 409 and is never linked automatically. Staff confirm by phone, then link the account.
+- The farmer's own routes take no farmer ID. The record is found from the session, and a field must belong to it. Only staff can change a farmer's phone.
 
 ### Planned
 
 | Table | Key fields and constraints |
 |---|---|
-| farmer | optional user_id for portal access, name, phone, village, district |
-| field | farmer_id, crop, input_area, unit, acres_per_unit, area_acres. Save the factor used at entry. |
 | request | phone, channel, received_at, group_id, status, booking_id. Allow incomplete callbacks. |
 | resource | kind, equipment_id or operator_id, status. One resource per physical asset or operator. |
 | booking | field_id, service, requested_date, received_at, group_id, rate, basis, status. Derive farmer from field. |

@@ -1,4 +1,5 @@
-/** Demo accounts. Safe to run again because existing accounts are left alone. */
+/** Demo accounts, districts, farmers and fields. Safe to run again because existing records are left alone. */
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { db } from "../src/db.js";
 import { env } from "../src/env.js";
@@ -27,4 +28,45 @@ const { count } = await db.user.createMany({
   skipDuplicates: true,
 });
 console.log(`Demo accounts added: ${count} of ${demo.length}`);
+
+// Villages and fields come from the wireframe data. Names are replaced with demo names.
+// Bigha sizes come from the researched table, not from the wireframe samples.
+const sample = JSON.parse(readFileSync(new URL("../../docs/wireframes/seed-data.json", import.meta.url), "utf8")) as {
+  districts: { name: string }[];
+  farmers: { id: number; phone: string; village: string; district: string }[];
+  fields: { farmer_id: number; crop: string; input_area: number; unit: "bigha" | "acre" }[];
+};
+const malwa = await db.bighaSize.findUniqueOrThrow({ where: { code: "mp-malwa" } });
+await db.district.createMany({
+  data: sample.districts.map((d) => ({ state: malwa.state, name: d.name, acresPerBigha: malwa.acresPerBigha, bighaSizeId: malwa.id })),
+  skipDuplicates: true,
+});
+const districts = new Map((await db.district.findMany({ where: { state: malwa.state } })).map((d) => [d.name, d]));
+const demoAccount = await db.user.findUnique({ where: { email: "farmer@dharti.example" }, include: { farmer: true } });
+let added = 0;
+for (const f of sample.farmers) {
+  const phone = f.phone.replace(/\D/g, "");
+  const district = districts.get(f.district)!;
+  if (await db.farmer.findUnique({ where: { phone } })) continue;
+  await db.farmer.create({
+    data: {
+      name: f.id === 1 ? "Demo Farmer" : `Demo Farmer ${f.id}`,
+      phone,
+      village: f.village,
+      districtId: district.id,
+      userId: f.id === 1 && demoAccount && !demoAccount.farmer ? demoAccount.id : null,
+      fields: {
+        create: sample.fields.filter((x) => x.farmer_id === f.id).map((x) => ({
+          crop: x.crop,
+          inputArea: x.input_area,
+          unit: x.unit === "acre" ? ("ACRE" as const) : ("BIGHA" as const),
+          acresPerUnit: x.unit === "acre" ? 1 : district.acresPerBigha,
+          areaAcres: x.unit === "acre" ? x.input_area : district.acresPerBigha.mul(x.input_area).toDecimalPlaces(2),
+        })),
+      },
+    },
+  });
+  added++;
+}
+console.log(`Demo farmers added: ${added} of ${sample.farmers.length}`);
 await db.$disconnect();

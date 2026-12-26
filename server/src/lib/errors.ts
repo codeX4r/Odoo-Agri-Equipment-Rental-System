@@ -21,7 +21,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
     const fields = err.issues.map((i) => ({ field: i.path.join("."), message: i.message }));
     return send(422, "INVALID_INPUT", "Some fields are not valid.", { fields });
   }
-  if (err?.code === "P2002") return send(409, "ALREADY_EXISTS", "This phone number or email is already in use.");
+  if (err?.code === "P2002") return send(409, "ALREADY_EXISTS", "Already in use. Check the phone number, email or name.");
   if (err?.type === "entity.parse.failed") return send(400, "BAD_JSON", "The request is not valid JSON.");
   if (err?.type === "entity.too.large") return send(413, "TOO_LARGE", "The request is too large.");
   console.error(err);

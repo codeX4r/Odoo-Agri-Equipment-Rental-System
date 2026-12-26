@@ -5,8 +5,7 @@ import { db } from "./db.js";
 import { env } from "./env.js";
 import { redis } from "./redis.js";
 import { errorHandler, notFound } from "./lib/errors.js";
-import { authRouter } from "./routes/auth.js";
-import { usersRouter } from "./routes/users.js";
+import { v1 } from "./routes/v1.js";
 
 export const app = express();
 app.set("trust proxy", env.TRUST_PROXY);
@@ -32,8 +31,7 @@ app.get("/health", async (_req, res) => {
   }
   res.json({ status: "ok" });
 });
-app.use("/api/v1/auth", authRouter);
-app.use("/api/v1/users", usersRouter);
+app.use("/api/v1", v1);
 
 app.use(notFound);
 app.use(errorHandler);

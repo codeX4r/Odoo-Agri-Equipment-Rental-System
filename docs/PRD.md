@@ -14,6 +14,10 @@ A farmer can create their own account through the API. No other role can be crea
 
 The demo farmer can test sign-in before the P2 portal exists. A rental will still be possible without a farmer account. SMS codes and self-service screens remain planned.
 
+### Farmer records available today
+
+Managers and owners can save farmers and fields, and find them by name, village or phone. Bigha is converted to acres once using the district factor. A signed-in farmer can add their own profile and fields. Staff link a returning farmer's account after a phone call. Requests, bookings, work approval, bills and tool hire are not built yet.
+
 ## Delivery priorities
 
 | Release | Required capability | Acceptance check |
@@ -37,7 +41,7 @@ The demo farmer can test sign-in before the P2 portal exists. A rental will stil
 | Combine harvester | ₹2,000/acre |
 | Small tool | ₹300/day plus ₹1,000 refundable deposit |
 
-**Decisions to confirm** — District conversion factors, travel times, late-day rates and who approves disputed downtime. Keep these configurable. The MVP records payments manually and requires no payment gateway or farmer account.
+**Decisions to confirm** — District conversion factors ([researched values](BIGHA.md) need a local check), travel times, late-day rates and who approves disputed downtime. Keep these configurable. The MVP records payments manually and requires no payment gateway or farmer account.
 
 **Screens** — The [wireframes](wireframes/README.md) show planned screens for every role, marked with the release priorities above. Offline use on operator phones is a proposal shown there and is not yet a requirement.
 

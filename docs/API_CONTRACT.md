@@ -1,6 +1,6 @@
 # API contract | v1 draft
 
-REST endpoints for the [MVP](PRD.md). **Accounts are built. All other endpoints are planned.** Paths are relative to `/api/v1`. All examples use JSON over HTTPS.
+REST endpoints for the [MVP](PRD.md). **Accounts, districts, farmers and fields are built. All other endpoints are planned.** Paths are relative to `/api/v1`. Only `GET /health` has no version. Adding fields or endpoints stays in v1. A breaking change goes in `/api/v2`. All examples use JSON over HTTPS.
 
 ## Conventions
 
@@ -18,10 +18,10 @@ REST endpoints for the [MVP](PRD.md). **Accounts are built. All other endpoints 
 | GET /auth/me | Signed in | None | user, csrf_token |
 | POST /auth/logout | Signed in | None | 204, current session ends |
 | POST /auth/password | Signed in | current_password, new_password | user, new csrf_token. Signs out other devices. |
-| GET /users | Owner | None | `{"items":[]}` with all staff, no paging |
+| GET /users | Owner | type? (`staff` or `farmer`), search?, cursor?, limit? | All staff without paging. `type=farmer` returns farmer accounts in pages. `search` (name or email) applies to farmers only. |
 | PATCH /users/{id} | Owner | name?, role?, active?, temporary_password? | Updated user |
 
-All five roles can use login, `/auth/me`, logout and password change. The server reads the role from the account. The `/users` routes only manage staff (`owner`, `manager`, `operator`, `mechanic`). A `farmer` is omitted from the list. There is no endpoint that creates staff. `POST /users` returns 404 for an owner. Assigning the `farmer` role through `PATCH /users/{id}` returns 422, and updating an existing farmer by ID returns 404 for an otherwise valid staff update.
+All five roles can use login, `/auth/me`, logout and password change. The server reads the role from the account. The `/users` routes change existing accounts. There is no endpoint that creates staff, and `POST /users` returns 404 for an owner. The owner can rename, block or reset a farmer, but giving a farmer a role returns 409 `FARMER_ACCOUNT`. Assigning the `farmer` role to staff returns 422.
 
 The [demo accounts](../server/README.md) include `farmer@dharti.example`. There is no phone login, SMS verification or email verification. Email is trimmed and lowercased. Login accepts a password string of 1–128 characters. New and temporary passwords require 10–128 characters. A temporary password allows only the `/auth` routes until changed.
 
@@ -59,7 +59,8 @@ For example, send `POST /auth/login` with `{"email":"farmer@dharti.example","pas
 | PASSWORD_CHANGE_REQUIRED | 403 | Temporary password still in use |
 | NOT_ALLOWED | 403 | The role cannot do this |
 | NOT_FOUND | 404 | No matching staff account or route |
-| ALREADY_EXISTS | 409 | Phone or email already in use |
+| ALREADY_EXISTS | 409 | Phone, email or district name already in use |
+| FARMER_ACCOUNT | 409 | A farmer account cannot be given a staff role |
 | OWN_ACCOUNT, LAST_OWNER | 409 | The change could leave no working owner |
 | TOO_LARGE | 413 | JSON body exceeds 100 KB |
 | INVALID_INPUT | 422 | See `fields` in the error |
@@ -70,15 +71,51 @@ For example, send `POST /auth/login` with `{"email":"farmer@dharti.example","pas
 
 See [how authentication works](AUTH.md) for a request walkthrough, check order and session changes.
 
+## Farmer endpoints (built)
+
+| Method and path | Who | Input | Result |
+|---|---|---|---|
+| GET /bigha-sizes | Signed in | state?, bigha? | Researched sizes by state and area with acres_per_bigha, reliability and source_url. `bigha=12` adds `acres` for 12 bigha to each row. |
+| GET /districts | Signed in | None | `{"items":[]}` with state, acres_per_bigha and bigha_size_id |
+| POST /districts | Owner | state, name, and either bigha_size_id or acres_per_bigha | District (201) |
+| PATCH /districts/{id} | Owner | Either bigha_size_id or acres_per_bigha | District. Saved fields do not change. |
+| GET /farmers | Owner, manager | search? (name, village or phone), cursor?, limit? | Farmers with field_count and total_acres |
+| POST /farmers | Owner, manager | name, phone, village, district_id | Farmer (201) |
+| GET /farmers/{id} | Owner, manager | None | Farmer with fields |
+| PATCH /farmers/{id} | Owner, manager | name?, phone?, village?, district_id? | Farmer |
+| POST /farmers/{id}/fields | Owner, manager | crop, input_area, unit (`bigha` or `acre`) | Field with area_acres (201) |
+| PATCH /farmers/{id}/fields/{fieldId} | Owner, manager | crop?, input_area?, unit? | Field |
+| POST /farmers/{id}/account | Owner, manager | email of a farmer account | Farmer linked to that account (200) |
+| GET /me/farmer | Farmer | None | Own farmer record with fields |
+| POST /me/farmer | Farmer | phone, village, district_id | Own farmer record (201). The name comes from the account. |
+| PATCH /me/farmer | Farmer | name?, village?, district_id? | Own farmer record |
+| POST /me/farmer/fields | Farmer | crop, input_area, unit | Field (201) |
+| PATCH /me/farmer/fields/{fieldId} | Farmer | crop?, input_area?, unit? | Field |
+
+Example: **POST /me/farmer/fields** with `{"crop":"Soybean","input_area":"4.8","unit":"bigha"}` for a farmer in Indore (factor 0.625, see [bigha sizes](BIGHA.md)) returns **201 Created**. The ID is illustrative.
+
+```json
+{"id":1,"crop":"Soybean","input_area":"4.8","unit":"bigha","acres_per_unit":"0.625","area_acres":"3.00"}
+```
+
+| Code | Status | Meaning |
+|---|---|---|
+| PROFILE_MISSING | 404 | The farmer has an account but no farmer record yet |
+| PROFILE_EXISTS | 409 | The farmer already has a record |
+| PHONE_KNOWN | 409 | The phone belongs to an existing record. Staff must link the account. |
+| ALREADY_LINKED | 409 | The record or the account is already linked |
+| UNKNOWN_DISTRICT | 422 | No district has this ID |
+| UNKNOWN_BIGHA_SIZE | 422 | No researched size has this ID |
+| AREA_TOO_SMALL | 422 | The area rounds to 0.00 acre |
+
+A duplicate phone, or a duplicate district name in the same state, returns `ALREADY_EXISTS`.
+
 ## Planned MVP endpoints
 
 Fields are required unless marked with `?`. GET fields are query parameters. Braces in paths identify record IDs.
 
 | Method and path | Input | Result |
 |---|---|---|
-| GET /farmers | phone? | Matching farmers |
-| POST /farmers | name, phone, village, district | Farmer |
-| POST /farmers/{id}/fields | crop, input_area, unit (acre or bigha) | Field with area_acres |
 | POST /requests | phone, channel, received_at, group_id? | Open callback or request |
 | POST /resources | kind, equipment_id? or operator_id? | Resource linked to one existing equipment or operator record |
 | GET /availability | service, field_id, start_at, end_at | Eligible resource IDs by kind, including travel constraints |
