@@ -5,3 +5,5 @@ dist/
 .env.*
 !.env.example
 server/src/generated/
+.agents
+skills-lock.json
