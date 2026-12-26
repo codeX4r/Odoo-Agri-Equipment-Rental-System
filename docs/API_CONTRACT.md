@@ -430,3 +430,13 @@ Use 400 for malformed JSON, 401 for missing sessions, 403 for denied actions, 40
 With `MESSAGE_URL` and `MESSAGE_SECRET` set, the server sends each waiting message after two minutes as `{"id":"notice-12","to":"+91...","kind":"confirmed","text":"..."}`, signed like the missed calls. Any 2xx answer marks it as sent. It tries five times, ten minutes apart, and then leaves the message for staff. The `id` stays the same, so the service can ignore repeats.
 
 [Low-level design](LLD.md) · [Summary](SUMMARY.md)
+
+## Crop planning (implemented)
+
+GET /api/v1/alerts?lang=hi&limit=25 returns items, next_cursor and weather. Optional lang is en (default) or hi. Standard cursor and limit (1–100) apply. FARMER sees only fields linked by session user ID. MANAGER and OWNER see all fields. No profile or fields gives an empty page. Existing session errors apply (401 signed out, 403 unauthorized, 422 invalid query including farmer_id).
+
+Items contain id, name, crop, farmer_id, village, district, location (city or null), calendar (season and windows with task, from and to in YYYY-MM, or null), and counts open, queued, scheduled, running and past. Weather entries contain city and forecast (null when unavailable, otherwise ISO time and fetched, temp in °C, pop in percent and note). No writes.
+
+GET /api/v1/alerts/readiness is manager-only (401 signed out, 403 other roles). It returns e.g. {"items":[{"season":"Rabi","task":"sow"}]}. Each matching season (Rabi or Kharif) appears once with task sow, grow or harvest. An empty list hides the reminder. No farmer details or writes.
+
+For a farmer with fields, GET /api/v1/alerts includes services, a list of eligible equipment codes from seed_drill, harvester and water_pump. This list describes the business fleet. It does not reserve equipment or promise date availability. A pump request uses machine tool and an editable note.

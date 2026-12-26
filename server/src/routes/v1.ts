@@ -1,3 +1,4 @@
+import { alertsRouter } from "./alerts.js";
 import express, { Router } from "express";
 import { db } from "../db.js";
 import { redis } from "../redis.js";
@@ -61,6 +62,7 @@ v1.get("/health", async (_req, res) => {
 });
 
 v1.use("/auth", authRouter);
+v1.use("/alerts", alertsRouter);
 v1.use("/users", usersRouter);
 v1.use("/bigha-sizes", bighaSizesRouter);
 v1.use("/districts", districtsRouter);

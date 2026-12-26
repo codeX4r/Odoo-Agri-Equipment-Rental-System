@@ -8,6 +8,9 @@ const parsed = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.string().startsWith("postgres"),
+    OPENWEATHER_API_KEY: optional,
+    GEMINI_API_KEY: optional,
+    GEMINI_MODEL: optional,
     // Cloudflare R2 photo storage. Uploads stay off until all five are set.
     R2_ACCOUNT_ID: optional,
     R2_BUCKET: optional,

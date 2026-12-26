@@ -144,3 +144,11 @@ Manager decides and approves disputed downtime, recording the final idle hours a
 **Screens** — The [wireframes](wireframes/README.md) show planned screens for every role, marked with the release priorities above. Offline operator work and automatic missed-call capture are required in P0.
 
 [Summary](SUMMARY.md) · [Architecture](HLD.md)
+
+## Crop planning (implemented)
+
+The farmer portal shows a fresh city forecast at the bottom of the left sidebar, inside the menu on small screens. Show peak precipitation probability over the next 24 hours, temperature, forecast and retrieval times, and a possible crop effect with a practical check in Hindi or English. Hide the report unless a saved field matches the forecast city and is between sowing and harvest inclusive. The calendar estimates the season. The app does not record actual sowing dates.
+
+The farmer card may suggest a seed drill, water pump or harvester when the business offers it and rain is less likely. A tap opens the editable request form with the matching field and machine, a blank date and a pump note for tool rentals. Only submitting creates a request. City forecasts are approximate. Check field conditions before booking.
+
+Managers see one seasonal reminder in the left menu when saved crops suggest work this month or next. It lists possible equipment needs and links to the workshop to check servicing. It never creates a booking, sends a message or claims a farmer requested equipment.
