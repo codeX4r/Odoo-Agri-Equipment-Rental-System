@@ -9,16 +9,16 @@ const step = 100
 const stepButton = 'grid w-12 shrink-0 cursor-pointer place-items-center transition-[background-color,scale] hover:bg-sand active:scale-90 disabled:cursor-not-allowed disabled:opacity-35'
 const quickButton = 'min-h-11 cursor-pointer rounded-full border border-ink/30 bg-white px-4 text-xs font-semibold transition-colors hover:border-ink hover:bg-sand'
 
-type AmountProps = { label: string; hint?: string; /** What is owed, such as "2700.00". */ owed: string }
+type AmountProps = { label: string; hint?: string; /** What is owed, such as "2700.00". */ owed: string; min?: number }
 
 /** The buttons move to the next full hundred. While typing, the plain input shows instead of the rolling digits. */
-export function AmountInput({ label, hint, owed }: AmountProps) {
+export function AmountInput({ label, hint, owed, min = 0.01 }: AmountProps) {
   const { t } = useStaff()
   const id = useId()
   const [typed, setTyped] = useState(String(Number(owed)))
   const most = Number(owed)
   const amount = Number(typed)
-  const isAllowed = amount > 0 && amount <= most
+  const isAllowed = amount >= min && amount <= most
   const set = (value: number) => setTyped(String(Math.min(value, most)))
 
   return (
@@ -36,7 +36,7 @@ export function AmountInput({ label, hint, owed }: AmountProps) {
             name="amount"
             type="number"
             required
-            min={0.01}
+            min={min}
             max={most}
             step={0.01}
             value={typed}
@@ -57,6 +57,8 @@ export function AmountInput({ label, hint, owed }: AmountProps) {
             <>
               {t('Left after this', 'इसके बाद बाकी')}: <strong className="text-ink"><RollingMoney amount={(most - amount).toFixed(2)} /></strong>
             </>
+          ) : amount < min ? (
+            t(`Pay at least ${formatMoney(String(min))}`, `कम से कम ${formatMoney(String(min))} दें`)
           ) : (
             t(`Not more than ${formatMoney(owed)}`, `${formatMoney(owed)} से ज़्यादा नहीं`)
           )}

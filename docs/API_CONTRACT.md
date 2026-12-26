@@ -172,12 +172,12 @@ Owners and managers can use all of these for every record. Operators can use the
 | POST /jobs/{id}/pause | Yes | reason (`rain`, `wet_field`, `fuel`, `waiting` or `other`), note? | Running job with an open entry in `pauses`. `note` is required for `other`. A long problem goes to `POST /breakdowns`, which pauses the job with the reason `breakdown`. |
 | POST /jobs/{id}/resume | Yes | hours | Running job with the pause ended and its lost hours saved. Nobody has to allow it. Refused while the machine has an open breakdown. |
 | POST /jobs/{id}/stop | Yes | meter_end, reason | Stopped job, when nothing could be done. The farmer pays nothing, a new booking keeps the place in the queue, and the hours are paid. |
-| POST /jobs/{id}/approve | Yes | farmer_confirmed (true) | Approved job. The booking becomes `completed`. |
-| POST /jobs/{id}/dispute | Yes | reason | Disputed job, blocked from billing |
+| POST /jobs/{id}/approve | Farmer only | farmer_confirmed (true) | Approved and invoiced job (`status: "invoiced"`, with `invoice_id`). Marks the booking `completed` and creates its bill in the same transaction. Operators, managers and owners get 403. |
+| POST /jobs/{id}/dispute | Farmer only | reason | Disputed job, blocked from billing. Operators, managers and owners get 403. |
 | POST /jobs/{id}/resolve-dispute | No | idle_hours, actual_acres?, reason | Approved job with `approval_basis` `dispute_resolution`. `farmer_confirmed` stays false. |
 | GET /leave | Yes | status?, operator_id?, cursor?, limit? | Leave requests, newest first, with `operator_id` and the `operator` name. Operators see only their own. |
 | POST /jobs/{id}/correct | No | idle_hours, actual_acres?, reason | Approved job with new numbers, before it is billed. It no longer counts as the farmer's consent, so `approval_basis` becomes `dispute_resolution`. |
-| POST /jobs/{id}/collect | Yes | amount, method, reference? | The bill's id, total, paid and balance (201). Takes money for approved work and makes a bill for this job first when there is none. |
+| POST /jobs/{id}/collect | No | amount, method, reference? | Office only (operators get 403). Returns the bill's id, total, paid and balance (201). Takes money for approved work and makes a bill for this job first when there is none. |
 | POST /leave | Yes | from_date, to_date, reason, operator_id? | Pending request. Both days are included. Owners and managers must send `operator_id`. For an operator it is ignored. |
 | POST /leave/{id}/approve | No | None | Approved leave, refused while the operator has booked work on those days |
 | POST /leave/{id}/cancel | Yes | None | Leave taken back. Leave that has begun ends yesterday. |
@@ -269,7 +269,7 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | POST /invoices/farmer/{farmer_id}/payments | amount, method, reference? | One payment for all open bills of a farmer (201), the oldest first |
 | POST /bookings/{id}/cancel | reason | Cancelled booking. Not possible once work has started. |
 | GET /schedule | date? | All machines and operators for one day, and that day's bookings |
-| GET /jobs | status?, cursor?, limit? | Jobs with booking, invoice_id and diesel litres, and `counts` by status |
+| GET /jobs | status?, cursor?, limit? | Jobs with booking, `invoice_id`, `invoice_total`, `invoice_balance` and diesel litres, and `counts` by status |
 | POST /invoices | job_ids | One bill (201) with a line for each approved job of one farmer |
 | GET /invoices, GET /invoices/{id} | status? (`open`, `paid`, `cancelled`), search?, farmer_id?, cursor?, limit? | Bills with `lines` for jobs, `tools` for returned tools, payments, balance and `status` (`unpaid`, `partial`, `paid`, `cancelled`). `old_due` marks a balance from the paper khata, which has no lines. |
 | GET /invoices/summary | None | Billed today and in 7 days, received today, and money owed in total and by village. `late_tools` and `late_tools_owed` count tools not returned in time and their cost so far, which is not in `owed` yet. |

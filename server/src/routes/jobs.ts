@@ -9,7 +9,7 @@ import { isHire } from "../lib/hire.js";
 import { once } from "../lib/idempotency.js";
 import { quantity, pageQuery, paged, id as recordId, text } from "../lib/input.js";
 import { endPause, isBroken } from "../lib/pauses.js";
-import { billSummary } from "../lib/invoices.js";
+import { billSummary, money } from "../lib/invoices.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 import { FIELD_WORK, OFFICE, bookingParts, bookingView, checkHours, checkStatus, checkVersion, jobParts, jobView, lockJob, releaseBooking, saveMeter, setMeter, type JobRow } from "../lib/work.js";
 import { payBody } from "./invoices.js";
@@ -20,7 +20,7 @@ export const jobsRouter = Router();
 const jobStatus = z.enum(["running", "awaiting_approval", "disputed", "approved", "invoiced", "stopped"]).transform((s) => s.toUpperCase() as JobStatus);
 
 /** The office list, with the booking each job belongs to and its bill. */
-const officeParts = { ...jobParts, booking: { include: bookingParts }, invoiceLines: { where: { active: true }, select: { invoiceId: true } }, fuelFills: { where: { cancelledAt: null }, select: { litres: true } } } satisfies Prisma.JobInclude;
+const officeParts = { ...jobParts, booking: { include: bookingParts }, invoiceLines: { where: { active: true }, select: { invoiceId: true, invoice: { select: { total: true, paid: true } } } }, fuelFills: { where: { cancelledAt: null }, select: { litres: true } } } satisfies Prisma.JobInclude;
 
 jobsRouter.get("/", requireRole(...OFFICE), async (req, res) => {
   const { status, cursor, limit } = z.object({ status: jobStatus.optional(), ...pageQuery.shape }).parse(req.query);
@@ -29,13 +29,18 @@ jobsRouter.get("/", requireRole(...OFFICE), async (req, res) => {
     db.job.groupBy({ by: ["status"], _count: true }),
   ]);
   res.json({
-    ...paged(rows, limit, (job) => ({
-      id: job.id,
-      booking: bookingView(job.booking),
-      job: jobView(job),
-      invoice_id: job.invoiceLines[0]?.invoiceId ?? null,
-      litres: job.fuelFills.reduce((sum, f) => sum.plus(f.litres), new Prisma.Decimal(0)).toFixed(2),
-    })),
+    ...paged(rows, limit, (job) => {
+      const bill = job.invoiceLines[0];
+      return {
+        id: job.id,
+        booking: bookingView(job.booking),
+        job: jobView(job),
+        invoice_id: bill?.invoiceId ?? null,
+        invoice_total: bill ? money(bill.invoice.total) : null,
+        invoice_balance: bill ? money(bill.invoice.total.minus(bill.invoice.paid)) : null,
+        litres: job.fuelFills.reduce((sum, f) => sum.plus(f.litres), new Prisma.Decimal(0)).toFixed(2),
+      };
+    }),
     counts: Object.fromEntries(counts.map((c) => [c.status.toLowerCase(), c._count])),
   });
 });
@@ -189,17 +194,34 @@ async function complete(tx: Prisma.TransactionClient, job: JobRow) {
   if (service === "HARVESTER") await tx.followUp.create({ data: { harvestId: job.bookingId } });
 }
 
-/** On the operator's phone, or from the farmer's own account. */
-jobsRouter.post("/:id/approve", requireRole(...FIELD_WORK, "FARMER"), jobAction("approve", z.strictObject({ farmer_confirmed: z.literal(true) }), async (tx, job, _body, user) => {
-  checkStatus(job, "AWAITING_APPROVAL");
-  await complete(tx, job);
-  return {
-    status: "APPROVED", approvedAt: new Date(), approvedById: user.id, approvalBasis: "FARMER",
-    farmerConfirmed: true, approvedIdleHours: job.idleHours,
-  };
-}));
+const approveBody = z.strictObject({ farmer_confirmed: z.literal(true) });
+/** Only the farmer, from the farmer panel, can approve finished work. Approving marks the booking completed and creates its bill right away. */
+jobsRouter.post("/:id/approve", requireRole("FARMER"), async (req, res) => {
+  const id = recordId.parse(req.params.id);
+  const body = approveBody.parse(req.body);
+  const { user } = currentAuth(req);
+  const reply = await db.$transaction(async (tx) => {
+    const job = await lockJob(tx, user, id);
+    return once(tx, req, `jobs/${id}/approve`, body, 200, async () => {
+      checkVersion(req, job);
+      checkStatus(job, "AWAITING_APPROVAL");
+      await tx.job.update({
+        where: { id },
+        data: {
+          status: "APPROVED", approvedAt: new Date(), approvedById: user.id, approvalBasis: "FARMER",
+          farmerConfirmed: true, approvedIdleHours: job.idleHours, version: { increment: 1 },
+        },
+      });
+      await complete(tx, job);
+      const invoice = await makeBill(tx, [id]);
+      const updated = await tx.job.findUniqueOrThrow({ where: { id }, include: jobParts });
+      return { ...jobView(updated), invoice_id: invoice.id };
+    });
+  });
+  res.status(reply.status).json(reply.body);
+});
 
-jobsRouter.post("/:id/dispute", requireRole(...FIELD_WORK, "FARMER"), jobAction("dispute", z.strictObject({ reason: text }), async (_tx, job, body, user) => {
+jobsRouter.post("/:id/dispute", requireRole("FARMER"), jobAction("dispute", z.strictObject({ reason: text }), async (_tx, job, body, user) => {
   checkStatus(job, "AWAITING_APPROVAL");
   return { status: "DISPUTED", disputedAt: new Date(), disputedById: user.id, disputeReason: body.reason };
 }));
@@ -231,13 +253,13 @@ jobsRouter.post("/:id/correct", requireRole(...OFFICE), jobAction("correct", res
   return settle(job, body, user);
 }));
 
-/** Money taken in the field, right after the farmer agrees. Makes the bill for this job first when there is none. */
-jobsRouter.post("/:id/collect", requireRole(...FIELD_WORK), async (req, res) => {
+/** Office settlement for approved work. Operators never collect or enter farmer payments. */
+jobsRouter.post("/:id/collect", requireRole(...OFFICE), async (req, res) => {
   const id = recordId.parse(req.params.id);
   const body = payBody.parse(req.body);
   const { user } = currentAuth(req);
   const reply = await db.$transaction(async (tx) => {
-    const job = await lockJob(tx, user, id); // an operator only reaches assigned work
+    const job = await lockJob(tx, user, id);
     return once(tx, req, `jobs/${id}/collect`, body, 201, async () => {
       if (job.status !== "APPROVED" && job.status !== "INVOICED") throw new ApiError(409, "WRONG_STATUS", "The farmer has not agreed to this work yet.", { status: job.status.toLowerCase() });
       const line = await tx.invoiceLine.findFirst({ where: { jobId: id, active: true } });

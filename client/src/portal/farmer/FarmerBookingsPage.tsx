@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { formatMoney } from '../../rates'
 import { isCode, named, useDates, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
@@ -49,7 +50,7 @@ function OpenBooking({ rental, index, onChanged }: { rental: Rental; index: numb
 
   return (
     <Panel index={index}>
-      <PanelTitle action={<Status value={named(booking.status)} />}>
+      <PanelTitle action={<Status value={job?.status === 'awaiting_approval' ? 'Awaiting approval' : named(booking.status)} />}>
         {label(booking.service)} · {label(booking.field.crop)}
       </PanelTitle>
       {queue_place && (
@@ -101,6 +102,7 @@ function OpenBooking({ rental, index, onChanged }: { rental: Rental; index: numb
 export function FarmerBookingsPage() {
   const { t, label } = useStaff()
   const { date } = useDates()
+  const navigate = useNavigate()
   const { data, error, reload } = useRentals()
   const { send, failure } = useSend()
   if (isCode(error, 'PROFILE_MISSING')) return <NewProfile onSaved={reload} />
@@ -119,7 +121,13 @@ export function FarmerBookingsPage() {
       <Problem error={failure} />
       {isEmpty && <Panel>{t('You have no bookings yet.', 'अभी आपकी कोई बुकिंग नहीं है।')}</Panel>}
       {toApprove.map(({ booking, job }) => (
-        <ApproveWork key={job!.id} booking={booking} job={job!} onChanged={reload} />
+        <ApproveWork
+          key={job!.id}
+          booking={booking}
+          job={job!}
+          onChanged={reload}
+          onApproved={(invoiceId) => navigate(invoiceId ? `/portal/farmer/bills?pay=${invoiceId}` : '/portal/farmer/bills')}
+        />
       ))}
       {data.requests.length > 0 && (
         <Panel index={1}>
@@ -181,6 +189,7 @@ export function FarmerBookingsPage() {
               { label: t('Amount', 'रकम'), value: ({ job }) => (job?.billing ? formatMoney(job.billing.amount) : '-'), right: true },
               { label: t('Status', 'स्थिति'), value: ({ booking }) => named(booking.status), look: 'status' },
             ]}
+            actions={({ job }) => (job?.status === 'invoiced' ? <TextLink to="/portal/farmer/bills">{t('View bill', 'बिल देखें')}</TextLink> : null)}
           />
         </Panel>
       )}

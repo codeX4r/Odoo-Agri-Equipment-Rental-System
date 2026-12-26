@@ -65,7 +65,7 @@ export type Options = { needs: string[]; waiting_longer: number; resources: Reso
 /** Words from labels.ts for why something cannot be used. */
 export const reasonLabels = { booked: 'Booked', returning: 'Returning', maintenance: 'Maintenance', on_leave: 'On leave', in_repair: 'In workshop', out_of_use: 'Out of use', stopped: 'Stopped' }
 
-export type OfficeJob = { id: number; booking: Booking; job: Job; invoice_id: number | null; litres: string }
+export type OfficeJob = { id: number; booking: Booking; job: Job; invoice_id: number | null; invoice_total?: string | null; invoice_balance?: string | null; litres: string }
 export type JobList = Page<OfficeJob> & { counts: Partial<Record<Job['status'], number>> }
 
 export type InvoiceLine = { job_id: number; booking_id: number; service: Service; basis: Basis; quantity: string; rate: string; amount: string; done_at: string | null; meter_start: string; meter_end: string; earlier_hours: string; idle_hours: string; acres: string }

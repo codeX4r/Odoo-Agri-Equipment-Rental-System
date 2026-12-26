@@ -169,24 +169,40 @@ describe("seeing work", () => {
   });
 });
 
+/** Signs in a farmer linked to the farmer record of a booking. */
+async function farmerOf(bookingId: number) {
+  const b = await db.booking.findUniqueOrThrow({ where: { id: bookingId }, include: { field: true } });
+  const farmer = await signedIn("FARMER");
+  await db.farmer.update({ where: { id: b.field.farmerId }, data: { userId: farmer.id } });
+  return farmer;
+}
+
 describe("doing the work", () => {
-  test("start, photo, finish and farmer approval lead to ₹2,700 for 3 acres", async () => {
-    const op = await signedIn("OPERATOR");
+  test("start, photo, finish and farmer-only approval lead to ₹2,700 billed for 3 acres", async () => {
+    const [op, manager, owner] = [await signedIn("OPERATOR"), await signedIn("MANAGER"), await signedIn("OWNER")];
     const b = await booking(op.id);
+    const farmer = await farmerOf(b.id);
     const job = await started(op, b.id);
     expect((await op.get(`/bookings/${b.id}/work`)).body).toMatchObject({ booking: { status: "in_progress" }, job: { status: "running", billing: null } });
     expect((await op.post(`${job.path}/finish`, done(job.photo_id, { note: "दो कतारें छूटीं" }), 2)).body).toMatchObject({
       status: "awaiting_approval", version: 3, note: "दो कतारें छूटीं", farmer_confirmed: false, approved_at: null,
       billing: { basis: "acre", quantity: "3.00", rate: "900.00", amount: "2700.00" },
     });
-    expect((await op.post(`${job.path}/approve`, { farmer_confirmed: false }, 3)).code).toBe("INVALID_INPUT");
-    expect((await op.post(`${job.path}/approve`, { farmer_confirmed: true }, 3)).body).toMatchObject({
-      status: "approved", version: 4, approval_basis: "farmer", farmer_confirmed: true, approved_by: op.id, approved_at: expect.any(String),
+    expect((await op.get(`/bookings/${b.id}/work`)).body.booking.status).toBe("in_progress");
+    for (const staff of [op, manager, owner]) {
+      expect((await staff.post(`${job.path}/approve`, { farmer_confirmed: true }, 3)).code).toBe("NOT_ALLOWED");
+      expect((await staff.post(`${job.path}/dispute`, { reason: "x" }, 3)).code).toBe("NOT_ALLOWED");
+    }
+    expect((await op.post(`${job.path}/collect`, { amount: "1000", method: "cash" })).code).toBe("NOT_ALLOWED");
+    expect((await farmer.post(`${job.path}/approve`, { farmer_confirmed: false }, 3)).code).toBe("INVALID_INPUT");
+    expect((await farmer.post(`${job.path}/approve`, { farmer_confirmed: true }, 3)).body).toMatchObject({
+      status: "invoiced", version: 5, approval_basis: "farmer", farmer_confirmed: true, approved_by: farmer.id, approved_at: expect.any(String), invoice_id: expect.any(Number),
     });
     const work = (await op.get(`/bookings/${b.id}/work`)).body;
     expect(work.booking).toMatchObject({ status: "completed", meter: { last_reading: "3107.80" } });
-    expect((await op.post(`${job.path}/finish`, done(job.photo_id), 4)).code).toBe("WRONG_STATUS");
-    expect((await op.post(`${job.path}/dispute`, { reason: "late" }, 4)).code).toBe("WRONG_STATUS");
+    expect(work.bill).toMatchObject({ total: "2700.00", paid: "0.00", balance: "2700.00" });
+    expect((await op.post(`${job.path}/finish`, done(job.photo_id), 5)).code).toBe("WRONG_STATUS");
+    expect((await farmer.post(`${job.path}/dispute`, { reason: "late" }, 5)).code).toBe("WRONG_STATUS");
   });
 
   test("hourly work bills 3 hours for 4 on the meter with 1 lost, and lost time needs a reason", async () => {
@@ -262,10 +278,12 @@ describe("disputes", () => {
   test("only a manager or owner settles one, and it is never recorded as the farmer's consent", async () => {
     const [op, manager] = [await signedIn("OPERATOR"), await signedIn("MANAGER")];
     const b = await booking(op.id, { service: "ROTAVATOR" });
+    const farmer = await farmerOf(b.id);
     const job = await finished(op, b.id, { meter_end: "3109" });
     expect((await manager.post(`${job.path}/resolve-dispute`, { idle_hours: "1", reason: "x" }, 3)).code).toBe("WRONG_STATUS");
-    expect((await op.post(`${job.path}/dispute`, { reason: "Stuck for one hour" }, 3)).body).toMatchObject({ status: "disputed", version: 4 });
-    expect((await op.post(`${job.path}/approve`, { farmer_confirmed: true }, 4)).code).toBe("WRONG_STATUS");
+    expect((await op.post(`${job.path}/dispute`, { reason: "Stuck for one hour" }, 3)).code).toBe("NOT_ALLOWED");
+    expect((await farmer.post(`${job.path}/dispute`, { reason: "Stuck for one hour" }, 3)).body).toMatchObject({ status: "disputed", version: 4 });
+    expect((await farmer.post(`${job.path}/approve`, { farmer_confirmed: true }, 4)).code).toBe("WRONG_STATUS");
     expect((await op.get(`/bookings/${b.id}/work`)).body.booking.status).toBe("in_progress");
     const settle = { idle_hours: "1", reason: "Farmer and operator agree" };
     expect((await op.post(`${job.path}/resolve-dispute`, settle, 4)).code).toBe("NOT_ALLOWED");

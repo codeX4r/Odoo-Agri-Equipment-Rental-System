@@ -178,29 +178,37 @@ describe("numbers typed in wrong", () => {
     return { finish: (body: object) => post(other, `/jobs/${job.id}/finish`, { meter_end: "101", idle_hours: "0", photo_id: photo.id, ...body }, 1) };
   }
 
+  async function approveAsFarmer(farmerId: number, jobId: number) {
+    const account = await signedIn("FARMER", `f-${farmerId}-${randomUUID()}@x.example`);
+    await db.farmer.update({ where: { id: farmerId }, data: { userId: account.id } });
+    return post(account, `/jobs/${jobId}/approve`, { farmer_confirmed: true }, 2);
+  }
+
   test("a wrong reading is corrected on the job, the machine, the service plan and the pay", async () => {
     const s = await setup();
     const w = await s.running({}, "118"); // 108 was meant
     await w.finish({ meter_end: "140" });
-    await post(s.operator, `/jobs/${w.job.id}/approve`, { farmer_confirmed: true }, 2);
-    expect((await post(s.operator, `/jobs/${w.job.id}/correct-meter`, { meter_start: "108", meter_end: "110", reason: "x" }, 3)).status).toBe(403);
-    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "108", meter_end: "107", reason: "x" }, 3)).code).toBe("METER_TOO_LOW");
-    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "108", meter_end: "110", reason: "Read again" }, 3)).body).toMatchObject({ meter_end: "110.00", status: "approved", farmer_confirmed: true }); // billed by the acre
+    await approveAsFarmer(w.farmer.id, w.job.id);
+    expect((await post(s.operator, `/jobs/${w.job.id}/correct-meter`, { meter_start: "108", meter_end: "110", reason: "x" }, 4)).status).toBe(403);
+    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "108", meter_end: "107", reason: "x" }, 4)).code).toBe("METER_TOO_LOW");
+    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "108", meter_end: "110", reason: "Read again" }, 4)).body).toMatchObject({ meter_end: "110.00", status: "invoiced", farmer_confirmed: true }); // billed by the acre
     expect((await get(s.manager, "/equipment")).items.find((m: { code: string }) => m.code === "T-01").meter_hours).toBe("110.00");
     expect((await db.servicePlan.findUniqueOrThrow({ where: { machine_code: "T-01" } })).meter_hours.toString()).toBe("110");
     expect((await get(s.owner, "/pay")).items[0]).toMatchObject({ hours: "2.00", amount: "240.00" });
     await post(s.owner, "/pay", { operator_id: s.operator.id, amount: "240.00" });
-    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "108", meter_end: "109", reason: "x" }, 4)).code).toBe("ALREADY_PAID_OUT");
+    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "108", meter_end: "109", reason: "x" }, 5)).code).toBe("ALREADY_PAID_OUT");
   });
 
   test("work paid by the hour needs a new yes, and a billed one its bill cancelled", async () => {
     const s = await setup();
     const w = await s.running({ service: "rotavator" });
     await w.finish({});
-    await post(s.operator, `/jobs/${w.job.id}/approve`, { farmer_confirmed: true }, 2);
-    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "100", meter_end: "102", reason: "Read again" }, 3)).body).toMatchObject({ farmer_confirmed: false, approval_basis: "dispute_resolution", billing: { amount: "2000.00" } });
+    const approved = (await approveAsFarmer(w.farmer.id, w.job.id)).body;
+    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "100", meter_end: "101", reason: "x" }, 4)).code).toBe("WRONG_STATUS");
+    await post(s.manager, `/invoices/${approved.invoice_id}/cancel`, { reason: "Wrong meter" });
+    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "100", meter_end: "102", reason: "Read again" }, 5)).body).toMatchObject({ farmer_confirmed: false, approval_basis: "dispute_resolution", billing: { amount: "2000.00" } });
     await post(s.manager, "/invoices", { job_ids: [w.job.id] });
-    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "100", meter_end: "101", reason: "x" }, 5)).code).toBe("WRONG_STATUS");
+    expect((await post(s.manager, `/jobs/${w.job.id}/correct-meter`, { meter_start: "100", meter_end: "101", reason: "x" }, 7)).code).toBe("WRONG_STATUS");
   });
 
   test("the owner corrects the meter of a machine that is not working", async () => {

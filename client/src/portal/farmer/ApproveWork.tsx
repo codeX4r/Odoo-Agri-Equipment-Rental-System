@@ -5,13 +5,25 @@ import { isHire, meterText, pauseText, photoUrl, quantityText, type Booking, typ
 import { useStaff } from '../staff'
 import { Button, Facts, Input, Panel, PanelTitle, StaffForm } from '../ui'
 
-/** The same question as on the operator's phone. No bill is made before the farmer agrees or the manager settles it. */
-export function ApproveWork({ booking, job, onChanged }: { booking: Booking; job: Job; onChanged: () => void }) {
+/** Only the farmer reviews and approves finished work. Approving marks the job finished and creates its bill. */
+export function ApproveWork({
+  booking,
+  job,
+  onChanged,
+  onApproved,
+}: {
+  booking: Booking
+  job: Job
+  onChanged: () => void
+  onApproved?: (invoiceId?: number) => void
+}) {
   const { t, label } = useStaff()
   const { send, busy, failure } = useSend()
 
-  async function answer(action: string, body: unknown) {
-    await send(`/jobs/${job.id}/${action}`, body, { version: job.version })
+  async function answer(action: 'approve' | 'dispute', body: unknown) {
+    const result = await send<{ invoice_id?: number }>(`/jobs/${job.id}/${action}`, body, { version: job.version })
+    if (!result) return
+    if (action === 'approve' && onApproved) return onApproved(result.invoice_id)
     onChanged()
   }
 

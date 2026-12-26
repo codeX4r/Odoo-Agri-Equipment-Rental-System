@@ -14,7 +14,7 @@ export function MyJobsPage() {
   // The two lists are separate, so finished work can never push open work off the page.
   const running = useLoad<Page<Booking>>('/bookings?status=in_progress&limit=100')
   const scheduled = useLoad<Page<Booking>>('/bookings?status=scheduled&limit=100')
-  // Work the farmer approved later, on their own phone, can still be paid to the operator.
+  // Work already finished and approved, shown for reference only.
   const finished = useLoad<Page<Booking>>('/bookings?status=completed&newest=true&limit=10')
   const cash = useLoad<Cash>('/cash')
   if (!running.data || !scheduled.data || !finished.data) {
@@ -70,7 +70,7 @@ export function MyJobsPage() {
               { label: t('Work', 'काम'), value: (booking) => label(booking.service) },
               { label: t('Day', 'दिन'), value: (booking) => (booking.start_at ? date(booking.start_at) : '-') },
             ]}
-            actions={(booking) => <TextLink to={`/portal/operator/jobs/${booking.id}`}>{t('Take payment', 'पैसा लें')}</TextLink>}
+            actions={(booking) => <TextLink to={`/portal/operator/jobs/${booking.id}`}>{t('View', 'देखें')}</TextLink>}
           />
         </Panel>
       )}

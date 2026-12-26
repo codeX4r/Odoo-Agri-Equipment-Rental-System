@@ -47,7 +47,7 @@ async function setup() {
 }
 const T1 = ["T-01", "SD-1", "OPERATOR"];
 
-/** Work the operator finished and the farmer accepted, without the photo step. */
+/** Work the operator finished, ready for the linked farmer account to approve or dispute. */
 async function approved(s: Awaited<ReturnType<typeof setup>>, field_id: number, ahead: number, acres = "3", names = T1, service = "seed_drill") {
   const b = await s.book(field_id, { service });
   expect((await post(s.manager, `/bookings/${b.id}/schedule`, await s.slot(b.id, names, ahead))).status).toBe(200);
@@ -56,7 +56,25 @@ async function approved(s: Awaited<ReturnType<typeof setup>>, field_id: number, 
   const photo = await db.jobPhoto.create({ data: { jobId: job.id, filename: "f.jpg", contentType: "image/jpeg", storageKey: randomUUID(), uploadedById: s.operator.id } });
   const done = { checked: true, meter_end: String(Number(meter) + 3), idle_hours: "0", actual_acres: acres, photo_id: photo.id };
   expect((await post(s.operator, `/jobs/${job.id}/finish`, done, { "If-Match": '"1"' })).status).toBe(200);
-  return { id: job.id as number, booking_id: b.id as number, approve: () => post(s.operator, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"2"' }) };
+  const farmerUser = async () => {
+    const field = await db.field.findUniqueOrThrow({ where: { id: field_id }, include: { farmer: true } });
+    if (field.farmer.userId) {
+      const user = await db.user.findUniqueOrThrow({ where: { id: field.farmer.userId } });
+      const { startSession } = await import("../src/lib/session.js");
+      const client = new Client();
+      client.csrf = await startSession({ cookie: (name: string, value: string) => (client.cookie = `${name}=${value}`) } as unknown as import("express").Response, user.id);
+      return Object.assign(client, { id: user.id });
+    }
+    const account = await signedIn("FARMER", `farmer-${field.farmerId}-${randomUUID()}@x.example`);
+    await db.farmer.update({ where: { id: field.farmerId }, data: { userId: account.id } });
+    return account;
+  };
+  return {
+    id: job.id as number,
+    booking_id: b.id as number,
+    approve: async () => post(await farmerUser(), `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"2"' }),
+    dispute: async (reason: string) => post(await farmerUser(), `/jobs/${job.id}/dispute`, { reason }, { "If-Match": '"2"' }),
+  };
 }
 
 describe("rates and machines", () => {
@@ -256,11 +274,11 @@ describe("bills and payments", () => {
     const { field_id } = await s.farmer("Ramesh");
     const job = await approved(s, field_id, 1);
     expect((await post(s.manager, "/invoices", { job_ids: [job.id] })).code).toBe("WRONG_STATUS"); // the farmer has not agreed yet
-    await job.approve();
+    const ok = await job.approve();
+    expect(ok.body).toMatchObject({ status: "invoiced", invoice_id: expect.any(Number) });
     expect((await db.servicePlan.findUniqueOrThrow({ where: { machine_code: "T-01" } })).meter_hours.toString()).toBe("103"); // the workshop sees the hours
-    const bills = await Promise.all([1, 2].map(() => post(s.manager, "/invoices", { job_ids: [job.id] })));
-    expect(bills.map((r) => r.status).sort()).toEqual([201, 409]); // never billed twice
-    const bill = bills.find((r) => r.status === 201)!.body;
+    expect((await post(s.manager, "/invoices", { job_ids: [job.id] })).status).toBe(409); // never billed twice
+    const bill = await get(s.manager, `/invoices/${ok.body.invoice_id}`);
     expect(bill).toMatchObject({ total: "2700.00", balance: "2700.00", status: "unpaid", lines: [{ quantity: "3.00", rate: "900.00", basis: "acre" }] });
 
     const pay = { amount: "1000", method: "upi", reference: "demo-71" };
@@ -283,11 +301,13 @@ describe("bills and payments", () => {
     const s = await setup();
     const [ramesh, sunita] = [await s.farmer("Ramesh"), await s.farmer("Sunita")];
     const [one, two, hers] = [await approved(s, ramesh.field_id, 1), await approved(s, ramesh.field_id, 2, "5"), await approved(s, sunita.field_id, 3)];
-    await one.approve();
-    await hers.approve();
-    await post(s.operator, `/jobs/${two.id}/dispute`, { reason: "It is only 3 acres" }, { "If-Match": '"2"' });
+    const oneApproved = await one.approve();
+    const hersApproved = await hers.approve();
+    await two.dispute("It is only 3 acres");
     const settled = await post(s.manager, `/jobs/${two.id}/resolve-dispute`, { idle_hours: "0", actual_acres: "3.5", reason: "Measured again" }, { "If-Match": '"3"' });
     expect(settled.body).toMatchObject({ status: "approved", actual_acres: "3.50", farmer_confirmed: false });
+    await post(s.manager, `/invoices/${oneApproved.body.invoice_id}/cancel`, { reason: "Combine with second job" });
+    await post(s.manager, `/invoices/${hersApproved.body.invoice_id}/cancel`, { reason: "Re-bill test" });
     expect((await post(s.manager, "/invoices", { job_ids: [one.id, hers.id] })).code).toBe("MANY_FARMERS");
     expect((await post(s.manager, "/invoices", { job_ids: [one.id, two.id] })).body).toMatchObject({ total: "5850.00", lines: [{ amount: "2700.00" }, { amount: "3150.00" }] });
     expect((await get(s.manager, "/jobs?status=approved")).items.map((j: { id: number }) => j.id)).toEqual([hers.id]);
@@ -338,8 +358,8 @@ describe("tools on the bill", () => {
     expect(await get(s.manager, `/invoices/${cash.body.invoice_id}`)).toMatchObject({ status: "paid", total: "300.00", lines: [], tools: [{ code: "WP-1", days: 1, hire: "300.00", late_days: 0, amount: "300.00" }], payments: [{ method: "cash" }] });
 
     const job = await approved(s, farmer.field_id, 1);
-    await job.approve();
-    const bill = (await post(s.manager, "/invoices", { job_ids: [job.id] })).body;
+    const doneJob = (await job.approve()).body;
+    const bill = await get(s.manager, `/invoices/${doneJob.invoice_id}`);
     const later = await back(s, await lend(s, farmer.id, "WP-2"), "later");
     expect(later.body.invoice_id).toBe(bill.id);
     expect(await get(s.manager, `/invoices/${bill.id}`)).toMatchObject({ total: "3000.00", balance: "3000.00", lines: [{ amount: "2700.00" }], tools: [{ code: "WP-2" }] });
@@ -467,7 +487,7 @@ describe("operator pay and the owner's figures", () => {
     await approved(s, (await s.farmer("Sunita")).field_id, 2); // not agreed yet, so it does not count
     await post(s.operator, "/fuel", { job_id: job.id, litres: "10", cost: "900" });
     const report = await get(s.owner, `/reports/money?from=${day(0)}`);
-    expect(report).toMatchObject({ available_hours: 8, jobs: 1, income: "2700.00", diesel: "900.00", wages: "360.00", left: "1440.00", billed: "0.00" });
+    expect(report).toMatchObject({ available_hours: 8, jobs: 1, income: "2700.00", diesel: "900.00", wages: "360.00", left: "1440.00", billed: "2700.00" });
     expect(report.machines).toEqual([
       { code: "T-01", kind: "tractor", jobs: 1, hours: "3.00", busy_percent: 37.5, income: "2700.00", diesel: "900.00", repairs: "0.00", wages: "360.00", cost: "1260.00", left: "1440.00" },
       expect.objectContaining({ code: "T-02", jobs: 0, busy_percent: 0, left: "0.00" }),
@@ -530,12 +550,14 @@ describe("the farmer's own pages", () => {
     const job = await approved(s, ramesh.field_id, 1);
     const agree = (c: Client) => post(c, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"2"' });
     expect((await agree(sunita.account)).status).toBe(404);
-    expect((await agree(ramesh.account)).body).toMatchObject({ status: "approved", approval_basis: "farmer", approved_by: ramesh.account.id });
-    expect((await post(ramesh.account, `/jobs/${job.id}/finish`, {}, { "If-Match": '"3"' })).status).toBe(403);
-    const bill = (await post(s.manager, "/invoices", { job_ids: [job.id] })).body;
-    expect((await get(ramesh.account, "/me/rentals")).invoices).toEqual([expect.objectContaining({ id: bill.id, balance: "2700.00" })]);
+    expect((await agree(s.operator)).status).toBe(403);
+    expect((await agree(s.manager)).status).toBe(403);
+    const doneJob = (await agree(ramesh.account)).body;
+    expect(doneJob).toMatchObject({ status: "invoiced", approval_basis: "farmer", approved_by: ramesh.account.id, invoice_id: expect.any(Number) });
+    expect((await post(ramesh.account, `/jobs/${job.id}/finish`, {}, { "If-Match": '"4"' })).status).toBe(403);
+    expect((await get(ramesh.account, "/me/rentals")).invoices).toEqual([expect.objectContaining({ id: doneJob.invoice_id, balance: "2700.00" })]);
     expect((await get(sunita.account, "/me/rentals")).invoices).toEqual([]);
-    expect((await ramesh.account.call("GET", `${API}/invoices/${bill.id}`)).status).toBe(403);
+    expect((await ramesh.account.call("GET", `${API}/invoices/${doneJob.invoice_id}`)).status).toBe(403);
   });
 });
 
@@ -607,8 +629,8 @@ describe("correcting mistakes", () => {
   test("a wrong payment and a wrong bill are cancelled with a reason, and the work is billed again", async () => {
     const s = await setup();
     const job = await approved(s, (await s.farmer("Ramesh")).field_id, 1);
-    await job.approve();
-    const bill = (await post(s.manager, "/invoices", { job_ids: [job.id] })).body;
+    const doneJob = (await job.approve()).body;
+    const bill = await get(s.manager, `/invoices/${doneJob.invoice_id}`);
     const pay = { amount: "1000", method: "upi", reference: "U-1" };
     const paid = (await post(s.manager, `/invoices/${bill.id}/payments`, pay)).body;
     expect((await post(s.manager, `/invoices/${bill.id}/cancel`, { reason: "Wrong acres" })).code).toBe("BILL_HAS_PAYMENTS");
@@ -766,21 +788,20 @@ test("diesel far above normal is pointed out", async () => {
 });
 
 describe("money in the field", () => {
-  test("the operator takes cash after the farmer agrees, for their own job only", async () => {
+  test("operators cannot collect payments, and the office settles approved work once", async () => {
     const s = await setup();
-    const other = await signedIn("OPERATOR", "other@x.example");
     const job = await approved(s, (await s.farmer("Ramesh")).field_id, 1);
     const path = `/jobs/${job.id}/collect`;
-    expect((await post(s.operator, path, { amount: "1000", method: "cash" })).code).toBe("WRONG_STATUS");
+    expect((await post(s.operator, path, { amount: "1000", method: "cash" })).status).toBe(403);
+    expect((await post(s.manager, path, { amount: "1000", method: "cash" })).code).toBe("WRONG_STATUS");
     await job.approve();
-    expect((await post(other, path, { amount: "1000", method: "cash" })).status).toBe(404);
-    expect((await post(s.operator, path, { amount: "2700.01", method: "cash" })).code).toBe("TOO_MUCH");
-    expect(await db.invoice.count()).toBe(0); // a refused payment leaves no bill behind
+    expect((await post(s.operator, path, { amount: "1000", method: "cash" })).status).toBe(403);
+    expect((await post(s.manager, path, { amount: "2700.01", method: "cash" })).code).toBe("TOO_MUCH");
     const key = { "Idempotency-Key": "cash-1" };
-    for (let i = 0; i < 2; i++) expect((await post(s.operator, path, { amount: "1000", method: "cash" }, key)).body).toMatchObject({ total: "2700.00", balance: "1700.00" });
-    expect((await post(s.operator, path, { amount: "700", method: "upi", reference: "F-1" })).body.balance).toBe("1000.00"); // the same bill
+    for (let i = 0; i < 2; i++) expect((await post(s.manager, path, { amount: "1000", method: "cash" }, key)).body).toMatchObject({ total: "2700.00", balance: "1700.00" });
+    expect((await post(s.manager, path, { amount: "700", method: "upi", reference: "F-1" })).body.balance).toBe("1000.00");
     expect((await get(s.operator, `/bookings/${job.booking_id}/work`)).bill).toMatchObject({ balance: "1000.00" });
-    expect((await get(s.manager, "/invoices")).items).toEqual([expect.objectContaining({ balance: "1000.00", payments: [expect.objectContaining({ received_by: "OPERATOR" }), expect.objectContaining({ method: "upi" })] })]);
+    expect((await get(s.manager, "/invoices")).items).toEqual([expect.objectContaining({ balance: "1000.00", payments: [expect.objectContaining({ received_by: "MANAGER" }), expect.objectContaining({ method: "upi" })] })]);
   });
 });
 
@@ -872,8 +893,11 @@ describe("when the day goes wrong", () => {
     const photo = await db.jobPhoto.create({ data: { jobId: job.id, filename: "f.jpg", contentType: "image/jpeg", storageKey: randomUUID(), uploadedById: s.operator.id } });
     const done = await post(s.operator, `/jobs/${job.id}/finish`, { meter_end: "101", idle_hours: "0.5", idle_reason: "Clutch", actual_acres: "3", photo_id: photo.id }, { "If-Match": '"3"' });
     expect(done.body).toMatchObject({ earlier_hours: "2.00", billing: { quantity: "2.50", amount: "2500.00" } });
-    await post(s.operator, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"4"' });
-    expect((await post(s.manager, "/invoices", { job_ids: [job.id] })).body).toMatchObject({ total: "2500.00", lines: [{ earlier_hours: "2.00" }] });
+    const bookingRow = await db.booking.findUniqueOrThrow({ where: { id: b.id }, include: { field: true } });
+    const farmerAcc = await signedIn("FARMER", "swap-farmer@x.example");
+    await db.farmer.update({ where: { id: bookingRow.field.farmerId }, data: { userId: farmerAcc.id } });
+    const approvedSwap = (await post(farmerAcc, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"4"' })).body;
+    expect(await get(s.manager, `/invoices/${approvedSwap.invoice_id}`)).toMatchObject({ total: "2500.00", lines: [{ earlier_hours: "2.00" }] });
     expect((await get(s.owner, "/pay")).items[0]).toMatchObject({ hours: "3.00", amount: "360.00" });
     const report = await get(s.owner, `/reports/money?from=${day(0)}`);
     expect(report).toMatchObject({ jobs: 1, hours: "3.00", income: "2500.00", wages: "360.00" });
@@ -884,11 +908,12 @@ describe("when the day goes wrong", () => {
   test("cash an operator carries reaches the office once", async () => {
     const s = await setup();
     const job = await approved(s, (await s.farmer("Ramesh")).field_id, 1);
-    await job.approve();
-    await post(s.operator, `/jobs/${job.id}/collect`, { amount: "1000", method: "cash" });
-    await post(s.operator, `/jobs/${job.id}/collect`, { amount: "500", method: "upi", reference: "C-1" }); // UPI is in the bank already
-    const bill = (await get(s.manager, "/invoices")).items[0];
-    await post(s.manager, `/invoices/${bill.id}/payments`, { amount: "100", method: "cash" }); // paid at the office
+    const doneJob = (await job.approve()).body;
+    // Legacy cash already held by the operator before field collection moved to the farmer portal.
+    await db.payment.create({ data: { invoiceId: doneJob.invoice_id, amount: "1000", method: "CASH", receivedById: s.operator.id } });
+    await db.invoice.update({ where: { id: doneJob.invoice_id }, data: { paid: "1000" } });
+    await post(s.manager, `/invoices/${doneJob.invoice_id}/payments`, { amount: "500", method: "upi", reference: "C-1" }); // UPI is in the bank already
+    await post(s.manager, `/invoices/${doneJob.invoice_id}/payments`, { amount: "100", method: "cash" }); // paid at the office
     expect((await get(s.operator, "/cash")).items).toEqual([expect.objectContaining({ amount: "1000.00", payments: [expect.objectContaining({ farmer: "Ramesh" })] })]);
     const take = (amount: string) => post(s.manager, "/cash", { operator_id: s.operator.id, amount });
     expect((await take("900.00")).code).toBe("AMOUNT_CHANGED");
@@ -1186,8 +1211,9 @@ describe("a farmer chooses the time", () => {
     expect((await why(2)).taken).toEqual(expect.arrayContaining([{ name: machine, reason: "maintenance" }]));
     expect((await why(3)).taken).toEqual([]);
 
-    expect((await post(operator, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"2"' })).status).toBe(200);
-    const bill = (await post(manager, "/invoices", { job_ids: [job.id] })).body;
+    const doneHire = (await post(ramesh.account, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"2"' })).body;
+    expect(doneHire).toMatchObject({ status: "invoiced", invoice_id: expect.any(Number) });
+    const bill = await get(manager, `/invoices/${doneHire.invoice_id}`);
     expect(bill).toMatchObject({ total: "72000.00", lines: [{ basis: "week", quantity: "2.00" }] });
     expect(await now()).toMatchObject({ status: "returning" });
   });

@@ -39,7 +39,7 @@ On the “Farmers & fields” page, managers and owners can save and correct far
 
 ### Field work available today
 
-In the operator portal, operators can see their assigned bookings, record meter readings, time lost, acres and photos, capture the farmer's answer, log diesel, see their hours and ask for leave. A manager or owner settles disputes and decides leave on the “Leave & disputes” page. Repeating a request after a lost connection does not record the work twice. Offline work is planned.
+In the operator portal, operators can see their assigned bookings, record meter readings, time lost, acres and photos, log diesel, see their hours and ask for leave. Finishing a job sends it to the farmer portal for approval; operators do not collect farmer approval, disputes or payments. A manager or owner settles disputes and decides leave on the “Leave & disputes” page. Repeating a request after a lost connection does not record the work twice. Offline work is planned.
 
 ### Booking, dispatch and bills available today
 
@@ -47,7 +47,7 @@ The website form, calls, missed calls and WhatsApp go in one inbox. Staff type m
 
 The manager picks a time and sees which machines and operators are free, with the reason for the others: booked, on leave, in the workshop or out of use. Travel is included. Two people cannot book the same machine or operator for the same time. Rain sends chosen bookings back without losing their place. The Hindi confirmation is ready to share on WhatsApp and changes with the booking.
 
-Approved work of one farmer goes on one bill with each job, acre and hour. Cash, UPI and part payments reduce the balance, and a repeated payment counts once. A farmer can pay all or part of a bill on My bills in test mode, where no real money moves. Farmers can print one bill, only the paid ones, or all. Real online payment is not built: it needs a verified gateway account, live keys, refunds and a webhook for payments whose page was closed too early. Staff can note a promised date and share a Hindi reminder until the bill is paid.
+Only the farmer approves or disputes finished work from the farmer portal. Approving marks the booking completed and creates its bill straight away so the farmer can enter the amount to pay (full or part) in test mode, where no real money moves. Each payment gives a printable payment receipt (`RCP-{id}`) showing the amount paid, total paid so far and remaining balance; any remaining balance appears in both the farmer portal and the manager portal (Dashboard, Invoices, Invoice detail and Jobs → Billed). Farmers can print one receipt, one bill, only the paid ones, or all. Office cash and UPI adjustments remain available to the manager on the bill page; operators cannot record payments. Real online payment is not built: it needs a verified gateway account, live keys, refunds and a webhook for payments whose page was closed too early. Staff can note a promised date and share a Hindi reminder until the bill is paid.
 
 ### Tools, breakdowns, pay and owner figures available today
 
@@ -87,7 +87,7 @@ The diesel check compares the litres filled with the hours each machine worked a
 
 A field has a name or place such as “near the well”, so the operator finds it. Each village has its own drive from the yard, used to hold machines and operators. The sharing button opens WhatsApp for that farmer's number, and staff press send.
 
-Operators record cash or UPI for their own approved jobs, and the office sees who took it. The cash stays on their name until the office counts and takes it.
+Farmers enter and pay their own bill amount (full or partial) from the farmer portal once they approve the finished work. Any legacy cash an operator already carries stays on their name until the office counts and takes it.
 
 The owner records each loan EMI once, can take back the last one, and moves a subsidy claim from the application to the money received or rejected.
 

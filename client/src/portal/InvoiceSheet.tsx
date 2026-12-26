@@ -69,7 +69,7 @@ export function PaperTotal({ label, amount }: { label: string; amount: string })
 
 function PaidBar({ invoice }: { invoice: Invoice }) {
   const { t } = useStaff()
-  const share = Number(invoice.paid) / Number(invoice.total)
+  const share = Number(invoice.total) > 0 ? Number(invoice.paid) / Number(invoice.total) : 1
 
   return (
     <div className="text-sm">

@@ -11,21 +11,32 @@ import { payWithRazorpay, type Proof } from './razorpay'
 type Order = { order_id: string; amount: string; razorpay_key: string | null }
 
 /** Pays all or a part of one bill, in test mode. With a Razorpay key its page opens, otherwise our own test page. */
-export function PayOnline({ invoice, onPaid }: { invoice: Invoice; onPaid: () => void }) {
+export function PayOnline({
+  invoice,
+  defaultOpen = false,
+  onPaid,
+}: {
+  invoice: Invoice
+  defaultOpen?: boolean
+  onPaid: (updated: Invoice, paymentId: number) => void
+}) {
   const { t } = useStaff()
   const { send, busy, failure } = useSend()
-  const [step, setStep] = useState<'closed' | 'amount' | 'test' | 'confirm'>('closed')
+  const isOpen = invoice.status === 'unpaid' || invoice.status === 'partial'
+  const [step, setStep] = useState<'closed' | 'amount' | 'test' | 'confirm'>(defaultOpen && isOpen ? 'amount' : 'closed')
   const [order, setOrder] = useState<Order>()
   const [proof, setProof] = useState<Proof>()
   const [message, setMessage] = useState('')
   const name = `INV-${invoice.id}`
-  const isOpen = invoice.status === 'unpaid' || invoice.status === 'partial'
 
   async function confirm(made: Order, paid?: Proof) {
-    if (!(await send(`/me/payments/${made.order_id}/confirm`, paid ?? {}))) return
-    setMessage(t(`${formatMoney(made.amount)} is paid. Thank you.`, `${formatMoney(made.amount)} मिल गए। धन्यवाद।`))
+    const before = new Set(invoice.payments.map((p) => p.id))
+    const updated = await send<Invoice>(`/me/payments/${made.order_id}/confirm`, paid ?? {})
+    if (!updated) return
+    const added = updated.payments.find((p) => !before.has(p.id)) ?? updated.payments.at(-1)
+    setMessage('')
     setStep('closed')
-    onPaid()
+    if (added) onPaid(updated, added.id)
   }
   function stop() {
     setMessage(t('Nothing was paid.', 'कोई भुगतान नहीं हुआ।'))
@@ -74,7 +85,7 @@ export function PayOnline({ invoice, onPaid }: { invoice: Invoice; onPaid: () =>
         <>
           <PanelTitle action={<Chip color="bg-orange">{t('Test mode, no real money', 'टेस्ट मोड, असली पैसा नहीं')}</Chip>}>{t(`Pay ${name}`, `${name} का भुगतान`)}</PanelTitle>
           <StaffForm submit={t('Go to payment', 'भुगतान पर जाएँ')} busy={busy} onSubmit={({ amount }) => start(amount)} onCancel={() => setStep('closed')}>
-            <AmountInput label={t('How much do you want to pay?', 'कितना देना है?')} owed={invoice.balance} />
+            <AmountInput label={t('How much do you want to pay?', 'कितना देना है?')} owed={invoice.balance} min={Math.min(1, Number(invoice.balance))} />
           </StaffForm>
         </>
       )}

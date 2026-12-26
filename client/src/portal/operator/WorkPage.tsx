@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from 'react'
 import { useParams } from 'react-router'
-import { formatRupees } from '../../rates'
+import { formatMoney, formatRupees } from '../../rates'
 import { fieldText } from '../farmer/farmer'
 import { named, useDates, useLoad, useRefresh, useSend } from '../live'
 import { ApiError } from '../../api'
@@ -8,7 +8,6 @@ import { Problem, Waiting } from '../liveUi'
 import { PauseList } from '../PauseList'
 import { useStaff } from '../staff'
 import { Button, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, TextLink } from '../ui'
-import { CollectMoney } from './CollectMoney'
 import { DieselForm } from './DieselForm'
 import { StopPanel } from './StopPanel'
 import { isHire, machinesOf, meterText, openPause, pauseText, photoUrl, quantityText, smallJpeg, type Job, type Work } from './work'
@@ -152,7 +151,7 @@ export function WorkPage() {
       {job?.status === 'running' && photo && !isWaiting && (
         <Panel index={2}>
           <PanelTitle>{t('Finish work', 'काम पूरा करें')}</PanelTitle>
-          <StaffForm submit={t('Show to farmer', 'किसान को दिखाएँ')} busy={busy} onSubmit={(values) => finish(job, values)}>
+          <StaffForm submit={t('Send to farmer for approval', 'मंज़ूरी के लिए किसान को भेजें')} busy={busy} onSubmit={(values) => finish(job, values)}>
             <Input name="meter_end" type="number" label={t('Hours on the meter now', 'अब मीटर पर घंटे')} value={meterEnd} onChange={setMeterEnd} hint={t(`Started at ${job.meter_start}`, `शुरू में ${job.meter_start}`) + (worked > 0 ? t(`. That is ${worked} hours of work.`, `। यानी ${worked} घंटे काम।`) : '')} min={Number(job.meter_start)} max={9999999} step={0.01} />
             <Input name="actual_acres" type="number" label={t('Acres done', 'कितने एकड़ हुए')} value={acres ?? field.area_acres} onChange={setAcres} hint={t(`The field is ${field.area_acres} acres.`, `खेत ${field.area_acres} एकड़ का है।`)} min={0} max={999999} step={0.01} />
             {partDone && (
@@ -204,25 +203,36 @@ export function WorkPage() {
       )}
 
       {job?.status === 'awaiting_approval' && (
-        <Panel index={3}>
-          <PanelTitle>{t('Hand the phone to the farmer', 'फ़ोन किसान को दें')}</PanelTitle>
-          <p className="mb-4 text-lg font-semibold">{farmer.name} जी, क्या यह काम और रकम सही है?</p>
-          <Button disabled={busy} onClick={() => act(`/jobs/${job.id}/approve`, { farmer_confirmed: true })}>
-            हाँ, सही है
-          </Button>
-          <div className="mt-6 border-t border-ink/15 pt-4">
-            <StaffForm look="danger" submit="नहीं, गलत है" busy={busy} onSubmit={({ reason }) => act(`/jobs/${job.id}/dispute`, { reason })}>
-              <Input name="reason" label={t('If not, what is wrong?', 'अगर नहीं, तो क्या गलत है?')} hint={t('The manager will settle it before a bill is made.', 'बिल बनने से पहले मैनेजर इसे सुलझाएँगे।')} maxLength={500} />
-            </StaffForm>
-          </div>
-        </Panel>
+        <Note>
+          {t(
+            `Waiting for ${farmer.name} to approve this work in the farmer portal. It will be marked finished once they approve.`,
+            `${farmer.name} के किसान पोर्टल से मंज़ूरी का इंतज़ार है। मंज़ूरी मिलते ही काम पूरा माना जाएगा।`,
+          )}
+        </Note>
       )}
       {job?.status === 'disputed' && (
         <Note>
           {t('The farmer did not agree. The manager will settle it.', 'किसान सहमत नहीं हुए। मैनेजर इसे सुलझाएँगे।')} “{job.dispute_reason}”
         </Note>
       )}
-      {job && (job.status === 'approved' || job.status === 'invoiced') && <CollectMoney job={job} bill={bill} onSaved={reload} />}
+      {job && (job.status === 'approved' || job.status === 'invoiced') && bill && (
+        <Panel index={2}>
+          <PanelTitle>{t('Bill status', 'बिल की स्थिति')}</PanelTitle>
+          <Facts
+            items={[
+              [t('Bill', 'बिल'), `INV-${bill.id}`],
+              [t('Total', 'कुल'), formatMoney(bill.total)],
+              [t('Paid', 'मिले'), formatMoney(bill.paid)],
+              [t('Left to pay', 'देना बाकी'), <strong key="balance">{formatMoney(bill.balance)}</strong>],
+            ]}
+          />
+          {Number(bill.balance) === 0 ? (
+            <Note>{t('This work is fully paid.', 'इस काम का पूरा पैसा मिल गया।')}</Note>
+          ) : (
+            <Note>{t('The farmer enters and pays the amount from the farmer portal.', 'किसान अपने पोर्टल से रकम भरकर भुगतान करेंगे।')}</Note>
+          )}
+        </Panel>
+      )}
       {(job?.status === 'approved' || job?.status === 'invoiced') && (
         <Note>
           {t('This job is approved and finished.', 'यह काम मंज़ूर और पूरा हो गया है।')} <TextLink to="/portal/operator">{t('My jobs', 'मेरे काम')}</TextLink>

@@ -5,7 +5,7 @@ import { named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { machinesOf, meterText, openPause, operatorOf, pauseText, quantityText } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, Status, Tabs, TextButton, TextLink } from '../ui'
+import { Button, DataTable, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, Tabs, TextButton, TextLink } from '../ui'
 import type { Invoice, JobList, OfficeJob } from './office'
 
 /** All approved work of one farmer goes on one bill. */
@@ -69,10 +69,9 @@ function ReadyToBill({ jobs, onChanged }: { jobs: OfficeJob[]; onChanged: () => 
   )
 }
 
-/** The farmer normally answers on the operator's phone. Staff can record an answer given by call. */
-function WaitingJob({ item, onChanged }: { item: OfficeJob; onChanged: () => void }) {
+/** Only the farmer approves or disputes finished work from the farmer portal. */
+function WaitingJob({ item }: { item: OfficeJob }) {
   const { t, label } = useStaff()
-  const { send, busy, failure } = useSend()
   const { booking, job } = item
 
   return (
@@ -96,18 +95,8 @@ function WaitingJob({ item, onChanged }: { item: OfficeJob; onChanged: () => voi
           “{job.dispute_reason}” <TextLink to={managerPath('approvals')}>{t('Settle the dispute', 'विवाद सुलझाएँ')}</TextLink>
         </p>
       ) : (
-        <div className="mt-4 space-y-3">
-          <Button
-            look="plain"
-            disabled={busy}
-            onClick={async () => {
-              await send(`/jobs/${job.id}/approve`, { farmer_confirmed: true }, { version: job.version })
-              onChanged()
-            }}
-          >
-            {t('The farmer agreed on a call', 'किसान ने फ़ोन पर हाँ कहा')}
-          </Button>
-          <Problem error={failure} />
+        <div className="mt-4">
+          <Note>{t('Waiting for the farmer to approve this work from the farmer portal.', 'किसान के पोर्टल से इस काम की मंज़ूरी का इंतज़ार है।')}</Note>
         </div>
       )}
     </Panel>
@@ -135,7 +124,7 @@ export function JobsPage() {
       ) : tab === 'approved' ? (
         farmers.map((id) => <ReadyToBill key={id} jobs={jobs.filter(({ booking }) => booking.farmer.id === id)} onChanged={reload} />)
       ) : tab === 'awaiting_approval' || tab === 'disputed' ? (
-        jobs.map((item) => <WaitingJob key={item.id} item={item} onChanged={reload} />)
+        jobs.map((item) => <WaitingJob key={item.id} item={item} />)
       ) : (
         <Panel key={tab} index={1}>
           <DataTable
@@ -150,6 +139,7 @@ export function JobsPage() {
               ...(tab === 'running' ? [{ label: t('Status', 'स्थिति'), value: ({ job }: OfficeJob) => (openPause(job) ? 'Paused' : 'Running'), look: 'status' as const }] : []),
               { label: t('Hours paused', 'रुके घंटे'), value: ({ job }) => pauseText(job, t) || '-', wrap: true },
               { label: t('Meter', 'मीटर'), value: ({ job }) => (job.meter_end ? meterText(job, label('hours')) : job.meter_start), right: true },
+              ...(tab === 'invoiced' ? [{ label: t('Left to pay', 'देना बाकी'), value: ({ invoice_balance }: OfficeJob) => (invoice_balance !== null && invoice_balance !== undefined ? formatMoney(invoice_balance) : '-'), right: true }] : []),
             ]}
             actions={({ booking, invoice_id }) => (invoice_id ? <TextLink to={managerPath(`invoices/${invoice_id}`)}>INV-{invoice_id}</TextLink> : <TextLink to={managerPath(`bookings/${booking.id}`)}>BK-{booking.id}</TextLink>)}
           />

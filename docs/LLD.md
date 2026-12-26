@@ -144,7 +144,7 @@ Each trip to Neon took about 0.14 seconds when measured from the development com
 ## Work and billing rules
 
 - Convert bigha using the configured district factor. Reject unknown factors. Use decimal quantities and round invoice lines to paise.
-- Require nondecreasing meter readings and a completion photo. Approval requires farmer confirmation or Manager/Owner resolution of a disputed job. Resolution records final idle hours, actual actor, reason and server timestamp. It never fabricates farmer consent. Mark the booking complete on approval. A second invoice for the job is blocked.
+- Require nondecreasing meter readings and a completion photo. Only the farmer can approve or dispute finished work from the farmer portal (`POST /jobs/{id}/approve` and `/dispute` require `FARMER` and check record ownership). Approving marks the booking complete, records the farmer's consent and creates the invoice in the same transaction (`job.status = INVOICED`) so the farmer can enter the payment amount immediately. A manager's dispute resolution records final idle hours, actual actor, reason and server timestamp, never fabricates farmer consent, marks the booking complete and leaves the job `APPROVED` for review/billing. A second invoice for the job is blocked.
 - Hourly quantity = meter end − meter start + hours on a replaced machine − approved idle hours. Reject idle time outside the meter difference. Acreage jobs use verified acres. A hire uses its agreed units, whatever the meter shows, and has no rest to do later.
 - Time a running job stands still is kept in `job_pauses`, apart from idle hours. The engine is off, so the meter never counted it and it is not taken off the bill again. It earns the operator no meter hours either. After a short stop the operator reports the lost hours and goes on alone. A breakdown report opens a pause that ends only when the ticket is fixed or the job has another machine ([pauses.ts](../server/src/lib/pauses.ts)).
 - Finishing a hire early moves `return_until` and `ready_at` forward, counted from the real last day. They never move later, because the next work may already be booked.
@@ -159,7 +159,7 @@ Each trip to Neon took about 0.14 seconds when measured from the development com
 - The hours on the meter of a job cannot be more than the hours since it started. Up to 24 are always accepted, because work may be entered later the same day.
 - A job that moved to another machine gives each machine its own hours, and income by its share of the hours.
 - Online payment runs in test mode only ([gateway.ts](../server/src/lib/gateway.ts)). A payment counts when Razorpay's signature over the order made here is right, and once for each order. Without Razorpay keys the test page of the website confirms the order. Live keys are refused.
-- An operator carries the cash payments they recorded until the office takes them. UPI goes straight to the bank.
+- Operators cannot approve, dispute or collect payment on jobs. Legacy cash payments already held by an operator stay on their name until handed over to the office. UPI goes straight to the bank.
 - An instalment is due on the same day each month, or the last day of a shorter month. Only the last one can be taken back.
 - Money collected in the field goes on the bill that holds the job. Without one, the server bills that job alone, so other approved work of the farmer gets its own bill.
 - Approving a harvest adds a follow-up in the same transaction. Cancelling its straw reaper booking opens it again.
