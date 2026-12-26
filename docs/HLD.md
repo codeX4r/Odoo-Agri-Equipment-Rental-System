@@ -38,6 +38,6 @@
 
 **Telephony** — A business-number provider sends signed missed-call webhooks to Odoo. Verify signatures and freshness using the provider's supported mechanism, deduplicate by provider/event ID and commit the open request before acknowledging success. Provider retries and reconciliation recover failed events; staff can see capture failures and add a callback manually. Select and configure the provider, number and credentials before deployment; no provider is implemented yet.
 
-**Repository layout** — Proposed Odoo add-ons live in `server/`. Staff administration uses Odoo views. `client/` also contains the required P0 operator offline web client, with the public website and farmer portal added in P2. Both directories currently contain placeholders only.
+**Repository layout** — Proposed Odoo add-ons live in `server/`. Staff screens are React pages in `client/` that will use the [API](API_CONTRACT.md); staff do not work in Odoo's own views. `client/` will also contain the required P0 operator offline web client and the P2 farmer portal. `client/` currently contains only the public landing page, request form, an unconnected sign-in screen and the Manager and Owner portals with demo data, a static React, Vite, Tailwind and Motion app with no server connection. Staff rules such as queue order, conflicts and billing run in the browser for the demo only and must move to the server; see the [design decisions](DESIGN.md). `server/` is still a placeholder.
 
 [Requirements](PRD.md) · [Implementation details](LLD.md) · [API](API_CONTRACT.md)

@@ -1,6 +1,6 @@
 # Wireframes
 
-Planned screens for every Dharti portal. Nothing here is built yet.
+Planned screens for every Dharti portal. The public pages (P1, P2, L1), Manager portal (M1 to M18) and Owner portal (O1 to O11) exist as a demo in [client](../../client/README.md) without a server. The other portals are not built.
 
 **Agreed behavior** — Owner manages all roles; Manager manages all operational actions except Owner-only administration. Manager decides and approves downtime disputes. Mechanics see only assigned tickets and necessary supporting records. Operator work saves on the phone and uploads automatically when connectivity returns (or the app resumes where background execution is unavailable). Automatic missed-call capture through a telephony integration and offline work are P0 requirements. See [permissions](../PRD.md#role-permissions) and [sync/integration design](../HLD.md#required-p0-integrations).
 

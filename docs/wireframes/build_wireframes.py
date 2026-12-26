@@ -136,7 +136,7 @@ for i, (p, t, items) in enumerate(maps):
 f.rect(30, 672, 1642, 60, GREY, SOFT, strokeWidth=2); f.text(30, 693, "One Odoo application  +  PostgreSQL  +  private photo storage   (SMS and WhatsApp sending come later)", 15, INK, "center", 1642)
 f.text(30, 752, "Mechanics and operators see only their own work. Farmers see only their own fields, bookings and bills.", 13, MUTE)
 notes(f, "All releases", "Manager, operator and owner screens cover the P0 flow. The farmer portal and public website are P2: until then staff enter requests and farmers approve on the operator's phone.",
-      "Staff administration uses Odoo views. client/ includes the P0 offline operator client; public and farmer portals follow in P2.")
+      "Staff screens are React pages in client/. It also includes the P0 offline operator client; public and farmer portals follow in P2.")
 
 def flow(name, title, lanes, steps, links, foot, *nt, w=2000):
     """steps: key -> (lane, column, text, kind). links: (from, to, label?)."""

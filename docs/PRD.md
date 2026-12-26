@@ -6,7 +6,7 @@
 
 Managers handle intake, dispatch and collections. Operators record assigned work on phones. Farmers confirm measurements and receive messages and bills. Mechanics maintain the fleet. Owners control access, pricing and financial reporting.
 
-**Status** — These are agreed requirements, not implemented features. The repository currently contains designs and wireframes; the application and integrations remain to be built.
+**Status** — These are agreed requirements, not implemented features. The repository currently contains designs, wireframes and a demo landing page and request form for the P2 public website. The form checks answers but does not send or save them. A sign-in screen and demo Manager and Owner portals also exist. Their changes stay in the browser until reload, without real authentication, access control or shared reservations; the application and integrations remain to be built.
 
 ## Role permissions
 

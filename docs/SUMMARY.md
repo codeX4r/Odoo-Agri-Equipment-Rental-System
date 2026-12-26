@@ -17,8 +17,8 @@ Dharti Agri Rentals serves about 1,200 farmers across 40 villages near Indore. R
 
 **Access** — Owner manages all actions. Manager manages all operational roles except Owner-only administration. Operators access assigned jobs; mechanics access assigned tickets; farmers access their own records. See the [role permissions](PRD.md#role-permissions).
 
-**Current status** — Documentation, wireframes and demo data only. These requirements, including offline sync and telephony capture, are not yet implemented.
+**Current status** — The public landing page, request form, sign-in screen, Manager portal and Owner portal are built in `client/` as a demo. They show example data and do not check real accounts. Staff changes work in the browser but are lost on reload, and nothing is sent to a server. The mechanic, operator and farmer portals are not built. Everything else is documentation, wireframes and demo data. The requirements above, including offline sync and telephony capture, are not yet implemented.
 
 ## Project documents
 
-[Product requirements](PRD.md) · [High-level design](HLD.md) · [Low-level design](LLD.md) · [API contract](API_CONTRACT.md) · [Wireframes](wireframes/README.md)
+[Product requirements](PRD.md) · [High-level design](HLD.md) · [Low-level design](LLD.md) · [API contract](API_CONTRACT.md) · [Website design](DESIGN.md) · [Wireframes](wireframes/README.md)
