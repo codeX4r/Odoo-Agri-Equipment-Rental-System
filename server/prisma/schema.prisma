@@ -29,6 +29,16 @@ model User {
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions           Session[]
+  resource           Resource?
+  leaves             Leave[]          @relation("operatorLeave")
+  leavesDecided      Leave[]          @relation("leaveDecidedBy")
+  jobsStarted        Job[]            @relation("jobStartedBy")
+  jobsFinished       Job[]            @relation("jobFinishedBy")
+  jobsDisputed       Job[]            @relation("jobDisputedBy")
+  jobsApproved       Job[]            @relation("jobApprovedBy")
+  photos             JobPhoto[]
+  fuelFills          FuelFill[]
+  idempotencyKeys    IdempotencyKey[]
 
   @@map("users")
 }
@@ -44,4 +54,250 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+enum Service {
+  ROTAVATOR
+  SEED_DRILL
+  HARVESTER
+  STRAW_REAPER
+}
+
+enum Basis {
+  HOUR
+  ACRE
+}
+
+enum AreaUnit {
+  ACRE
+  BIGHA
+}
+
+enum ResourceKind {
+  TRACTOR
+  ROTAVATOR
+  SEED_DRILL
+  HARVESTER
+  STRAW_REAPER
+  OPERATOR
+}
+
+enum BookingStatus {
+  QUEUED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum JobStatus {
+  RUNNING
+  AWAITING_APPROVAL
+  DISPUTED
+  APPROVED
+  INVOICED
+}
+
+enum ApprovalBasis {
+  FARMER
+  DISPUTE_RESOLUTION
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Farmer {
+  id       Int     @id @default(autoincrement())
+  name     String
+  phone    String  @unique // 10 digits, no country code
+  village  String
+  district String
+  fields   Field[]
+
+  @@map("farmers")
+}
+
+model Field {
+  id           Int       @id @default(autoincrement())
+  farmerId     Int       @map("farmer_id")
+  crop         String
+  inputArea    Decimal   @map("input_area") @db.Decimal(8, 2)
+  unit         AreaUnit
+  acresPerUnit Decimal   @map("acres_per_unit") @db.Decimal(8, 4) // factor used at entry
+  areaAcres    Decimal   @map("area_acres") @db.Decimal(8, 2)
+  farmer       Farmer    @relation(fields: [farmerId], references: [id], onDelete: Restrict)
+  bookings     Booking[]
+
+  @@index([farmerId])
+  @@map("fields")
+}
+
+model Equipment {
+  id         Int       @id @default(autoincrement())
+  code       String    @unique // T-08, SD-4
+  meterHours Decimal?  @map("meter_hours") @db.Decimal(9, 2) // last reading, null when it has no hour meter
+  resource   Resource?
+  jobs       Job[]
+  fuelFills  FuelFill[]
+
+  @@map("equipment")
+}
+
+/// Anything that can be reserved. Exactly one of equipment and operator is set.
+model Resource {
+  id          Int          @id @default(autoincrement())
+  kind        ResourceKind
+  equipmentId Int?         @unique @map("equipment_id")
+  operatorId  Int?         @unique @map("operator_id")
+  equipment   Equipment?   @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  operator    User?        @relation(fields: [operatorId], references: [id], onDelete: Restrict)
+  slots       Slot[]
+
+  @@map("resources")
+}
+
+model Booking {
+  id            Int           @id @default(autoincrement())
+  fieldId       Int           @map("field_id")
+  service       Service
+  requestedDate DateTime      @map("requested_date") @db.Date
+  receivedAt    DateTime      @map("received_at") @db.Timestamptz(3)
+  rate          Decimal       @db.Decimal(10, 2)
+  basis         Basis
+  status        BookingStatus @default(QUEUED)
+  startAt       DateTime?     @map("start_at") @db.Timestamptz(3)
+  endAt         DateTime?     @map("end_at") @db.Timestamptz(3)
+  field         Field         @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  slots         Slot[]
+  job           Job?
+
+  @@index([receivedAt, id])
+  @@map("bookings")
+}
+
+/// A resource held for a booking, travel included. An active operator slot is what assigns the operator.
+model Slot {
+  id         Int      @id @default(autoincrement())
+  bookingId  Int      @map("booking_id")
+  resourceId Int      @map("resource_id")
+  busyFrom   DateTime @map("busy_from") @db.Timestamptz(3)
+  busyUntil  DateTime @map("busy_until") @db.Timestamptz(3)
+  active     Boolean  @default(true)
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
+  @@index([resourceId, busyFrom])
+  @@map("slots")
+}
+
+model Job {
+  id                Int            @id @default(autoincrement())
+  bookingId         Int            @unique @map("booking_id")
+  equipmentId       Int            @map("equipment_id") // machine whose hour meter is read
+  status            JobStatus      @default(RUNNING)
+  version           Int            @default(1) // goes up on every change
+  meterStart        Decimal        @map("meter_start") @db.Decimal(9, 2)
+  meterEnd          Decimal?       @map("meter_end") @db.Decimal(9, 2)
+  idleHours         Decimal?       @map("idle_hours") @db.Decimal(9, 2) // as the operator reported it
+  idleReason        String?        @map("idle_reason")
+  approvedIdleHours Decimal?       @map("approved_idle_hours") @db.Decimal(9, 2) // used for billing
+  actualAcres       Decimal?       @map("actual_acres") @db.Decimal(8, 2)
+  note              String?
+  photoId           Int?           @unique @map("photo_id")
+  startedAt         DateTime       @default(now()) @map("started_at") @db.Timestamptz(3)
+  startedById       Int            @map("started_by")
+  finishedAt        DateTime?      @map("finished_at") @db.Timestamptz(3)
+  finishedById      Int?           @map("finished_by")
+  disputedAt        DateTime?      @map("disputed_at") @db.Timestamptz(3)
+  disputedById      Int?           @map("disputed_by")
+  disputeReason     String?        @map("dispute_reason")
+  approvedAt        DateTime?      @map("approved_at") @db.Timestamptz(3)
+  approvedById      Int?           @map("approved_by")
+  approvalBasis     ApprovalBasis? @map("approval_basis")
+  farmerConfirmed   Boolean        @default(false) @map("farmer_confirmed")
+  resolutionReason  String?        @map("resolution_reason")
+  booking           Booking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  equipment         Equipment      @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  photo             JobPhoto?      @relation("completionPhoto", fields: [photoId], references: [id], onDelete: Restrict)
+  startedBy         User           @relation("jobStartedBy", fields: [startedById], references: [id], onDelete: Restrict)
+  finishedBy        User?          @relation("jobFinishedBy", fields: [finishedById], references: [id], onDelete: Restrict)
+  disputedBy        User?          @relation("jobDisputedBy", fields: [disputedById], references: [id], onDelete: Restrict)
+  approvedBy        User?          @relation("jobApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
+  photos            JobPhoto[]     @relation("jobPhotos")
+  fuelFills         FuelFill[]
+
+  @@index([equipmentId])
+  @@map("jobs")
+}
+
+/// Kept in the database, so photos are private and backed up together with the job.
+model JobPhoto {
+  id           Int      @id @default(autoincrement())
+  jobId        Int      @map("job_id")
+  filename     String
+  contentType  String   @map("content_type")
+  content      Bytes
+  uploadedAt   DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+  uploadedById Int      @map("uploaded_by")
+  job          Job      @relation("jobPhotos", fields: [jobId], references: [id], onDelete: Restrict)
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  completes    Job?     @relation("completionPhoto")
+
+  @@index([jobId])
+  @@map("job_photos")
+}
+
+model FuelFill {
+  id          Int       @id @default(autoincrement())
+  equipmentId Int       @map("equipment_id")
+  jobId       Int?      @map("job_id") // empty when the fill was not for one job
+  litres      Decimal   @db.Decimal(7, 2)
+  cost        Decimal   @db.Decimal(10, 2)
+  filledAt    DateTime  @map("filled_at") @db.Timestamptz(3)
+  filledById  Int       @map("filled_by")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  job         Job?      @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  filledBy    User      @relation(fields: [filledById], references: [id], onDelete: Restrict)
+
+  @@index([equipmentId, filledAt])
+  @@index([jobId])
+  @@index([filledById])
+  @@map("fuel_fills")
+}
+
+model Leave {
+  id          Int         @id @default(autoincrement())
+  operatorId  Int         @map("operator_id")
+  fromDate    DateTime    @map("from_date") @db.Date
+  toDate      DateTime    @map("to_date") @db.Date // last day off
+  reason      String
+  status      LeaveStatus @default(PENDING)
+  requestedAt DateTime    @default(now()) @map("requested_at") @db.Timestamptz(3)
+  decidedAt   DateTime?   @map("decided_at") @db.Timestamptz(3)
+  decidedById Int?        @map("decided_by")
+  operator    User        @relation("operatorLeave", fields: [operatorId], references: [id], onDelete: Restrict)
+  decidedBy   User?       @relation("leaveDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@index([operatorId, fromDate])
+  @@map("operator_leaves")
+}
+
+/// First answer to each business POST. A retry with the same key gets it again instead of repeating the work.
+model IdempotencyKey {
+  userId      Int      @map("user_id")
+  route       String
+  key         String
+  requestHash String   @map("request_hash")
+  status      Int
+  response    Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, route, key])
+  @@map("idempotency_keys")
 }

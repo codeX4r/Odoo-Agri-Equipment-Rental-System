@@ -2,7 +2,7 @@
 
 **Architecture** — One Node.js API (Express, TypeScript and Prisma) backed by PostgreSQL on Neon, with a separate web client. Redis holds only the short-lived sign-in and registration attempt counters. A single transaction can reserve a tractor, implement and operator together.
 
-**Status** — The [accounts API](AUTH.md) in `server/` supports email and password for staff and farmers. Farmers can register themselves. Staff accounts are set up in advance and controlled by the owner. The web client and rental modules in the diagram are planned.
+**Status** — The [accounts API](AUTH.md) in `server/` supports email and password for staff and farmers. Farmers can register themselves. Staff accounts are set up in advance and controlled by the owner. The field work API lets operators see assigned bookings, record work and diesel, check their hours and ask for leave. The web client and the other rental modules in the diagram are planned.
 
 ![Staff use one Node.js API with six modules backed by PostgreSQL and attachments, with optional farmer notifications.](diagrams/hld.svg)
 
@@ -14,8 +14,8 @@
 |---|---|---|
 | Accounts (built) | Farmer registration, staff and farmer sign-in, sessions, password changes and owner control of existing staff accounts | PostgreSQL, Redis for attempt limits |
 | Intake | Farmers, fields, district conversions, callback queue and groups | Staff accounts |
-| Dispatch | Rates, availability, queue, travel buffers and reservations | Equipment and operator calendars |
-| Field work | Measurements, downtime, photos, approval and fuel | Confirmed booking |
+| Dispatch | Rates, availability, queue, travel buffers and reservations | Equipment and operator calendars, approved leave |
+| Field work (built) | Assigned work, measurements, downtime, photos, approval, disputes, fuel, work hours and operator leave | Confirmed booking |
 | Fleet | Tool custody, deposits, service, breakdowns and spares | Equipment register and jobs |
 | Finance | Invoices, receipts, balances and later wages, loans and subsidies | Approved jobs |
 | Reporting | Machine earnings, running expenses, idle time and village dues | Jobs, costs, availability and posted invoices |
@@ -24,7 +24,7 @@
 
 1. Staff convert a callback into a request linked to a farmer and field.
 2. Dispatch reserves all required resources and saves the agreed rate. A Hindi confirmation becomes available after commit.
-3. The assigned operator records work. Farmer approval locks the measurements used for billing.
+3. The assigned operator records work. Farmer approval, or a manager or owner settling a dispute, locks the measurements used for billing.
 4. Finance posts an invoice and applies receipts. Reports use its remaining balance.
 
 ## Reliability and access

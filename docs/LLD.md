@@ -16,8 +16,21 @@ PostgreSQL tables for the [architecture](HLD.md), managed with Prisma. Each row 
 |---|---|
 | users | name, unique email (required, lower case, used to sign in), optional unique phone (10 digits, contact only), role, password_hash, must_change_password, active |
 | sessions | token_hash (primary key), user_id, expires_at. Only a hash of the cookie is stored. |
+| farmers | name, unique phone, village, district |
+| fields | farmer_id, crop, input_area, unit, acres_per_unit, area_acres. Saves the factor used at entry. |
+| equipment | unique code, meter_hours (last reading, null without an hour meter) |
+| resources | kind, equipment_id or operator_id, never both. One resource per machine or operator. |
+| bookings | field_id, service, requested_date, received_at, rate, basis, status, start_at, end_at. The farmer comes from the field. |
+| slots | booking_id, resource_id, busy_from, busy_until (travel included), active |
+| jobs | unique booking_id, equipment_id, status, version, meter_start, meter_end, idle_hours and idle_reason (as reported), approved_idle_hours (used for billing), actual_acres, note, photo_id, approval_basis, farmer_confirmed, dispute_reason, resolution_reason, and who and when for each step |
+| job_photos | job_id, filename, content_type, content, uploaded_by |
+| fuel_fills | equipment_id, optional job_id, litres, cost, filled_at, filled_by |
+| operator_leaves | operator_id, from_date, to_date (both included), reason, status, decided_by, decided_at |
+| idempotency_keys | user_id, route and key (primary key), request_hash, status, response. Kept, so late retries stay safe. |
 
-Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use email and password. The demo farmer is a row in `users`. The rental profile and its link to this account are planned.
+The seed is the only writer of farmers, fields, equipment, resources, bookings and slots so far. Intake and dispatch will add their own columns, such as `group_id` on bookings.
+
+Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use email and password. The demo farmer is a row in `users`. The link from a farmer record to an account is planned.
 
 ### Account rules
 
@@ -30,18 +43,25 @@ Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use 
 
 See the [authentication walkthrough](AUTH.md) for the order of checks and error cases.
 
+### Field work rules (built)
+
+- An operator is assigned through an active slot on their resource. Every operator query filters on it, so reassignment ends access at once.
+- A change locks the booking row first, then checks access, the idempotency key, the version and the status. Dispatch must lock the same row when it schedules or reassigns.
+- The hour meter belongs to the tractor for rotavator and seed drill work, otherwise to the harvester or straw reaper. A start reading cannot be below the machine's last one. A machine runs one job at a time.
+- A farmer's approval and a manager's dispute resolution both complete the booking and lock the measurements. A resolution stores its own idle hours next to the reported ones. It is never recorded as farmer consent. Database checks require a photo, readings and an approver on approved jobs.
+- Photos are stored in PostgreSQL, so they are private and backed up with the job.
+- Work hours come from finished jobs of the assigned operator: meter end − meter start, with lost hours shown separately. Pay waits for a confirmed wage and a decision on paid waiting and travel time.
+- Leave cannot be approved while the operator has scheduled or running work on those days. Dispatch must check approved leave when it schedules.
+
 ### Planned
 
 | Table | Key fields and constraints |
 |---|---|
-| farmer | optional user_id for portal access, name, phone, village, district |
-| field | farmer_id, crop, input_area, unit, acres_per_unit, area_acres. Save the factor used at entry. |
+| farmers, added column | optional user_id for portal access |
 | request | phone, channel, received_at, group_id, status, booking_id. Allow incomplete callbacks. |
-| resource | kind, equipment_id or operator_id, status. One resource per physical asset or operator. |
-| booking | field_id, service, requested_date, received_at, group_id, rate, basis, status. Derive farmer from field. |
-| slot | booking_id, resource_id, busy_from, busy_until, active. Include travel and calendar blocks. |
-| job | unique booking_id, meter_start, meter_end, idle_hours, actual_acres, photo_id, approved_at, status |
-| fuel | job_id, equipment_id, litres, cost, filled_at |
+| resources, added column | status |
+| bookings, added column | group_id |
+| slots, added constraint | No overlap of active slots for one resource. Calendar blocks. |
 | invoice | unique job_id, farmer_id, quantity, rate, total, status. Balance = total less payments. |
 | payment | invoice_id, amount, method, unique UPI reference, received_at |
 | tool_loan | tool_id, farmer_id, due_date, returned_at, condition_out, condition_in, deposit, damage, refund |
@@ -55,10 +75,14 @@ Booking   queued -> scheduled -> in_progress -> completed
           scheduled -> queued (rain or breakdown)
           queued or scheduled -> cancelled
 Job       running -> awaiting_approval -> approved -> invoiced
+          awaiting_approval -> disputed -> approved (manager or owner)
+Leave     pending -> approved | rejected
 Invoice   posted -> partially_paid -> paid  (full payment may skip partial)
 ```
 
-## Scheduling transaction
+The leave steps, and the job steps up to approved, are built. The booking steps from scheduled to completed happen through the job.
+
+## Scheduling transaction (planned)
 
 1. Order eligible requests by original receipt time, then ID. Preserve this order on reschedule. Record reasons for exceptions.
 2. Resolve the service bundle. Seed drilling needs a tractor, drill and operator. Check leave, service blocks and travel to and from adjacent jobs.
@@ -69,7 +93,7 @@ Invoice   posted -> partially_paid -> paid  (full payment may skip partial)
 ## Work and billing rules
 
 - Convert bigha using the configured district factor. Reject unknown factors. Use decimal quantities and round invoice lines to paise.
-- Require nondecreasing meter readings, a photo and farmer confirmation. Mark the booking complete on approval. A second invoice for the job is blocked.
+- Require nondecreasing meter readings, a photo, and farmer confirmation or a manager or owner resolution of a dispute. Mark the booking complete on approval. A second invoice for the job is blocked.
 - Hourly quantity = meter end − meter start − approved idle hours. Reject idle time outside the meter difference. Acreage jobs use verified acres.
 - Seed drill example — 3 × ₹900 = ₹2,700. A ₹1,000 receipt reduces the invoice balance to ₹1,700. Credit is an outstanding balance.
 - Tool late days = max(0, local return date − due date). Charge separately. Refund = max(0, deposit − damage). Record excess damage separately.

@@ -4,7 +4,7 @@ Dharti Agri Rentals serves about 1,200 farmers across 40 villages near Indore. R
 
 **Our solution** is one mobile-friendly workspace where staff can follow a rental from the first call to the final payment. Farmers receive Hindi confirmations and itemized bills. Owners can see which machines earn money and which villages have unpaid balances.
 
-**Available now** — The [authentication API](AUTH.md) supports email and password for four staff roles and a demo farmer. Farmers can create their own accounts. Staff accounts are set up in advance and controlled by the owner. The screens and rental workflows below are planned.
+**Available now** — The [authentication API](AUTH.md) supports email and password for four staff roles and a demo farmer. Farmers can create their own accounts. Staff accounts are set up in advance and controlled by the owner. Operators can record their assigned work and diesel, see their hours and ask for leave through the [field work API](API_CONTRACT.md#operator-endpoints-built). The screens and the other rental workflows below are planned.
 
 ## What we will build
 

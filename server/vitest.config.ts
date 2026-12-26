@@ -1,3 +1,12 @@
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({ test: { include: ["tests/**/*.test.ts"], setupFiles: ["tests/setup.ts"], hookTimeout: 30_000 } });
+const db = "tests/setup-db.ts";
+export default defineConfig({
+  test: {
+    hookTimeout: 30_000,
+    projects: [
+      { extends: true, test: { name: "accounts", include: ["tests/auth.test.ts"], setupFiles: [db, "tests/setup-redis.ts"], sequence: { setupFiles: "list" } } },
+      { extends: true, test: { name: "operator", include: ["tests/operator.test.ts"], setupFiles: [db] } }, // needs no Redis
+    ],
+  },
+});

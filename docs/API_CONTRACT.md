@@ -1,13 +1,13 @@
 # API contract | v1 draft
 
-REST endpoints for the [MVP](PRD.md). **Accounts are built. All other endpoints are planned.** Paths are relative to `/api/v1`. All examples use JSON over HTTPS.
+REST endpoints for the [MVP](PRD.md). **Accounts, operator field work, diesel logs, work hours and operator leave are built. All other endpoints are planned.** Every endpoint starts with `/api/v1`, and the paths below leave it out. For example, `GET /bookings` is `GET /api/v1/bookings`. `GET /health` needs no sign-in and returns 200, or 503 when the database or Redis is not reachable. All examples use JSON over HTTPS.
 
 ## Conventions
 
-- Sign in to get a session cookie. Send it on protected requests. For authenticated writes, including logout, also send the current `csrf_token` as `X-CSRF-Token`. Login and farmer registration need neither. Planned dispatch and billing are for managers and owners. Operators will access only their assigned jobs and related bookings.
+- Sign in to get a session cookie. Send it on protected requests. For authenticated writes, including logout, also send the current `csrf_token` as `X-CSRF-Token`. Login and farmer registration need neither. Planned dispatch and billing are for managers and owners. Operators access only their assigned jobs and related bookings.
 - IDs are positive integers. Send ISO 8601 timestamps with offsets. Store UTC and display in Asia/Kolkata. Dates use YYYY-MM-DD. Decimal strings represent quantities and INR amounts.
 - POST creates return 201. Actions and reads return 200. A record response includes `id` and the saved fields. Lists return `{"items":[],"next_cursor":null}`. Use `cursor` and `limit` for paging, default 25 and maximum 100.
-- Send a unique `Idempotency-Key` for each business POST (planned, not used by the account endpoints). Store the result by user, route and key within the write transaction. Replay identical requests with the original response. Reject changed payloads under the same key with 409.
+- Send a unique `Idempotency-Key` for each business POST, 1 to 200 visible ASCII characters. The account endpoints do not use it. Store the result by user, route and key within the write transaction. Replay identical requests with the original response. Reject changed payloads under the same key with 409.
 
 ## Account endpoints (built)
 
@@ -70,6 +70,75 @@ For example, send `POST /auth/login` with `{"email":"farmer@dharti.example","pas
 
 See [how authentication works](AUTH.md) for a request walkthrough, check order and session changes.
 
+## Operator endpoints (built)
+
+Owners and managers can use all of these for every record. Operators can use the ones marked **Operator**, only for bookings they are assigned to now. Another operator's booking, job or photo returns 404. Mechanics and farmers get 403.
+
+| Method and path | Operator | Input | Result |
+|---|---|---|---|
+| GET /bookings | Yes | date?, status?, operator_id?, cursor?, limit? | Bookings in order of original receipt, with farmer, field and resources. `date` matches the start day in India, or the requested date while unscheduled. An operator's filters only narrow their own list. |
+| GET /bookings/{id}/work | Yes | None | `{"booking":{...},"job":null}` or the job with its version and photo list, for offline use |
+| POST /bookings/{id}/jobs | Yes | meter_start | Running job, version 1. The booking becomes `in_progress`. |
+| POST /jobs/{id}/photos | Yes | filename, content_base64 | Photo ID and new job version. JPEG or PNG up to 5 MB, 10 per job, only while running. |
+| GET /jobs/{id}/photos/{photo_id} | Yes | None | The image. Load it with `fetch` and credentials. |
+| POST /jobs/{id}/finish | Yes | meter_end, idle_hours, actual_acres, photo_id, idle_reason?, note? | Job awaiting approval. `idle_reason` is required when `idle_hours` is above 0. |
+| POST /jobs/{id}/approve | Yes | farmer_confirmed (true) | Approved job. The booking becomes `completed`. |
+| POST /jobs/{id}/dispute | Yes | reason | Disputed job, blocked from billing |
+| POST /jobs/{id}/resolve-dispute | No | idle_hours, reason | Approved job with `approval_basis` `dispute_resolution`. `farmer_confirmed` stays false. |
+| GET /leave | Yes | status?, operator_id?, cursor?, limit? | Leave requests, newest first. Operators see only their own. |
+| POST /leave | Yes | from_date, to_date, reason, operator_id? | Pending request. Both days are included. Owners and managers must send `operator_id`. For an operator it is ignored. |
+| POST /leave/{id}/approve | No | None | Approved leave, refused while the operator has booked work on those days |
+| POST /leave/{id}/reject | No | None | Rejected leave |
+| GET /fuel | Yes | equipment_id?, job_id?, cursor?, limit? | Diesel fills, newest first. Operators see only fills they recorded. |
+| POST /fuel | Yes | job_id or equipment_id, litres, cost, filled_at? | Diesel fill. A job fill goes to the job's machine. Without a job, `job_id` is null and an operator can only name a machine they are booked to use. `filled_at` defaults to now. |
+| GET /hours | Yes | from?, to?, operator_id? | Meter hours and lost hours of finished jobs, with totals. Defaults to the month so far, up to 92 days. Owners and managers must send `operator_id`. Pay is not included. |
+
+Every POST needs `X-CSRF-Token` and `Idempotency-Key`. Photo upload, finish, approve, dispute and resolve-dispute also need `If-Match` with the job's latest `version`, for example `If-Match: "2"`. Each of them raises the version by 1, and the response carries the new one. Checks run in this order: current access, repeated key, version, job status and values. A retry of a successful request therefore works after the version has moved on, but not after the work is reassigned. A failed request does not use up its key.
+
+Readings, hours, acres and money are strings with at most 2 decimals. Built endpoints return timestamps in UTC. `leave_at` is the time to leave the yard. `billing` is null until the job is finished, a proposal while it awaits approval or is disputed, and final once approved.
+
+**POST /jobs/56/finish** with `If-Match: "2"`:
+
+```json
+{"meter_end":"3107.8","idle_hours":"0","actual_acres":"3.00","photo_id":12,"note":"Two rows near the well left out"}
+```
+
+**200 OK**, shortened:
+
+```json
+{
+  "id": 56,
+  "booking_id": 42,
+  "status": "awaiting_approval",
+  "version": 3,
+  "meter_start": "3105.00",
+  "meter_end": "3107.80",
+  "idle_hours": "0.00",
+  "actual_acres": "3.00",
+  "photo_id": 12,
+  "farmer_confirmed": false,
+  "billing": {"basis":"acre","quantity":"3.00","rate":"900.00","amount":"2700.00"}
+}
+```
+
+| Code | Status | Meaning |
+|---|---|---|
+| WRONG_STATUS | 409 | The booking, job or leave request is not at this step. `status` holds the current one. |
+| STALE_VERSION | 409 | The job changed. `version` holds the latest. |
+| IDEMPOTENCY_KEY_REUSED | 409 | Same key with different data |
+| MACHINE_IN_USE | 409 | The machine is still running another job |
+| NO_MACHINE | 409 | No machine with an hour meter is assigned |
+| TOO_MANY_PHOTOS | 409 | The job already has 10 photos |
+| LEAVE_OVERLAP | 409 | Pending or approved leave covers some of these days. `leave_id` names it. |
+| OPERATOR_BOOKED | 409 | The operator has work on the leave days. `booking_ids` lists it. |
+| TOO_LARGE | 413 | The photo is over 5 MB |
+| IDEMPOTENCY_KEY_REQUIRED, VERSION_REQUIRED | 422 | A required header is missing or malformed |
+| METER_TOO_LOW | 422 | Below the previous reading in `last_reading` |
+| IDLE_TOO_LONG, ACRES_REQUIRED, PHOTO_NOT_FOUND, BAD_PHOTO | 422 | Time lost exceeds the meter hours, acre-based work has no acres, the photo is not on this job, or the file is not a JPEG or PNG |
+| PAST_DATE, FUTURE_TIME, BAD_PERIOD, OPERATOR_REQUIRED | 422 | Leave starts before today, diesel was filled in the future, the period is not 1 to 92 days, or no operator was named |
+
+Bookings can only come from the [demo seed](../server/README.md#demo-accounts) until dispatch is built.
+
 ## Planned MVP endpoints
 
 Fields are required unless marked with `?`. GET fields are query parameters. Braces in paths identify record IDs.
@@ -83,21 +152,16 @@ Fields are required unless marked with `?`. GET fields are query parameters. Bra
 | POST /resources | kind, equipment_id? or operator_id? | Resource linked to one existing equipment or operator record |
 | GET /availability | service, field_id, start_at, end_at | Eligible resource IDs by kind, including travel constraints |
 | POST /bookings | request_id, field_id, service, requested_date, agreed_rate? | Queued booking with rate and basis |
-| GET /bookings | date?, status?, operator_id? | Bookings in queue order with assigned resources |
 | POST /bookings/{id}/schedule | start_at, end_at, resource_ids | Scheduled booking and Hindi confirmation text. Replaces any prior schedule atomically. |
 | POST /bookings/{id}/requeue | reason | Queued booking with released slots |
 | POST /bookings/{id}/cancel | reason | Cancelled booking |
-| POST /bookings/{id}/jobs | meter_start | Running job |
-| POST /jobs/{id}/photos | filename, content_base64 | Private JPEG or PNG attachment ID |
-| POST /jobs/{id}/finish | meter_end, idle_hours, actual_acres, photo_id | Job awaiting approval |
-| POST /jobs/{id}/approve | farmer_confirmed (true) | Approved job with server timestamp |
 | POST /jobs/{id}/invoice | Empty JSON object | Posted invoice with lines, total and balance |
 | GET /invoices | farmer_id?, unpaid? | Invoices and balances |
 | POST /invoices/{id}/payments | amount, method (cash or upi), reference? | Receipt and updated balance. UPI requires a unique reference. |
 
 Channels are `call`, `missed_call`, `whatsapp` and `manual`. Field services are `rotavator`, `seed_drill`, `harvester` and `straw_reaper`. The server selects the billing basis and default rate. Only managers and owners can record a group rate override.
 
-## Seed drill example
+## Seed drill example (planned)
 
 **POST /bookings/42/schedule** reserves tractor 8, drill 14 and operator resource 23.
 
@@ -150,6 +214,6 @@ Use 400 for malformed JSON, 401 for missing sessions, 403 for denied actions, 40
 {"error":{"code":"RESOURCE_BUSY","message":"Tractor 8 is already reserved.","resource_ids":[8]}}
 ```
 
-Tool loans, maintenance, reporting and automated messages are later releases and have no v1 endpoints yet.
+Breakdown reports, operator pay, tool loans, maintenance, reporting and automated messages are later releases and have no v1 endpoints yet.
 
 [Low-level design](LLD.md) · [Summary](SUMMARY.md)

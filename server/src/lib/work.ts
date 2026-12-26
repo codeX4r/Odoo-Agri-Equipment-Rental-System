@@ -1,0 +1,134 @@
+import type { Request } from "express";
+import type { Prisma, ResourceKind, Service, User } from "../generated/prisma/client.js";
+import { ApiError } from "./errors.js";
+import { fromDate } from "./input.js";
+
+export const OFFICE = ["OWNER", "MANAGER"] as const;
+export const FIELD_WORK = [...OFFICE, "OPERATOR"] as const;
+
+/** Operators only reach bookings they are assigned to right now. Add this to every booking query. */
+export const visibleTo = (user: User): Prisma.BookingWhereInput =>
+  user.role === "OPERATOR" ? { slots: { some: { active: true, resource: { operatorId: user.id } } } } : {};
+
+export const bookingParts = {
+  field: { include: { farmer: true } },
+  slots: {
+    where: { active: true },
+    orderBy: { resourceId: "asc" },
+    include: { resource: { include: { equipment: true, operator: { select: { name: true } } } } },
+  },
+} satisfies Prisma.BookingInclude;
+export const jobParts = {
+  booking: { select: { basis: true, rate: true } },
+  photos: { select: { id: true, filename: true, contentType: true, uploadedAt: true }, orderBy: { id: "asc" } }, // never the image itself
+} satisfies Prisma.JobInclude;
+
+export type BookingRow = Prisma.BookingGetPayload<{ include: typeof bookingParts }>;
+export type JobRow = Prisma.JobGetPayload<{ include: typeof jobParts }>;
+
+/** Locks the booking until the transaction ends. Every change to a booking or its job starts here. */
+export async function lockBooking(tx: Prisma.TransactionClient, user: User, id: number) {
+  await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${id} FOR UPDATE`;
+  const booking = await tx.booking.findFirst({ where: { id, ...visibleTo(user) }, include: bookingParts });
+  if (!booking) throw new ApiError(404, "NOT_FOUND", "Booking not found.");
+  return booking;
+}
+
+export async function lockJob(tx: Prisma.TransactionClient, user: User, id: number) {
+  const missing = new ApiError(404, "NOT_FOUND", "Job not found.");
+  const found = await tx.job.findFirst({ where: { id, booking: visibleTo(user) }, select: { bookingId: true } });
+  if (!found) throw missing;
+  await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${found.bookingId} FOR UPDATE`;
+  const job = await tx.job.findFirst({ where: { id, booking: visibleTo(user) }, include: jobParts }); // again, now that nobody else can change it
+  if (!job) throw missing;
+  return job;
+}
+
+/** Refuses a change based on an old copy of the job, such as one saved offline. */
+export function checkVersion(req: Request, job: JobRow) {
+  const sent = /^"?(\d{1,9})"?$/.exec(req.get("If-Match") ?? "")?.[1];
+  if (!sent) throw new ApiError(422, "VERSION_REQUIRED", "Send the job version in the If-Match header.");
+  if (Number(sent) !== job.version) {
+    throw new ApiError(409, "STALE_VERSION", "This job has changed. Load it again.", { version: job.version });
+  }
+}
+
+export function checkStatus(job: JobRow, needed: JobRow["status"]) {
+  if (job.status !== needed) {
+    throw new ApiError(409, "WRONG_STATUS", `This needs a job that is ${needed.toLowerCase().replaceAll("_", " ")}.`, {
+      status: job.status.toLowerCase(),
+    });
+  }
+}
+
+const METERED: Record<Service, ResourceKind> = {
+  ROTAVATOR: "TRACTOR", SEED_DRILL: "TRACTOR", HARVESTER: "HARVESTER", STRAW_REAPER: "STRAW_REAPER",
+};
+/** The machine whose hour meter the operator reads. */
+export const meteredMachine = (booking: BookingRow) =>
+  booking.slots.find((s) => s.resource.kind === METERED[booking.service])?.resource.equipment ?? null;
+
+const iso = (d: Date | null) => d?.toISOString() ?? null;
+const amount = (d: Prisma.Decimal | null) => d?.toFixed(2) ?? null;
+
+export function bookingView(b: BookingRow) {
+  const machine = meteredMachine(b);
+  const { farmer } = b.field;
+  return {
+    id: b.id,
+    status: b.status.toLowerCase(),
+    service: b.service.toLowerCase(),
+    requested_date: fromDate(b.requestedDate),
+    received_at: iso(b.receivedAt),
+    leave_at: iso(b.slots.find((s) => s.resource.kind === "OPERATOR")?.busyFrom ?? null), // travel included
+    start_at: iso(b.startAt),
+    end_at: iso(b.endAt),
+    rate: amount(b.rate),
+    basis: b.basis.toLowerCase(),
+    farmer: { id: farmer.id, name: farmer.name, phone: farmer.phone, village: farmer.village },
+    field: { id: b.field.id, crop: b.field.crop, area_acres: amount(b.field.areaAcres) },
+    resource_ids: b.slots.map((s) => s.resourceId),
+    resources: b.slots.map(({ resource: r }) => ({
+      id: r.id, kind: r.kind.toLowerCase(), name: r.equipment?.code ?? r.operator?.name ?? null,
+    })),
+    meter: machine && { equipment_id: machine.id, equipment: machine.code, last_reading: amount(machine.meterHours) },
+  };
+}
+
+/** What the farmer is asked to accept. Final once the job is approved. */
+function billing(job: JobRow) {
+  if (!job.meterEnd || !job.idleHours || !job.actualAcres) return null;
+  const { basis, rate } = job.booking;
+  const quantity = basis === "HOUR"
+    ? job.meterEnd.minus(job.meterStart).minus(job.approvedIdleHours ?? job.idleHours)
+    : job.actualAcres;
+  return { basis: basis.toLowerCase(), quantity: amount(quantity), rate: amount(rate), amount: amount(quantity.times(rate)) };
+}
+
+export function jobView(job: JobRow) {
+  return {
+    id: job.id,
+    booking_id: job.bookingId,
+    status: job.status.toLowerCase(),
+    version: job.version,
+    meter_start: amount(job.meterStart),
+    meter_end: amount(job.meterEnd),
+    idle_hours: amount(job.idleHours),
+    idle_reason: job.idleReason,
+    approved_idle_hours: amount(job.approvedIdleHours),
+    actual_acres: amount(job.actualAcres),
+    note: job.note,
+    photo_id: job.photoId,
+    photos: job.photos.map((p) => ({ id: p.id, filename: p.filename, content_type: p.contentType, uploaded_at: iso(p.uploadedAt) })),
+    started_at: iso(job.startedAt),
+    finished_at: iso(job.finishedAt),
+    disputed_at: iso(job.disputedAt),
+    dispute_reason: job.disputeReason,
+    approved_at: iso(job.approvedAt),
+    approved_by: job.approvedById,
+    approval_basis: job.approvalBasis?.toLowerCase() ?? null,
+    farmer_confirmed: job.farmerConfirmed,
+    resolution_reason: job.resolutionReason,
+    billing: billing(job),
+  };
+}

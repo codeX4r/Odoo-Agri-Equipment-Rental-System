@@ -282,9 +282,11 @@ describe("staff accounts", () => {
 
 test("health, unknown routes and allowed origin", async () => {
   const c = new Client();
-  expect((await c.call("GET", "/health")).body).toEqual({ status: "ok" });
-  expect((await c.call("GET", "/nope")).code).toBe("NOT_FOUND");
-  const res = await fetch(`${base}/health`, { headers: { Origin: "https://evil.example" } });
+  expect((await c.call("GET", "/api/v1/health")).body).toEqual({ status: "ok" });
+  for (const path of ["/nope", "/api/v1/nope", "/health", "/auth/me", "/bookings"]) { // nothing answers outside /api/v1
+    expect((await c.call("GET", path)).code).toBe("NOT_FOUND");
+  }
+  const res = await fetch(`${base}/api/v1/health`, { headers: { Origin: "https://evil.example" } });
   expect(res.headers.get("access-control-allow-origin")).not.toBe("https://evil.example");
 });
 
@@ -318,7 +320,7 @@ describe("attempt counters in Redis", () => {
       expect(await new Client().login("m@x.example")).toMatchObject({ status: 503, code: "SERVICE_UNAVAILABLE" });
       expect((await new Client().call("POST", "/api/v1/auth/register", {})).status).toBe(503);
       expect((await c.call("GET", "/api/v1/auth/me")).status).toBe(200);
-      expect(await c.call("GET", "/health")).toMatchObject({ status: 503, body: { status: "redis_unavailable" } });
+      expect(await c.call("GET", "/api/v1/health")).toMatchObject({ status: 503, body: { status: "redis_unavailable" } });
     } finally {
       await redis.connect();
     }
