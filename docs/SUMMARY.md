@@ -4,7 +4,7 @@ Dharti Agri Rentals serves about 1,200 farmers across 40 villages near Indore. R
 
 **Our solution** is one mobile-friendly workspace where staff can follow a rental from the first call to the final payment. Farmers receive Hindi confirmations and itemized bills. Owners can see which machines earn money and which villages have unpaid balances.
 
-**Available now** — The [authentication API](AUTH.md) supports email and password for four staff roles and a demo farmer. Farmers can create their own accounts. Staff accounts are set up in advance and controlled by the owner. The website signs people in with these accounts and opens the portal for their role.
+**Available now** — The [authentication API](AUTH.md) supports email and password for four staff roles and a demo farmer. Farmers can create their own accounts. The owner adds and controls staff accounts. The website signs people in with these accounts and opens the portal for their role.
 
 Farmers can save their details and fields in the farmer portal, with bigha converted to acres. Managers and owners can find, add and correct farmers and their fields on the website, and connect a farmer's own account to the record. The owner sets the bigha size of each district.
 
@@ -25,7 +25,15 @@ Operators can use the operator portal and [field work API](API_CONTRACT.md#opera
 
 **Access (agreed)** — Owner manages all actions. Manager manages all operational roles except Owner-only administration. Operators access assigned jobs; mechanics access assigned tickets; farmers access their own records. See the [role permissions](PRD.md#role-permissions).
 
-**Still to connect** — The Manager pages “Farmers & fields”, “Diesel” and “Leave & disputes” and the Owner pages “Users & roles”, “Diesel & expenses” and the bigha sizes save real records. The other Manager and Owner pages, the standard rates and the season costs show example data and lose changes on reload. The public request form does not send anything. Booking creation, dispatch, billing, offline sync and telephony capture are not built.
+The whole rental works from the first request to the last payment. Requests arrive from the website form or are typed in. Managers book, assign machines and operators without double booking, move work for rain, share Hindi messages, bill approved work and record cash or UPI. Owners add machines and set the rates.
+
+Tools go out against a deposit and come back with late days and damage settled on the farmer's bill. Operators report breakdowns from the field, and the mechanic, the schedule and the waiting farmers follow. Owners see what each machine earned and cost, what is owed by village, and pay operators for their hours. Farmers ask for machines, follow the queue, approve work and read bills in their own portal.
+
+Mistakes are cancelled with a reason instead of deleted, and the owner can read who changed what. The old khata comes in from a spreadsheet. Each farmer's next Hindi message waits in one list until staff share it.
+
+Operators take cash or UPI in the field right after the farmer agrees. The owner records loan EMIs and follows the 40% subsidy claim step by step. A job can move to another machine after a breakdown, and cash is followed until it reaches the office. Every page works with real records.
+
+**Still to build** — Offline work for operators, automatic missed-call capture and automatic messages are not built.
 
 ## Project documents
 

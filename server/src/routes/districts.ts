@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
+import { logActivity } from "../lib/activity.js";
 import { ApiError } from "../lib/errors.js";
 import { publicDistrict } from "../lib/farmers.js";
 import { text } from "../lib/identity.js";
 import { decimal, id } from "../lib/input.js";
-import { requireRole } from "../lib/session.js";
+import { currentAuth, requireRole } from "../lib/session.js";
 
 /** Bigha sizes. Every role can read them. Only the owner can change them. */
 export const districtsRouter = Router();
@@ -30,13 +31,24 @@ districtsRouter.get("/", requireRole("OWNER", "MANAGER", "OPERATOR", "MECHANIC",
 
 districtsRouter.post("/", requireRole("OWNER"), async (req, res) => {
   const body = z.strictObject({ state: text(100), name: text(100), ...size }).refine(onlyOne, onlyOneMessage).parse(req.body);
-  const district = await db.district.create({ data: { state: body.state, name: body.name, ...(await factorFor(body)) } });
+  const factorData = await factorFor(body);
+  const district = await db.$transaction(async (tx) => {
+    const made = await tx.district.create({ data: { state: body.state, name: body.name, ...factorData } });
+    await logActivity(tx, currentAuth(req).user.id, "districts/add", made.id, `${made.name}: 1 bigha = ${factorData.acresPerBigha} acre`);
+    return made;
+  });
   res.status(201).json(publicDistrict(district));
 });
 
 districtsRouter.patch("/:id", requireRole("OWNER"), async (req, res) => {
   const where = { id: id.parse(req.params.id) };
   const body = z.strictObject(size).refine(onlyOne, onlyOneMessage).parse(req.body);
-  if (!(await db.district.findUnique({ where }))) throw new ApiError(404, "NOT_FOUND", "District not found.");
-  res.json(publicDistrict(await db.district.update({ where, data: await factorFor(body) })));
+  const old = await db.district.findUnique({ where });
+  if (!old) throw new ApiError(404, "NOT_FOUND", "District not found.");
+  const data = await factorFor(body);
+  const saved = await db.$transaction(async (tx) => {
+    await logActivity(tx, currentAuth(req).user.id, "districts/change", old.id, `${old.name}: 1 bigha = ${old.acresPerBigha} to ${data.acresPerBigha} acre`);
+    return tx.district.update({ where, data });
+  });
+  res.json(publicDistrict(saved));
 });

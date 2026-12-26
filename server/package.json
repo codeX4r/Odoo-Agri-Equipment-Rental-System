@@ -18,6 +18,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:seed:season": "tsx prisma/seed-season.ts",
+    "owner:create": "tsx scripts/create-owner.ts",
     "db:studio": "prisma studio"
   },
   "dependencies": {

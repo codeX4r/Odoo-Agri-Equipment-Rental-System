@@ -19,31 +19,51 @@ PostgreSQL tables for the [architecture](HLD.md), managed with Prisma. Each row 
 | bigha_sizes | unique code, state, area, square_feet, acres_per_bigha, reliability (`OFFICIAL`, `COMMON`, `DISPUTED`), note, source_url. Filled by a migration. See [bigha sizes](BIGHA.md). |
 | districts | state, name (unique together), acres_per_bigha (above 0), optional bigha_size_id. Empty when the owner typed a local factor. |
 | farmers | optional unique user_id for portal access, name, unique phone (10 digits), village, district_id |
-| fields | farmer_id, crop, input_area, unit, acres_per_unit, area_acres. The factor used is saved with the field. |
-| equipment | unique code, meter_hours (last reading, null without an hour meter) |
+| fields | farmer_id, optional name (a place the operator can find), crop, input_area, unit, acres_per_unit, area_acres. The factor used is saved with the field. |
+| equipment | unique code, meter_hours (last reading, null without an hour meter), in_use |
+| service_rates | service (primary key), basis, rate, confirmed. Filled by a migration with the prices from the brief. |
+| requests | channel, optional field_id (sent by a signed-in farmer), phone (required), name, village, district, machine, crop, input_area, unit, wanted_date, is_group, note, status, close_reason, received_at |
+| booking_groups | name, contact_id, optional unique request_id, families, service, agreed_rate, received_at |
 | resources | kind, equipment_id or operator_id, never both. One resource per machine or operator. |
-| bookings | field_id, service, requested_date, received_at, rate, basis, status, start_at, end_at. The farmer comes from the field. |
-| slots | booking_id, resource_id, busy_from, busy_until (travel included), active |
-| jobs | unique booking_id, equipment_id, status, version, meter_start, meter_end, idle_hours and idle_reason (as reported), approved_idle_hours (used for billing), actual_acres, note, photo_id, approval_basis, farmer_confirmed, dispute_reason, resolution_reason, and who and when for each step |
+| bookings | field_id, service, requested_date, received_at, rate, basis, status, start_at, end_at, crop, optional request_id and group_id, wait_reason. The farmer comes from the field. `crop` is the crop this time, because a field changes crop with the season. |
+| booking_events | booking_id, user_id, action, detail, created_at. Who changed a booking and why. |
+| slots | booking_id, resource_id, busy_from, busy_until (travel included), active. `slots_no_overlap` refuses two active slots of one resource at the same time. |
+| jobs | unique booking_id, equipment_id, status, version, meter_start, meter_end, idle_hours and idle_reason (as reported), approved_idle_hours (used for billing), actual_acres, note, photo_id, approval_basis, farmer_confirmed, dispute_reason, resolution_reason, optional payout_id, earlier_hours, and who and when for each step |
+| job_parts | job_id, equipment_id, meter_start, meter_end of a machine that was replaced during the job |
 | job_photos | job_id, filename, content_type, unique storage_key (the photo's name in Cloudflare R2), uploaded_by |
-| fuel_fills | equipment_id, optional job_id, litres, cost, filled_at, filled_by |
+| fuel_fills | equipment_id, optional job_id, litres, cost, filled_at, filled_by, cancelled_at, cancel_reason |
+| invoices | farmer_id, total, paid, promised_on, reminded_at, old_due, note, cancelled_at, cancel_reason. Checks keep paid between 0 and total, and 0 on a cancelled bill. |
+| invoice_lines | job_id, invoice_id, active, with one active line per job so work is billed once, service, basis, quantity, rate, amount |
+| payments | invoice_id, amount, method, reference (UPI only, unique among payments that are not cancelled), received_at, received_by, cancelled_at, cancel_reason, handover_id |
+| cash_handovers | operator_id, amount, received_at, received_by. Its payments point to it, so cash is handed over once. |
+| notices | kind, farmer_id, booking_id or invoice_id, was_at, sent_at, sent_by. Something new about a booking or bill replaces its unshared notice. |
+| activities | user_id, action, record_id, detail, created_at. Written in the same transaction as every business change, never edited. A retried request is logged once, and passwords never are. |
+| settings | One row: tool_day_rate, tool_late_rate, tool_deposit, operator_wage, work_day_hours, tractor_litres, harvester_litres, straw_reaper_litres |
+| tools | unique code, kind, in_repair |
+| tool_loans | tool_id, farmer_id, optional request_id, out_on, due_on, condition_out, day_rate, late_rate and deposit (copied when it goes out), returned_at, condition_in, hire, late_charge, damage, refund, collected. A partial unique index allows one open loan per tool. |
+| follow_ups | unique harvest_id, optional unique reaper_id (both bookings), status, note |
+| payouts | operator_id, hours, wage, amount, paid_at, paid_by. Each paid job has its `payout_id`. |
+| villages | key (lower-case name), travel_minutes from the yard, one way |
+| loans | equipment_id, bank, emi, due_day, next_due, left |
+| loan_payments | loan_id, due_on (one payment per instalment), amount, paid_on, recorded_by, cancelled_at |
+| subsidies | unique equipment_id, price, percent, stage, received (set only at the last stage) |
+| subsidy_steps | subsidy_id, stage, done_on, note, user_id |
 | operator_leaves | operator_id, from_date, to_date (both included), reason, status, decided_by, decided_at |
+| invoice_tools | invoice_id, tool_loan_id, amount, active. What a returned tool cost, on a bill. A partial unique index allows one active charge per loan. |
 | idempotency_keys | user_id, route and key (primary key), request_hash, status, response. Kept, so late retries stay safe. |
-
-The seed is the only writer of equipment, resources, bookings and slots so far. Dispatch will add its own columns, such as `group_id` on bookings.
 
 Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use email and password. A farmer can have an account in `users`, a rental record in `farmers`, or both linked by `user_id`.
 
 ### Workshop rules
 
-- `service_plans` uses an uppercase machine code as its key and is not linked to `equipment` yet, so both keep their own meter reading. Meters cannot decrease. Remaining hours below zero are overdue, 0 through 50 are due soon.
+- `service_plans` uses an uppercase machine code as its key. The `equipment` row with the same code is the bookable side of that machine. A reading or a new tractor, harvester or straw reaper saved on one side is saved on the other. Meters cannot decrease. Remaining hours below zero are overdue, 0 through 50 are due soon.
 - `maintenance_tickets` snapshots the opening meter. A partial unique index allows one unfinished ticket per machine. Breakdowns start at `reported`, service at `in_repair`. Reported or waiting tickets enter repair. Repairs can enter `waiting_for_part` or finish as `fixed`. Each transition appends a timestamp and the signed-in mechanic to `maintenance_events`.
 - Closing requires every requested part and, for service, a new threshold above the meter. Conditional updates protect status and stock. Deduct `spare_parts` in ID order, snapshot quantities and INR unit prices in `part_usage` and store the total on the ticket. A failure rolls back the entire write.
 - `mechanic_requests` stores the submitted JSON and response under the mechanic, route and idempotency key in that same transaction.
 
 ### Account rules
 
-- Only farmers can create an account through the API. The server sets the role to `FARMER` and rejects unknown fields, including `role`. Owner, manager, operator and mechanic accounts already exist in the system, and no endpoint creates them.
+- Only farmers can create an account through the API. The server sets the role to `FARMER` and rejects unknown fields, including `role`. Only the owner creates owner, manager, operator and mechanic accounts, each with a temporary password.
 - Hash passwords individually with Argon2id. New and temporary passwords through the API require 10–128 characters. Only the non-production seed allows 5–128 characters and sets `must_change_password` to false for new demo accounts.
 - Each login creates a separate 12-hour session. Logout ends that session. A password change clears all sessions and issues a fresh one to the caller. Blocking staff, setting a temporary password or submitting a role update revokes all sessions for that user.
 - A temporary password permits viewing the current account, changing the password and signing out. Other protected routes require a password change first.
@@ -62,61 +82,65 @@ See the [authentication walkthrough](AUTH.md) for the order of checks and error 
 ### Field work rules (built)
 
 - An operator is assigned through an active slot on their resource. Every operator query filters on it, so reassignment ends access at once.
-- A change locks the booking row first, then checks access, the idempotency key, the version and the status. Dispatch must lock the same row when it schedules or reassigns.
+- A change locks the booking row first, then checks access, the idempotency key, the version and the status. Dispatch locks the same row.
 - The hour meter belongs to the tractor for rotavator and seed drill work, otherwise to the harvester or straw reaper. A start reading cannot be below the machine's last one. A machine runs one job at a time.
-- A farmer's approval and a manager's dispute resolution both complete the booking and lock the measurements. A resolution stores its own idle hours next to the reported ones. It is never recorded as farmer consent. Database checks require a photo, readings and an approver on approved jobs.
+- A farmer's approval and a manager's dispute resolution both complete the booking and lock the measurements. A resolution stores its own idle hours next to the reported ones and can correct the acres. It is never recorded as farmer consent. Database checks require a photo, readings and an approver on approved jobs.
 - Photos are JPEG or PNG up to 5 MB, saved in Cloudflare R2 under random names. The API checks access and then sends the photo itself, and never shows its R2 address. The bucket is public, so anyone who learned an address could open that photo. If saving the job fails after an upload, the unused photo stays in the bucket.
-- Work hours come from finished jobs of the assigned operator: meter end − meter start, with lost hours shown separately. Pay waits for a confirmed wage and a decision on paid waiting and travel time.
-- Leave cannot be approved while the operator has scheduled or running work on those days. Dispatch must check approved leave when it schedules.
+- Work hours come from finished jobs of the assigned operator: meter end − meter start, with lost hours shown separately. Pay covers every hour on the meter of approved work, also when the machine was stuck. Travel is not on the meter and is not paid. A job is paid once.
+- Leave cannot be approved while the operator has scheduled or running work on those days. Dispatch checks approved leave when it schedules.
 
 ### Planned
 
 | Table | Key fields and constraints |
 |---|---|
-| request | phone, channel, received_at, group_id, status, booking_id, provider, provider_event_id. Allow incomplete callbacks. Unique provider and event ID when present. |
-| resources, added column | status |
-| bookings, added column | group_id |
-| slots, added constraint | No overlap of active slots for one resource. Calendar blocks. |
-| invoice | unique job_id, farmer_id, quantity, rate, total, status. Balance = total less payments. |
-| payment | invoice_id, amount, method, unique UPI reference, received_at |
-| tool_loan | tool_id, farmer_id, due_date, returned_at, condition_out, condition_in, deposit, damage, refund |
+| requests, added columns | provider, provider_event_id. Unique together when present. |
 | maintenance_tickets, added column | mechanic_id, so mechanics see only their assigned tickets |
 
 ## State transitions
 
 ```text
-Request   open -> converted | closed
+Request   new -> callback -> converted | closed  (callback may be skipped)
 Booking   queued -> scheduled -> in_progress -> completed
           scheduled -> queued (rain or breakdown)
           queued or scheduled -> cancelled
 Job       running -> awaiting_approval -> approved -> invoiced
           awaiting_approval -> disputed -> approved (manager or owner)
 Leave     pending -> approved | rejected
-Invoice   posted -> partially_paid -> paid  (full payment may skip partial)
+Invoice   unpaid -> partial -> paid  (full payment may skip partial)
+          unpaid -> cancelled  (its jobs return to approved)
 ```
 
-The leave steps, and the job steps up to approved, are built. The booking steps from scheduled to completed happen through the job.
+All of these are built. The booking steps from scheduled to completed happen through the job. The invoice status is worked out from `paid` and `total`.
 
-## Scheduling transaction (planned)
+## Scheduling transaction
 
-1. Order eligible requests by original receipt time, then ID. Preserve this order on reschedule. Record reasons for exceptions.
-2. Resolve the service bundle. Seed drilling needs a tractor, drill and operator. Check leave, service blocks and travel to and from adjacent jobs.
-3. Lock resource rows in ascending ID order. Recheck availability. Use half-open UTC intervals so adjacent slots can meet.
-4. Enforce a PostgreSQL exclusion constraint on active slots using equal resource IDs and overlapping time ranges with GiST and `btree_gist`. Insert all slots, snapshot the agreed rate and queue confirmation in one transaction.
-5. On conflict roll back the entire change and return HTTP 409. A failed replacement preserves the old schedule. Explicit rain requeue releases it.
+1. The queue follows the original receipt time, then ID, separately for each service. Rescheduling keeps it. Serving someone before people who asked earlier and wanted the work by that day needs a reason, which goes in `booking_events`.
+2. A rotavator job needs a tractor and an operator, seed drilling also a drill, and harvesting or straw reaping its own machine and an operator. A machine with an open workshop ticket cannot be used, unless the mechanic's `ready_at` is before the slot. Approved leave and machines out of use also block. Travel is added before and after the work, using the time saved for the village, or 30 minutes each way. The first time a manager enters for a village is remembered. Later ones change only that booking.
+3. Lock the booking, then the resource rows and operators in ascending ID order, and check again. Intervals are half open, so slots can meet.
+4. The exclusion constraint `slots_no_overlap` is the last guard. It uses `int4range` for the resource, so it needs no `btree_gist` extension. All slots, the booking and its history are saved in one transaction.
+5. A conflict rolls everything back and returns 409, so a failed move keeps the old schedule. Rain requeue releases the slots of all chosen bookings or none.
 
 ## Work and billing rules
 
 - Convert bigha using the configured district factor. Reject unknown factors. Use decimal quantities and round invoice lines to paise.
 - Require nondecreasing meter readings and a completion photo. Approval requires farmer confirmation or Manager/Owner resolution of a disputed job. Resolution records final idle hours, actual actor, reason and server timestamp. It never fabricates farmer consent. Mark the booking complete on approval. A second invoice for the job is blocked.
-- Hourly quantity = meter end − meter start − approved idle hours. Reject idle time outside the meter difference. Acreage jobs use verified acres.
+- Hourly quantity = meter end − meter start + hours on a replaced machine − approved idle hours. Reject idle time outside the meter difference. Acreage jobs use verified acres.
 - Seed drill example — 3 × ₹900 = ₹2,700. A ₹1,000 receipt reduces the invoice balance to ₹1,700. Credit is an outstanding balance.
-- Tool late days = max(0, local return date − due date). Charge separately. Refund = max(0, deposit − damage). Record excess damage separately.
-- Count income once per invoice line. For bundles, assign revenue to the primary machine by default. Utilization = working hours divided by available hours. Show unavailable when the denominator is zero.
+- Tool hire = days from out to due × day rate. Late days = max(0, local return date − due date). Charge separately. Refund = max(0, deposit − damage). Record excess damage separately. The charge goes on a bill when the tool is back: a paid one for cash or UPI, or the farmer's newest unpaid bill when they pay later. A late tool that is still out is shown next to money owed, because its charge grows every day.
+- Income of a machine is the approved work finished in the period, billed or not, on the machine whose meter was read. Its cost is diesel filled, parts used in finished repairs and wages. Busy share = hours on the meter ÷ (days so far × `work_day_hours`). Seed drills are not included. Loan payments are shown apart, never as a running cost.
+- A job that moved to another machine gives each machine its own hours, and income by its share of the hours.
+- An operator carries the cash payments they recorded until the office takes them. UPI goes straight to the bank.
+- An instalment is due on the same day each month, or the last day of a shorter month. Only the last one can be taken back.
+- Money collected in the field goes on the bill that holds the job. Without one, the server bills that job alone, so other approved work of the farmer gets its own bill.
+- Approving a harvest adds a follow-up in the same transaction. Cancelling its straw reaper booking opens it again.
+- A breakdown report opens a ticket on the machine of the booking. Bookings stay until the manager moves them, so each farmer is told.
+
+- Nothing billed, paid or filled is deleted. A mistake is cancelled with a reason, stays in the records and leaves every total.
+- Diesel check = litres filled ÷ (hours on the meter × normal litres for that kind). More than 1.25 is pointed out. The normal values are samples.
 
 ## Access rules
 
-Apply the [PRD permission hierarchy](PRD.md#role-permissions) in shared server methods and in every query. Owner has all actions. Manager inherits every operational action, including ticket assignment, work recording and approvals, but cannot use Owner-only administration. Operator access follows the job's currently assigned operator. The workshop is not there yet: all mechanics share one queue, and Owner and Manager have no access to it. Planned mechanic ticket access requires `mechanic_id` to match the signed-in mechanic; related machine history and parts access is limited to supporting assigned tickets. Lists, counts, search, attachments and exports must not reveal other tickets. Farmer access follows the authenticated farmer's records. Reassignment immediately changes server access, including on delayed offline writes. Audit the actual acting user and reason for privileged changes; never impersonate another role.
+Apply the [PRD permission hierarchy](PRD.md#role-permissions) in shared server methods and in every query. Owner has all actions. Manager inherits every operational action, including ticket assignment, work recording and approvals, but cannot use Owner-only administration. Operator access follows the job's currently assigned operator. The workshop is not there yet: all mechanics share one queue, and Owner and Manager can only read it. Planned mechanic ticket access requires `mechanic_id` to match the signed-in mechanic; related machine history and parts access is limited to supporting assigned tickets. Lists, counts, search, attachments and exports must not reveal other tickets. Farmer access follows the authenticated farmer's records. Reassignment immediately changes server access, including on delayed offline writes. Audit the actual acting user and reason for privileged changes; never impersonate another role.
 
 ## Offline work and replay
 

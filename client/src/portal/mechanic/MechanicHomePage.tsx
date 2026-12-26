@@ -1,5 +1,5 @@
 import { formatRupees } from '../../rates'
-import { named, useDates, useLoad } from '../live'
+import { named, useDates, useLoad, useRefresh } from '../live'
 import { Waiting } from '../liveUi'
 import { useStaff } from '../staff'
 import { DataTable, Facts, Figures, PageHead, Panel, PanelTitle, TextLink } from '../ui'
@@ -11,6 +11,7 @@ export function MechanicHomePage() {
   const { t, label } = useStaff()
   const { when } = useDates()
   const { data, error, reload } = useLoad<Dashboard>('/mechanic/dashboard')
+  useRefresh(reload)
   if (!data) return <Waiting error={error} reload={reload} />
 
   return (

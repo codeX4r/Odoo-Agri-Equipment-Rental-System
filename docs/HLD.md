@@ -2,7 +2,7 @@
 
 **Architecture** — One Node.js API (Express, TypeScript and Prisma) backed by PostgreSQL on Neon, with a separate web client. Redis holds only the short-lived sign-in and registration attempt counters. A single transaction can reserve a tractor, implement and operator together.
 
-**Status** — The [accounts API](AUTH.md), [mechanic API](API_CONTRACT.md#mechanic-endpoints-built) and [field work API](API_CONTRACT.md#operator-endpoints-built) run in `server/`. Sign-in supports email and password for staff and farmers. Farmers can register themselves. Staff accounts are set up in advance and controlled by the owner. The farmers API stores districts, farmer records and fields, with [researched bigha sizes](BIGHA.md) for 12 states. Operators can see assigned bookings, record work and diesel, check their hours and ask for leave. Photos of finished fields go to Cloudflare R2. The website in `client/` uses the API for sign-in, account control, the mechanic, operator and farmer portals, and on the Manager and Owner side for farmers and fields, bigha sizes, diesel, and leave and disputes. The other Manager and Owner pages show example data. The remaining rental modules in the diagram are planned.
+**Status** — The [accounts API](AUTH.md), [mechanic API](API_CONTRACT.md#mechanic-endpoints-built) and [field work API](API_CONTRACT.md#operator-endpoints-built) run in `server/`. Sign-in supports email and password for staff and farmers. Farmers can register themselves. The owner adds and controls staff accounts. The farmers API stores districts, farmer records and fields, with [researched bigha sizes](BIGHA.md) for 12 states. Operators can see assigned bookings, record work and diesel, check their hours and ask for leave. Photos of finished fields go to Cloudflare R2. The website in `client/` uses the API for sign-in, account control, the mechanic, operator and farmer portals, and for the rental itself: requests, groups, queue, schedule, bookings, jobs, bills, payments, machines and rates. The public form saves a request. It also covers tools, breakdown reports, operator pay, harvest follow-up, the owner's figures and the farmer's own rentals. Every page uses the API.
 
 ![Staff use one Node.js API with six modules backed by PostgreSQL and attachments, with optional farmer notifications.](diagrams/hld.svg)
 
@@ -13,17 +13,17 @@
 | Module | Owns | Uses |
 |---|---|---|
 | Accounts (built) | Farmer registration, staff and farmer sign-in, sessions, password changes and owner control of existing staff accounts | PostgreSQL, Redis for attempt limits |
-| Intake | Farmers, fields and district conversions (built), callback queue, groups and automatic missed-call ingestion (planned) | Staff accounts, telephony webhooks |
-| Dispatch | Rates, availability, queue, travel buffers and reservations | Equipment and operator calendars, approved leave |
+| Intake (built, except automatic missed calls) | Farmers, fields, district conversions, request inbox, public form, groups, and planned missed-call ingestion | Staff accounts, telephony webhooks |
+| Dispatch (built) | Rates, availability, queue, travel buffers and reservations | Equipment and operator calendars, approved leave |
 | Field work (built, except offline synchronization) | Assigned work, measurements, downtime, photos, approval, Manager dispute resolution, offline synchronization, fuel, work hours and operator leave | Confirmed booking, later operator phone storage |
-| Mechanic (built) | Shared breakdown queue, service plans, spares and repair history | Account sessions and PostgreSQL. Mechanics supply machine codes and readings directly. |
-| Fleet (planned) | Tool custody, deposits, equipment links, operator reports and dispatch blocks | Equipment register, jobs and maintenance tickets |
-| Finance | Invoices, receipts, balances and later wages, loans and subsidies | Approved jobs |
-| Reporting | Machine earnings, running expenses, idle time and village dues | Jobs, costs, availability and posted invoices |
+| Mechanic (built) | Shared breakdown queue, service plans, spares and repair history | Equipment by machine code. An open ticket blocks booking. |
+| Fleet (built) | Equipment register, tool custody, deposits and operator breakdown reports | Jobs and maintenance tickets |
+| Finance | Bills, payments, balances, wages, loans and subsidies (built) | Approved jobs |
+| Reporting (built) | Machine earnings, running expenses, idle time and village dues | Jobs, costs, availability and posted invoices |
 
 ## How a rental moves through the system
 
-1. A verified telephony event creates a missed-call request, or staff enter a request manually. Staff link it to a farmer and field.
+1. The website form creates a request, or staff enter a call, missed call or WhatsApp message. Automatic missed-call capture is planned. Staff link it to a farmer and field.
 2. Dispatch reserves all required resources and saves the agreed rate. A Hindi confirmation becomes available after commit.
 3. The assigned operator records work, saving locally when offline and automatically uploading when connected. Farmer approval, or an audited Manager/Owner resolution of a dispute, locks the measurements used for billing after server validation.
 4. Finance posts an invoice and applies receipts. Reports use its remaining balance.
@@ -45,6 +45,6 @@ Both are planned. The API already supports safe retries and job versions for off
 
 **Telephony** — A business-number provider sends signed missed-call webhooks to the API. Verify signatures and freshness using the provider's supported mechanism, deduplicate by provider/event ID and commit the open request before acknowledging success. Provider retries and reconciliation recover failed events; staff can see capture failures and add a callback manually. Select and configure the provider, number and credentials before deployment; no provider is implemented yet.
 
-**Repository layout** — The API lives in `server/`. The website lives in `client/`, a static React, Vite, Tailwind and Motion app. It has the public pages, sign-in and one portal per role. The browser calls `/api/v1` on its own address, so the session cookie stays on one site. In development Vite forwards `/api` to the server. A host must do the same. Queue order, conflicts and billing on the example Manager and Owner pages run in the browser only and must move to the server. See the [design decisions](DESIGN.md). The P0 offline support will be added to the operator portal.
+**Repository layout** — The API lives in `server/`. The website lives in `client/`, a static React, Vite, Tailwind and Motion app. It has the public pages, sign-in and one portal per role. The browser calls `/api/v1` on its own address, so the session cookie stays on one site. In development Vite forwards `/api` to the server. A host must do the same. Queue order, conflicts and billing run on the server. See the [design decisions](DESIGN.md). The P0 offline support will be added to the operator portal.
 
 [Requirements](PRD.md) · [Implementation details](LLD.md) · [API](API_CONTRACT.md)

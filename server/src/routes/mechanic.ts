@@ -2,7 +2,9 @@ import { Router, type Request } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
 import { Prisma, TicketStatus, type ServicePlan, type SparePart } from "../generated/prisma/client.js";
+import { detailOf, logActivity } from "../lib/activity.js";
 import { ApiError } from "../lib/errors.js";
+import { listMachine } from "../lib/machines.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 
 export const mechanicRouter = Router();
@@ -38,6 +40,7 @@ function post(path: string, status: number, write: (tx: Tx, req: Request, mechan
         }
         const response = JSON.parse(JSON.stringify(await write(tx, req, mechanic_id)));
         await tx.mechanicRequest.update({ where, data: { response } });
+        await logActivity(tx, mechanic_id, `mechanic${path}`, typeof response?.id === "number" ? response.id : null, [response?.machine_code ?? response?.name, detailOf(req.body)].filter(Boolean).join(". "));
         return response;
       });
       res.status(status).json(result);
@@ -53,8 +56,11 @@ const planBody = z.strictObject({
   machine_code: code, machine_type: label, meter_hours: hours, next_service_hours: nextHours,
   before_season: label.optional(),
 });
-post("/service-plans", 201, async (tx, req) =>
-  tx.servicePlan.create({ data: planBody.parse(req.body) }));
+post("/service-plans", 201, async (tx, req) => {
+  const data = planBody.parse(req.body);
+  await listMachine(tx, data.machine_code, data.machine_type, data.meter_hours);
+  return tx.servicePlan.create({ data });
+});
 
 post("/service-plans/:code/meter", 200, async (tx, req) => {
   const machine_code = code.parse(req.params.code);
@@ -62,7 +68,10 @@ post("/service-plans/:code/meter", 200, async (tx, req) => {
   const [plan] = await tx.servicePlan.updateManyAndReturn({
     where: { machine_code, meter_hours: { lte: meter_hours } }, data: { meter_hours },
   });
-  if (plan) return plan;
+  if (plan) {
+    await tx.equipment.updateMany({ where: { code: machine_code, meterHours: { lt: meter_hours } }, data: { meterHours: meter_hours } });
+    return plan;
+  }
   if (!await tx.servicePlan.findUnique({ where: { machine_code } })) throw missing();
   throw conflict("Meter cannot go backwards.");
 });

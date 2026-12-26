@@ -45,7 +45,7 @@ photosRouter.post("/:id/photos", requireRole(...FIELD_WORK), express.json({ limi
   res.status(reply.status).json(reply.body);
 });
 
-photosRouter.get("/:id/photos/:photoId", requireRole(...FIELD_WORK), async (req, res) => {
+photosRouter.get("/:id/photos/:photoId", requireRole(...FIELD_WORK, "FARMER"), async (req, res) => {
   const photo = await db.jobPhoto.findFirst({
     where: {
       id: recordId.parse(req.params.photoId),

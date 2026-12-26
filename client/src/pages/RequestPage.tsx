@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { api, ApiError } from '../api'
 import { Card } from '../components/Card'
 import { Field } from '../components/Field'
 import { fieldProps } from '../components/fieldProps'
@@ -8,16 +9,18 @@ import { BodyText, Heading } from '../components/Words'
 import { samplePhone, type Content } from '../content'
 import { cardIn, detailIn, formStagger, popIn, stagger } from '../motion'
 import { rates } from '../rates'
-import { areaUnits, crops, districts, emptyRequest, needsField, parsePhone, validateRequest, type RequestForm } from '../requestForm'
+import { areaUnits, crops, districts, emptyRequest, needsField, parsePhone, toRequest, validateRequest, type RequestForm } from '../requestForm'
 
 const localToday = () => new Date().toLocaleDateString('en-CA')
 
-type FormProps = { text: Content; form: RequestForm; onChange: (form: RequestForm) => void; onSend: () => void }
+type FormProps = { text: Content; form: RequestForm; onChange: (form: RequestForm) => void; onSent: (id: number) => void }
 
-function CallForm({ text, form, onChange, onSend }: FormProps) {
+function CallForm({ text, form, onChange, onSent }: FormProps) {
   const { labels, errors: errorText, ...page } = text.requestPage
   const formRef = useRef<HTMLFormElement>(null)
   const [submitted, setSubmitted] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
   const errors = submitted ? validateRequest(form, localToday()) : {}
 
   const set = <Name extends keyof RequestForm>(name: Name, value: RequestForm[Name]) => onChange({ ...form, [name]: value })
@@ -30,12 +33,24 @@ function CallForm({ text, form, onChange, onSend }: FormProps) {
     onChange: (event: { target: { value: string } }) => set(name, event.target.value),
   })
 
+  async function send() {
+    if (busy) return
+    setBusy(true)
+    setProblem('')
+    try {
+      onSent((await api<{ request_id: number }>('POST', '/public/requests', toRequest(form))).request_id)
+    } catch (error) {
+      setProblem(error instanceof ApiError && error.code === 'TOO_MANY_ATTEMPTS' ? page.tooMany : page.notSent)
+      setBusy(false)
+    }
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
     setSubmitted(true)
 
     const invalid = validateRequest(form, localToday())
-    if (Object.keys(invalid).length === 0) return onSend()
+    if (Object.keys(invalid).length === 0) return void send()
 
     const inputs = Array.from(formRef.current!.elements) as HTMLElement[]
     inputs.find((input) => input.id in invalid)?.focus()
@@ -129,17 +144,20 @@ function CallForm({ text, form, onChange, onSend }: FormProps) {
 
       <div className="sm:col-span-2">
         <div className="sm:w-56">
-          <SubmitButton>{page.send}</SubmitButton>
+          <SubmitButton disabled={busy}>{page.send}</SubmitButton>
         </div>
+        <p role="alert" className="mt-4 font-semibold text-error">
+          {problem}
+        </p>
         <motion.p variants={detailIn} className="mt-4 text-sm text-muted">
-          {page.demoNote}
+          {page.privacyNote}
         </motion.p>
       </div>
     </motion.form>
   )
 }
 
-function Confirmation({ text, form, onRestart }: { text: Content; form: RequestForm; onRestart: () => void }) {
+function Confirmation({ text, form, id, onRestart }: { text: Content; form: RequestForm; id: number; onRestart: () => void }) {
   const { labels, ...page } = text.requestPage
   const titleRef = useRef<HTMLHeadingElement>(null)
   const machine = rates.find((rate) => rate.service === form.machine)!
@@ -165,7 +183,7 @@ function Confirmation({ text, form, onRestart }: { text: Content; form: RequestF
   return (
     <motion.div variants={stagger(formStagger)} initial="hidden" animate="shown">
       <motion.div variants={popIn} className="w-fit">
-        <p className="-rotate-2 rounded-full bg-amber px-3 py-1 text-xs font-semibold">{page.demoTag}</p>
+        <p className="-rotate-2 rounded-full bg-amber px-3 py-1 text-xs font-semibold">RQ-{id}</p>
       </motion.div>
       <motion.h2 variants={detailIn} ref={titleRef} tabIndex={-1} className="mt-4 text-2xl font-semibold outline-none">
         {page.doneTitle}
@@ -193,11 +211,11 @@ function Confirmation({ text, form, onRestart }: { text: Content; form: RequestF
 export function RequestPage({ text }: { text: Content }) {
   const page = text.requestPage
   const [form, setForm] = useState(emptyRequest)
-  const [sent, setSent] = useState(false)
+  const [sentId, setSentId] = useState<number | null>(null)
 
   function restart() {
     setForm(emptyRequest)
-    setSent(false)
+    setSentId(null)
   }
 
   return (
@@ -208,10 +226,10 @@ export function RequestPage({ text }: { text: Content }) {
       <div className="mt-10 grid items-start gap-6 lg:grid-cols-[1.7fr_1fr]">
         {/* Not a Card: on phones the form is too tall to wait until a quarter of it is visible. */}
         <motion.div variants={cardIn} initial="hidden" animate="shown" className="card bg-cream p-5 sm:p-8">
-          {sent ? (
-            <Confirmation text={text} form={form} onRestart={restart} />
+          {sentId ? (
+            <Confirmation text={text} form={form} id={sentId} onRestart={restart} />
           ) : (
-            <CallForm text={text} form={form} onChange={setForm} onSend={() => setSent(true)} />
+            <CallForm text={text} form={form} onChange={setForm} onSent={setSentId} />
           )}
         </motion.div>
 

@@ -22,6 +22,7 @@ export function startServer() {
   });
   afterAll(() => new Promise((done) => server.close(done)));
   beforeEach(async () => {
+    await db.activity.deleteMany();
     await db.field.deleteMany();
     await db.farmer.deleteMany();
     await db.district.deleteMany();

@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
+import { PillLink } from '../../components/PillLink'
+import { formatMoney } from '../../rates'
 import { parsePhone } from '../../requestForm'
 import { districtOptions, type District, type FarmerField, type FarmerProfile } from '../farmer/farmer'
 import { FieldForm } from '../farmer/FieldForm'
-import { isCode, useLoad, useSend } from '../live'
+import { isCode, named, todayInIndia, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
+import type { Page } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, TextButton, TextLink } from '../ui'
+import { Button, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, TextButton, TextLink } from '../ui'
+import type { Invoice } from './office'
 
 type FormProps = { farmer: FarmerProfile; onSaved: () => void; onCancel: () => void }
 
@@ -70,6 +74,64 @@ function ConnectAccount({ farmer, onSaved, onCancel }: FormProps) {
   )
 }
 
+/** What this farmer was billed, newest first. */
+function Bills({ farmerId }: { farmerId: number }) {
+  const { t } = useStaff()
+  const { date } = useDates()
+  const { send, busy, failure } = useSend()
+  const [adding, setAdding] = useState(false)
+  const { data, error, reload } = useLoad<Page<Invoice>>(`/invoices?farmer_id=${farmerId}&limit=50`)
+  if (!data) return <Waiting error={error} reload={reload} />
+
+  return (
+    <Panel index={3}>
+      <PanelTitle
+        action={
+          <Button look="plain" onClick={() => setAdding(true)}>
+            {t('Add old due', 'पुराना बकाया जोड़ें')}
+          </Button>
+        }
+      >
+        {t('Bills', 'बिल')}
+      </PanelTitle>
+      {adding && (
+        <div className="my-4 rounded-card border border-dashed border-ink p-4">
+          <StaffForm
+            submit={t('Save old due', 'पुराना बकाया सहेजें')}
+            busy={busy}
+            onCancel={() => setAdding(false)}
+            onSubmit={async ({ amount, since, note }) => {
+              if (await send('/invoices/old-dues', { farmer_id: farmerId, amount, ...(since && { since }), ...(note && { note }) })) setAdding(false)
+              reload()
+            }}
+          >
+            <Input name="amount" type="number" label={t('Amount in the khata (₹)', 'खाते में रकम (₹)')} min={0.01} step={0.01} />
+            <Input name="since" type="date" label={t('Since (optional)', 'कब से (ज़रूरी नहीं)')} max={todayInIndia()} optional />
+            <Input name="note" label={t('Note, such as the page (optional)', 'नोट, जैसे पन्ना नंबर (ज़रूरी नहीं)')} maxLength={500} optional />
+          </StaffForm>
+          <Problem error={failure} />
+        </div>
+      )}
+      {data.items.length === 0 ? (
+        <p className="text-sm">{t('No bills yet.', 'अभी कोई बिल नहीं है।')}</p>
+      ) : (
+        <DataTable
+          rows={data.items}
+          rowKey={(invoice) => invoice.id}
+          columns={[
+            { label: t('Bill', 'बिल'), value: (invoice) => `INV-${invoice.id}` },
+            { label: t('Date', 'तारीख़'), value: (invoice) => date(invoice.created_at) },
+            { label: t('Total', 'कुल'), value: (invoice) => formatMoney(invoice.total), right: true },
+            { label: t('Owes', 'बाकी'), value: (invoice) => formatMoney(invoice.balance), right: true },
+            { label: t('Status', 'स्थिति'), value: (invoice) => named(invoice.status), look: 'status' },
+          ]}
+          actions={(invoice) => <TextLink to={managerPath(`invoices/${invoice.id}`)}>{t('View', 'देखें')}</TextLink>}
+        />
+      )}
+    </Panel>
+  )
+}
+
 /** `key` closes an open form when the search in the header leads to another farmer. */
 export function FarmerPage() {
   const { id } = useParams()
@@ -97,6 +159,7 @@ function FarmerDetails({ id }: { id: string }) {
     <>
       <TextLink to={managerPath('farmers')}>{t('All farmers', 'सभी किसान')}</TextLink>
       <PageHead title={farmer.name} body={`${farmer.village}, ${farmer.district.name} · ${farmer.phone}`}>
+        <PillLink href={managerPath(`bookings/new?farmer=${farmer.id}`)}>{t('New booking', 'नई बुकिंग')}</PillLink>
         <Button look="plain" onClick={() => setOpen('details')}>
           {t('Change details', 'जानकारी बदलें')}
         </Button>
@@ -129,6 +192,7 @@ function FarmerDetails({ id }: { id: string }) {
           rows={farmer.fields}
           rowKey={(row) => row.id}
           columns={[
+            { label: t('Field', 'खेत'), value: (row) => row.name ?? '-' },
             { label: t('Crop', 'फ़सल'), value: (row) => label(row.crop) },
             { label: t('As told by the farmer', 'किसान ने बताया'), value: (row) => `${row.input_area} ${label(row.unit)}` },
             { label: t('Conversion saved', 'सहेजा हिसाब'), value: (row) => (row.unit === 'acre' ? '-' : `1 ${label('bigha')} = ${Number(row.acres_per_unit)} ${label('acre')}`) },
@@ -137,7 +201,7 @@ function FarmerDetails({ id }: { id: string }) {
           actions={(row) => <TextButton onClick={() => setOpen(row)}>{t('Change', 'बदलें')}</TextButton>}
         />
       </Panel>
-      <Note>{t('Bookings and bills are not connected yet, so they are not shown here.', 'बुकिंग और बिल अभी जुड़े नहीं हैं, इसलिए यहाँ नहीं दिखते।')}</Note>
+      <Bills farmerId={farmer.id} />
     </>
   )
 }

@@ -7,7 +7,6 @@ const proxy = { '/api': process.env.API_URL ?? 'http://localhost:4000' }
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // The demo data lives in docs/, outside this folder.
-  server: { proxy, fs: { allow: ['.', '../docs/wireframes'] } },
+  server: { proxy },
   preview: { proxy },
 })

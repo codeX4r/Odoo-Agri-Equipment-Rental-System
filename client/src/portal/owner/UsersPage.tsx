@@ -3,22 +3,58 @@ import { api, ApiError, type SessionUser } from '../../api'
 import { useSession } from '../../session'
 import { shortestPassword } from '../../signInForm'
 import { useStaff } from '../staff'
-import { DataTable, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton } from '../ui'
+import { Button, DataTable, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton } from '../ui'
 
-/** Real accounts from the server. Nobody can add staff here: only farmers create accounts, on the sign-in page. */
+type NewStaff = { name: string; email: string; phone: string; role: string; temporary_password: string }
+
+function AddStaff({ onAdd, onCancel }: { onAdd: (staff: NewStaff) => Promise<void>; onCancel: () => void }) {
+  const { t, label } = useStaff()
+  const [busy, setBusy] = useState(false)
+
+  return (
+    <Panel>
+      <PanelTitle>{t('Add staff', 'स्टाफ़ जोड़ें')}</PanelTitle>
+      <StaffForm
+        submit={t('Save account', 'खाता सहेजें')}
+        busy={busy}
+        onCancel={onCancel}
+        onSubmit={(values) => {
+          setBusy(true)
+          void onAdd(values as NewStaff).finally(() => setBusy(false))
+        }}
+      >
+        <Input name="name" label={t('Name', 'नाम')} maxLength={100} />
+        <Input name="role" label={t('Role', 'भूमिका')} options={['operator', 'manager', 'mechanic', 'owner'].map((value) => ({ value, label: label(value[0].toUpperCase() + value.slice(1)) }))} />
+        <Input name="email" type="email" label={t('Email to sign in with', 'साइन इन का ईमेल')} autoComplete="off" />
+        <Input name="phone" type="tel" label={t('Phone (optional)', 'फ़ोन (ज़रूरी नहीं)')} optional />
+        <Input
+          name="temporary_password"
+          label={t('Temporary password', 'अस्थायी पासवर्ड')}
+          hint={t('At least 10 characters. Tell them yourself. They must change it when they sign in.', 'कम से कम 10 अक्षर। उन्हें ख़ुद बताएँ। साइन इन करने पर उन्हें इसे बदलना होगा।')}
+          minLength={shortestPassword}
+          maxLength={128}
+          autoComplete="off"
+        />
+      </StaffForm>
+    </Panel>
+  )
+}
+
+/** Real accounts from the server. The owner adds staff. Farmers create their own accounts on the sign-in page. */
 export function UsersPage() {
   const { t, label } = useStaff()
   const { user: me } = useSession()
   const [type, setType] = useState<'staff' | 'farmer'>('staff')
   const [users, setUsers] = useState<SessionUser[] | null>(null)
   const [resetting, setResetting] = useState<SessionUser | null>(null)
+  const [adding, setAdding] = useState(false)
   const [message, setMessage] = useState('')
   const [failure, setFailure] = useState<unknown>(null)
 
   const yes = t('Yes', 'हाँ')
   const no = t('No', 'नहीं')
   const own = t('Own only', 'सिर्फ़ अपना')
-  /** From the role permissions in docs/PRD.md. */
+  /** What the server allows today. */
   const permissions = [
     { action: t('Book and schedule', 'बुकिंग और समय'), access: [yes, yes, no, no, t('Request only', 'सिर्फ़ अनुरोध')] },
     { action: t('Record work', 'काम दर्ज करना'), access: [yes, yes, no, own, no] },
@@ -26,7 +62,7 @@ export function UsersPage() {
     { action: t('Settle disputes', 'विवाद सुलझाना'), access: [yes, yes, no, no, no] },
     { action: t('Make bills and take payment', 'बिल और भुगतान'), access: [yes, yes, no, no, no] },
     { action: t('See bills', 'बिल देखना'), access: [yes, yes, no, no, own] },
-    { action: t('Repairs and spare parts', 'मरम्मत और पुर्ज़े'), access: [yes, yes, t('Assigned only', 'सिर्फ़ सौंपा हुआ'), t('Report only', 'सिर्फ़ सूचना'), no] },
+    { action: t('Repairs and spare parts', 'मरम्मत और पुर्ज़े'), access: [t('See only', 'सिर्फ़ देखना'), t('See only', 'सिर्फ़ देखना'), yes, t('Report only', 'सिर्फ़ सूचना'), no] },
     { action: t('Rates, profit, loans and users', 'दर, कमाई, क़र्ज़, उपयोगकर्ता'), access: [yes, no, no, no, no] },
   ]
 
@@ -59,14 +95,29 @@ export function UsersPage() {
     }
   }
 
+  async function add({ phone, ...staff }: NewStaff) {
+    setFailure(null)
+    setMessage('')
+    try {
+      const made = await api<SessionUser>('POST', '/users', { ...staff, ...(phone && { phone }) })
+      if (type === 'staff') setUsers((list) => list && [...list, made])
+      setAdding(false)
+      setMessage(`${made.name}: ${t('account made. Tell them the temporary password.', 'खाता बन गया। उन्हें अस्थायी पासवर्ड बताएँ।')}`)
+    } catch (error) {
+      setFailure(error)
+    }
+  }
+
   const toggle = (user: SessionUser) =>
     change(user, { active: !user.active }, user.active ? t('stopped and signed out', 'बंद और साइन आउट किया') : t('can sign in again', 'फिर साइन इन कर सकते हैं'))
 
   return (
     <>
-      <PageHead title={t('Users & roles', 'उपयोगकर्ता और भूमिका')} body={t('Who can sign in and what they can do', 'कौन साइन इन कर सकता है और क्या कर सकता है')} />
-      <Note>{t('These are real accounts and changes are saved. Staff accounts are set up in advance. Farmers create their own.', 'ये असली खाते हैं और बदलाव सहेजे जाते हैं। स्टाफ़ के खाते पहले से बने हैं। किसान अपना खाता ख़ुद बनाते हैं।')}</Note>
+      <PageHead title={t('Users & roles', 'उपयोगकर्ता और भूमिका')} body={t('Who can sign in and what they can do. Farmers create their own accounts.', 'कौन साइन इन कर सकता है और क्या कर सकता है। किसान अपना खाता ख़ुद बनाते हैं।')}>
+        {!adding && <Button onClick={() => setAdding(true)}>{t('Add staff', 'स्टाफ़ जोड़ें')}</Button>}
+      </PageHead>
       <div role="status">{(failure !== null || message) && <Note>{failure === null ? message : reason}</Note>}</div>
+      {adding && <AddStaff onAdd={add} onCancel={() => setAdding(false)} />}
       {resetting && (
         <Panel key={resetting.id}>
           <PanelTitle>

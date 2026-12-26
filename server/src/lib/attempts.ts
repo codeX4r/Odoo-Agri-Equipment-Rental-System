@@ -35,4 +35,6 @@ export const loginLimits = [
   attemptLimit("login-ip", 50, ip, "failures"), // an office shares one address
   attemptLimit("login-email", 5, ipAndEmail, "failures"),
 ];
+/** The public request form needs no account, so one address can only send a few. */
+export const requestLimits = [needsRedis, attemptLimit("request-ip", 20, ip, "all")];
 export const registerLimits = [needsRedis, attemptLimit("register-ip", 50, ip, "all")];

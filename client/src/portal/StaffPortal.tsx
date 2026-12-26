@@ -9,6 +9,7 @@ import { FarmersPage } from './manager/FarmersPage'
 import { GiveToolPage } from './manager/GiveToolPage'
 import { GroupsPage } from './manager/GroupsPage'
 import { HarvestPage } from './manager/HarvestPage'
+import { ImportPage } from './manager/ImportPage'
 import { InvoicePage } from './manager/InvoicePage'
 import { InvoicesPage } from './manager/InvoicesPage'
 import { JobsPage } from './manager/JobsPage'
@@ -20,6 +21,8 @@ import { RequestsPage } from './manager/RequestsPage'
 import { ReturnToolPage } from './manager/ReturnToolPage'
 import { SchedulePage } from './manager/SchedulePage'
 import { ToolsPage } from './manager/ToolsPage'
+import { VillagesPage } from './manager/VillagesPage'
+import { WorkshopPage } from './manager/WorkshopPage'
 import { DuesPage } from './owner/DuesPage'
 import { EquipmentPage } from './owner/EquipmentPage'
 import { ExpensesPage } from './owner/ExpensesPage'
@@ -49,7 +52,9 @@ export default function StaffPortal({ role }: { role: 'manager' | 'owner' }) {
           <Route path="schedule/rain" element={<RainPage />} />
           <Route path="groups" element={<GroupsPage />} />
           <Route path="farmers" element={<FarmersPage />} />
+          <Route path="farmers/import" element={<ImportPage />} />
           <Route path="farmers/:id" element={<FarmerPage />} />
+          <Route path="villages" element={<VillagesPage />} />
           <Route path="jobs" element={<JobsPage />} />
           <Route path="invoices" element={<InvoicesPage />} />
           <Route path="invoices/:id" element={<InvoicePage />} />
@@ -57,6 +62,7 @@ export default function StaffPortal({ role }: { role: 'manager' | 'owner' }) {
           <Route path="tools" element={<ToolsPage />} />
           <Route path="tools/give" element={<GiveToolPage />} />
           <Route path="tools/return/:id" element={<ReturnToolPage />} />
+          <Route path="workshop" element={<WorkshopPage />} />
           <Route path="harvest" element={<HarvestPage />} />
           <Route path="messages" element={<MessagesPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />

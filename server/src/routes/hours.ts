@@ -4,10 +4,11 @@ import { db } from "../db.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { ApiError } from "../lib/errors.js";
 import { day, dayEnd, dayStart, id as recordId, today } from "../lib/input.js";
+import { paidHours } from "../lib/pay.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 import { FIELD_WORK } from "../lib/work.js";
 
-/** Hours each operator worked. Shows no pay, because the wage and what counts as paid time are not decided. */
+/** Hours each operator worked. pay.ts turns them into money. */
 export const hoursRouter = Router();
 
 const MAX_DAYS = 92;
@@ -31,7 +32,7 @@ hoursRouter.get("/", requireRole(...FIELD_WORK), async (req, res) => {
     include: { equipment: true, booking: { include: { field: { include: { farmer: true } } } } },
     orderBy: [{ finishedAt: "desc" }, { id: "desc" }],
   });
-  const rows = jobs.map((j) => ({ job: j, meter: j.meterEnd!.minus(j.meterStart), idle: j.approvedIdleHours ?? j.idleHours! })); // finished jobs have both
+  const rows = jobs.map((j) => ({ job: j, meter: paidHours(j), idle: j.approvedIdleHours ?? j.idleHours! })); // finished jobs have both
   const total = (values: Prisma.Decimal[]) => values.reduce((sum, v) => sum.plus(v), new Prisma.Decimal(0)).toFixed(2);
   res.json({
     operator_id: operatorId,

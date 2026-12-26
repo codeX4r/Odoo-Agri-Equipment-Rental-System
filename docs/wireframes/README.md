@@ -1,8 +1,8 @@
 # Wireframes
 
-Planned screens for every Dharti portal. The public pages (P1, P2, L1), Manager portal (M1 to M18) and Owner portal (O1 to O11) exist in [client](../../client/README.md). Most of their pages show example data. The mechanic (C), operator (OP) and farmer (F) portals use the API and cover what it supports today. See [what is saved](../PRD.md#website-available-today).
+Planned screens for every Dharti portal. The public pages (P1, P2, L1), Manager portal (M1 to M18) and Owner portal (O1 to O11) exist in [client](../../client/README.md). All of them, and the mechanic (C), operator (OP) and farmer (F) portals, use the API. See [what is saved](../PRD.md#website-available-today).
 
-The OTP screens in L1 and F1 show a future option. The [current API](../AUTH.md) uses email and password for all five demo roles, including the farmer. Farmers can already register on the website. Staff accounts are set up in advance, so O9 has no add button.
+The OTP screens in L1 and F1 show a future option. The [current API](../AUTH.md) uses email and password for all five demo roles, including the farmer. Farmers can already register on the website. The built O9 page also has an “Add staff” button.
 
 **Agreed behavior** — Owner manages all roles; Manager manages all operational actions except Owner-only administration. Manager decides and approves downtime disputes. Mechanics see only assigned tickets and necessary supporting records. Operator work saves on the phone and uploads automatically when connectivity returns (or the app resumes where background execution is unavailable). Automatic missed-call capture through a telephony integration and offline work are P0 requirements. See [permissions](../PRD.md#role-permissions) and [sync/integration design](../HLD.md#required-p0-integrations).
 

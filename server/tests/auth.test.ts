@@ -191,13 +191,20 @@ describe("staff accounts", () => {
     expect((await farmer.call("GET", "/api/v1/me/farmer")).code).toBe("PASSWORD_CHANGE_REQUIRED");
   });
 
-  test("the previous staff creation endpoint cannot add accounts even for the owner", async () => {
+  test("the owner adds staff, who must set their own password first", async () => {
     const owner = await signedIn("OWNER", "o@x.example");
-    for (const role of ["owner", "manager", "operator", "mechanic"]) {
-      const body = { name: "Demo Staff", email: "new@x.example", role, temporary_password: PASSWORD };
-      expect(await owner.call("POST", "/api/v1/users", body)).toMatchObject({ status: 404, code: "NOT_FOUND" });
+    const body = { name: "New Operator", email: "New@x.example", role: "operator", temporary_password: "temporary-123" };
+    expect(await owner.call("POST", "/api/v1/users", body)).toMatchObject({ status: 201, body: { email: "new@x.example", role: "operator", must_change_password: true } });
+    expect((await owner.call("POST", "/api/v1/users", body)).code).toBe("ALREADY_EXISTS");
+    for (const bad of [{ role: "farmer" }, { role: "admin" }, { temporary_password: "short" }, { active: true }]) {
+      expect((await owner.call("POST", "/api/v1/users", { ...body, email: "b@x.example", ...bad })).code).toBe("INVALID_INPUT");
     }
-    expect(await db.user.count()).toBe(1);
+    const c = new Client();
+    expect((await c.login("new@x.example", "temporary-123")).status).toBe(200);
+    expect((await c.call("GET", "/api/v1/bookings")).code).toBe("PASSWORD_CHANGE_REQUIRED");
+    const manager = await signedIn("MANAGER", "m@x.example");
+    expect((await manager.call("POST", "/api/v1/users", body)).code).toBe("NOT_ALLOWED");
+    expect(JSON.stringify(await db.activity.findMany())).not.toContain("temporary-123");
   });
 
   test("staff must replace an owner-issued temporary password first", async () => {

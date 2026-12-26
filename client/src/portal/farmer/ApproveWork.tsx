@@ -1,0 +1,44 @@
+import { formatMoney } from '../../rates'
+import { useSend } from '../live'
+import { Problem } from '../liveUi'
+import { meterText, photoUrl, type Booking, type Job } from '../operator/work'
+import { useStaff } from '../staff'
+import { Button, Facts, Input, Panel, PanelTitle, StaffForm } from '../ui'
+
+/** The same question as on the operator's phone. No bill is made before the farmer agrees or the manager settles it. */
+export function ApproveWork({ booking, job, onChanged }: { booking: Booking; job: Job; onChanged: () => void }) {
+  const { t, label } = useStaff()
+  const { send, busy, failure } = useSend()
+
+  async function answer(action: string, body: unknown) {
+    await send(`/jobs/${job.id}/${action}`, body, { version: job.version })
+    onChanged()
+  }
+
+  return (
+    <Panel className="border-l-8 border-orange bg-white p-4 sm:p-5">
+      <PanelTitle>{t('Is this work and amount right?', 'क्या यह काम और रकम सही है?')}</PanelTitle>
+      {job.photo_id && <img src={photoUrl(job, job.photo_id)} alt={t('The finished field', 'पूरा हुआ खेत')} className="mb-4 max-h-72 rounded-lg border border-ink" />}
+      <Facts
+        items={[
+          [t('Work', 'काम'), label(booking.service)],
+          [t('Acres done', 'कितने एकड़'), job.actual_acres],
+          [t('Meter', 'मीटर'), meterText(job, label('hours'))],
+          [t('Time lost, not charged', 'खोया समय, पैसा नहीं लगेगा'), `${job.idle_hours} ${job.idle_reason ?? ''}`],
+          [t('Total', 'कुल'), <strong key="total" className="text-xl">{`${Number(job.billing!.quantity)} × ${formatMoney(job.billing!.rate)} = ${formatMoney(job.billing!.amount)}`}</strong>],
+        ]}
+      />
+      <div className="mt-4">
+        <Button disabled={busy} onClick={() => answer('approve', { farmer_confirmed: true })}>
+          {t('Yes, it is right', 'हाँ, सही है')}
+        </Button>
+      </div>
+      <div className="mt-6 border-t border-ink/15 pt-4">
+        <StaffForm look="danger" submit={t('No, it is wrong', 'नहीं, गलत है')} busy={busy} onSubmit={({ reason }) => answer('dispute', { reason })}>
+          <Input name="reason" label={t('If not, what is wrong?', 'अगर नहीं, तो क्या गलत है?')} hint={t('The manager will settle it before a bill is made.', 'बिल बनने से पहले मैनेजर इसे सुलझाएँगे।')} maxLength={500} />
+        </StaffForm>
+      </div>
+      <Problem error={failure} />
+    </Panel>
+  )
+}

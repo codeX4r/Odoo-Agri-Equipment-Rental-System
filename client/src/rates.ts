@@ -11,3 +11,7 @@ export const seedDrillRate = rates[1].rupees
 
 const rupeeFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 export const formatRupees = (amount: number) => rupeeFormat.format(amount)
+
+const exactFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', trailingZeroDisplay: 'stripIfInteger' })
+/** Money from the server, such as "2700.00". Paise show only when there are some. */
+export const formatMoney = (amount: string) => exactFormat.format(Number(amount))

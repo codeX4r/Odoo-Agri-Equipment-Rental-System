@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { db } from "../src/db.js";
+import type { ResourceKind } from "../src/generated/prisma/client.js";
 import { env } from "../src/env.js";
 import { dayStart, fromDate, toDate, today } from "../src/lib/input.js";
 import { hashPassword } from "../src/lib/password.js";
@@ -15,6 +16,7 @@ const demo = [
   { name: "Demo Owner", email: "owner@dharti.example", role: "OWNER" },
   { name: "Demo Manager", email: "manager@dharti.example", role: "MANAGER" },
   { name: "Demo Operator", email: "operator@dharti.example", role: "OPERATOR" },
+  ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ name: `Demo Operator ${n}`, email: `operator${n}@dharti.example`, role: "OPERATOR" as const })), // ten, as in the brief
   { name: "Demo Mechanic", email: "mechanic@dharti.example", role: "MECHANIC" },
   { name: "Demo Farmer", email: "farmer@dharti.example", role: "FARMER" },
 ] as const;
@@ -35,6 +37,10 @@ console.log(`Demo accounts added: ${count} of ${demo.length}`);
 const sample = JSON.parse(readFileSync(new URL("../../docs/wireframes/seed-data.json", import.meta.url), "utf8")) as {
   districts: { name: string }[];
   farmers: { id: number; phone: string; village: string; district: string }[];
+  loans: { machine: string; bank: string; emi: number; left: number }[];
+  subsidy: { machine: string; price: number; percent: number };
+  tools: { battery_sprayers: string[]; water_pumps: string[] };
+  seed_drills: { code: string }[];
   machines: { code: string; kind: string; meter: number; next_service: number }[];
   parts: { name: string; fits: string; stock: number; minimum: number; cost: number }[];
   fields: { farmer_id: number; crop: string; input_area: number; unit: "bigha" | "acre" }[];
@@ -73,6 +79,47 @@ for (const f of sample.farmers) {
 }
 console.log(`Demo farmers added: ${added} of ${sample.farmers.length}`);
 
+// Every machine can be booked. T-08 starts at 3105 so the demo readings in the documents work.
+const meterOf = (m: { code: string; meter: number }) => (m.code === "T-08" ? 3105 : m.meter);
+const fleet = [
+  ...sample.machines.map((m) => ({ code: m.code, meterHours: meterOf(m), kind: m.kind.toUpperCase().replace(" ", "_") as ResourceKind })),
+  ...sample.seed_drills.map(({ code }) => ({ code, meterHours: null, kind: "SEED_DRILL" as const })),
+];
+let machinesAdded = 0;
+for (const { code, meterHours, kind } of fleet) {
+  if (await db.equipment.findUnique({ where: { code } })) continue;
+  await db.equipment.create({ data: { code, meterHours, resource: { create: { kind } } } });
+  machinesAdded++;
+}
+// The loans and the subsidy claim of the new harvester, dated around today.
+const onMachine = async (code: string) => (await db.equipment.findUniqueOrThrow({ where: { code } })).id;
+if (!(await db.loan.count())) {
+  const later = (days: number) => toDate(fromDate(new Date(Date.now() + days * 24 * 60 * 60 * 1000)));
+  for (const [i, loan] of sample.loans.entries()) {
+    const nextDue = later(5 + i * 5);
+    await db.loan.create({ data: { equipmentId: await onMachine(loan.machine), bank: loan.bank, emi: loan.emi, left: loan.left, nextDue, dueDay: nextDue.getUTCDate() } });
+  }
+  const { id: userId } = await db.user.findUniqueOrThrow({ where: { email: "owner@dharti.example" } });
+  const { machine, price, percent } = sample.subsidy;
+  await db.subsidy.create({
+    data: {
+      equipmentId: await onMachine(machine), price, percent, stage: "INSPECTED",
+      steps: { create: (["APPLIED", "PAPERS_CHECKED", "INSPECTED"] as const).map((stage, i) => ({ stage, doneOn: later(-90 + i * 30), userId })) },
+    },
+  });
+  console.log("Demo loans and subsidy added");
+}
+console.log(`Demo machines added: ${machinesAdded} of ${fleet.length}`);
+
+const { count: toolsAdded } = await db.tool.createMany({
+  data: [
+    ...sample.tools.battery_sprayers.map((code) => ({ code, kind: "BATTERY_SPRAYER" as const })),
+    ...sample.tools.water_pumps.map((code) => ({ code, kind: "WATER_PUMP" as const })),
+  ],
+  skipDuplicates: true,
+});
+console.log(`Demo tools added: ${toolsAdded}`);
+
 // Two seed drill bookings on the farmers' first fields, dated today and tomorrow so the operator has work to open.
 const bookings = await db.$transaction(async (tx) => {
   if (await tx.booking.count()) return 0;
@@ -80,11 +127,8 @@ const bookings = await db.$transaction(async (tx) => {
   const operatorResource = await tx.resource.upsert({
     where: { operatorId: operator.id }, update: {}, create: { kind: "OPERATOR", operatorId: operator.id },
   });
-  const machine = async (code: string, kind: "TRACTOR" | "SEED_DRILL", meterHours?: string) => {
-    const { id } = await tx.equipment.upsert({ where: { code }, update: {}, create: { code, meterHours } });
-    return tx.resource.upsert({ where: { equipmentId: id }, update: {}, create: { kind, equipmentId: id } });
-  };
-  const resources = [operatorResource, await machine("T-08", "TRACTOR", "3105.0"), await machine("SD-4", "SEED_DRILL")];
+  const machine = (code: string) => tx.resource.findFirstOrThrow({ where: { equipment: { code } } });
+  const resources = [operatorResource, await machine("T-08"), await machine("SD-4")];
   const tomorrow = toDate(today());
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const work = [
@@ -102,7 +146,21 @@ const bookings = await db.$transaction(async (tx) => {
       },
     });
   }
-  return work.length;
+  // Three requests nobody has answered yet, and two bookings waiting for a machine.
+  const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
+  await tx.request.createMany({
+    data: [
+      { channel: "MISSED_CALL", phone: "9000000104", receivedAt: ago(5) },
+      { channel: "WHATSAPP", phone: "9000000105", name: "Demo Farmer 5", village: "Hatod", machine: "seed_drill", wantedDate: tomorrow, note: "Voice note: wants the drill before the next rain", receivedAt: ago(3) },
+      { channel: "CALL", phone: "9000000103", name: "Demo Farmer 3", village: "Palia", machine: "seed_drill", isGroup: true, note: "Sarpanch, machines for 20 families", receivedAt: ago(1) },
+    ],
+  });
+  for (const [phone, service, hours] of [["9000000102", "SEED_DRILL", 26], ["9000000108", "ROTAVATOR", 24]] as const) {
+    const field = await tx.field.findFirstOrThrow({ where: { farmer: { phone } }, orderBy: { id: "asc" } });
+    const { basis, rate } = await tx.serviceRate.findUniqueOrThrow({ where: { service } });
+    await tx.booking.create({ data: { fieldId: field.id, service, basis, rate, requestedDate: tomorrow, receivedAt: ago(hours) } });
+  }
+  return work.length + 2;
 }, { timeout: 30_000 });
 console.log(`Demo bookings added: ${bookings}`);
 
@@ -113,7 +171,7 @@ const workshop = await db.$transaction(async (tx) => {
   const type = (kind: string) => kind[0]!.toUpperCase() + kind.slice(1);
   await tx.servicePlan.createMany({
     data: sample.machines.map((m) => ({
-      machine_code: m.code, machine_type: type(m.kind), meter_hours: m.meter, next_service_hours: m.next_service,
+      machine_code: m.code, machine_type: type(m.kind), meter_hours: meterOf(m), next_service_hours: m.next_service,
       before_season: m.kind === "tractor" ? "Sowing, June" : "Wheat, March",
     })),
   });

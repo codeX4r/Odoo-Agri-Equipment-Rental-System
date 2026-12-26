@@ -10,7 +10,7 @@
 | Role | How the account is made |
 |---|---|
 | Farmer | Registers through the public `POST /auth/register`, then signs in |
-| Owner, manager, operator, mechanic | Already in the system. No endpoint creates them. The owner is the admin and can edit, block or reset them. |
+| Owner, manager, operator, mechanic | Added by the owner, who is the admin and can edit, block or reset them. `npm run owner:create` makes the first owner of a new site. In development the seed does. |
 
 The registration code always writes the role `FARMER`. It does not read a role from the request. Sending `"role":"owner"` gives 422 and creates nothing. Demo staff come from the [seed script](../server/prisma/seed.ts).
 
@@ -27,7 +27,7 @@ Start the API with `npm run dev` in `server/` after [setup](../server/README.md)
 | 5 | `POST /auth/logout` without a CSRF header | **403** `BAD_CSRF_TOKEN`. The session remains active. |
 | 6 | Repeat step 5 with `X-CSRF-Token` set to the value from step 2 or 3 | **204** with no body. The server deletes this session and clears the cookie. |
 | 7 | `GET /auth/me` again | **401**. Even a saved copy of the old cookie no longer works. |
-| 8 | Repeat steps 2–4 with `owner@dharti.example` | **200** on the staff list. A fresh demo has four staff members. The farmer is excluded. Use the owner's new token to sign out. |
+| 8 | Repeat steps 2–4 with `owner@dharti.example` | **200** on the staff list. A fresh demo has six staff members. The farmer is excluded. Use the owner's new token to sign out. |
 
 For step 2, select **Body → raw → JSON**. Replace the placeholder with the value of `SEED_PASSWORD` used when the account was created. Keep the quotes even if the password contains only digits.
 
@@ -85,12 +85,12 @@ For a well-formed request to an owner-only route, [requireRole](../server/src/li
 - **Too many attempts.** Within a 15-minute window, five failures for one email and IP address cause the next attempt to return 429, even with the correct password. The IP also has a 50-failure limit across email addresses. These counters live in [Redis](../server/src/lib/attempts.ts) and expire by themselves. Restarting the API does not clear them. Email addresses are hashed before they are used as Redis keys. Sessions stay in PostgreSQL.
 - **Farmer registration.** Name, email and password are required. Phone is optional. A duplicate email or phone gives 409 and leaves the existing account unchanged. This response reveals that an email or phone is registered. The email is not verified yet. After 50 registration requests from one IP in 15 minutes, the next gives 429.
 - **Password rules.** An owner can reset a staff member to a temporary password. New and temporary passwords require 10–128 characters. A wrong current password gives `WRONG_PASSWORD`. Reusing the current password gives `SAME_PASSWORD` if it passes the length check. These are 422 responses. The development seed accepts a shorter password and skips the first change for demo users.
-- **Staff management.** Only owners can list or update accounts. Nobody can add staff through the API. The update route accepts name, role, active status and temporary password. It rejects empty updates and changes to email or phone. A missing ID gives 404. The owner can also block or reset a farmer, but giving a farmer a role gives 409.
+- **Staff management.** Only owners can list, add or update accounts. A new member of staff gets a temporary password and must change it at the first sign-in. The update route accepts name, role, active status and temporary password. It rejects empty updates and changes to email or phone. A missing ID gives 404. The owner can also block or reset a farmer, but giving a farmer a role gives 409.
 - **Owner protection.** An owner can change their password through `/auth/password`. Trying to block themselves, set their own role or issue themselves a temporary password through `/users` gives 409. Owner updates lock the owner rows in order and roll back if no active owner would remain.
 - **Service failure.** If the database or Redis check fails, `GET /api/v1/health` returns 503. While Redis is down, login and registration return 503 `SERVICE_UNAVAILABLE`, because passwords could otherwise be guessed without a limit. Existing sessions keep working. Unexpected errors on account routes return 500. These are separate from wrong credentials.
 
 ## What is still planned?
 
-The website uses this sign-in. Booking creation, bills and SMS codes are future work. Operators already see [only their assigned work](API_CONTRACT.md#operator-endpoints-built). There is no email verification or password recovery route. An owner can issue a temporary password to another staff member or a farmer.
+The website uses this sign-in. SMS codes are future work. The public request form is the only business route that needs no sign-in. Operators already see [only their assigned work](API_CONTRACT.md#operator-endpoints-built). There is no email verification or password recovery route. An owner can issue a temporary password to another staff member or a farmer.
 
 [Account endpoints and error codes](API_CONTRACT.md) · [Staff routes](../server/src/routes/users.ts) · [Automated tests](../server/tests/auth.test.ts)

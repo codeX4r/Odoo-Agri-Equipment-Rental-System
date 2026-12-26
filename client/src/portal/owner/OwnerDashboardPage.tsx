@@ -1,45 +1,23 @@
 import { useState } from 'react'
-import { formatRupees } from '../../rates'
-import { today, toTime } from '../data'
-import { busyShare, dueOf, duesByVillage, leftOver, owing, runningCost, sum, totalOf } from '../rules'
+import { formatMoney } from '../../rates'
+import { addDays, todayInIndia, useDates, useLoad } from '../live'
+import { Waiting } from '../liveUi'
+import type { Machine, Summary } from '../manager/office'
 import { ownerPath, plural, useStaff } from '../staff'
-import { Bars, Button, Facts, Figures, PageHead, Panel, PanelTitle, Tabs, TextLink } from '../ui'
+import { Bars, Button, DataTable, Facts, Figures, PageHead, Panel, PanelTitle, TextLink } from '../ui'
+import { LateTools } from '../manager/LateTools'
+import type { Loan } from './loans'
+import { useMoney, type Money } from './money'
+import type { Period } from './period'
+import { PeriodTabs } from './PeriodTabs'
 
 export function OwnerDashboardPage() {
-  const { data, t, day } = useStaff()
-  const [period, setPeriod] = useState<'season' | 'week' | 'today'>('season')
-  const { machines, loans, subsidy } = data
-  const seasonTotal = (value: (machine: (typeof machines)[number]) => number) => sum(machines, value)
-  const owed = {
-    label: t('Money owed now', 'अभी बाकी रकम'),
-    value: formatRupees(sum(owing(data), dueOf)),
-    note: t(`${owing(data).length} open bills`, `${owing(data).length} खुले बिल`),
-    to: ownerPath('dues'),
-    color: 'bg-peach',
-  }
-
-  const since = period === 'today' ? today : '14 Jun'
-  const isRecent = ({ date }: { date: string }) => toTime(date) >= toTime(since)
-  const bills = data.invoices.filter(isRecent)
-  const earlierPaid = (invoice: (typeof bills)[number]) => invoice.paid - sum(data.payments.filter((payment) => payment.invoice_id === invoice.id), (payment) => payment.amount)
-  const received = sum(data.payments.filter(isRecent), (payment) => payment.amount) + sum(bills, earlierPaid)
-  const fuel = data.fuel.filter(isRecent)
-
-  const figures =
-    period === 'season'
-      ? [
-          { label: t('Income', 'कमाई'), value: formatRupees(seasonTotal((machine) => machine.season.income)), note: t(plural(seasonTotal((machine) => machine.season.jobs), 'job'), `${seasonTotal((machine) => machine.season.jobs)} काम`), to: ownerPath('profit') },
-          { label: t('Running cost', 'चलाने का ख़र्च'), value: formatRupees(seasonTotal(runningCost)), note: t('diesel, repairs, wages', 'डीज़ल, मरम्मत, वेतन'), to: ownerPath('expenses') },
-          { label: t('Left over', 'बचत'), value: formatRupees(seasonTotal(leftOver)), note: t('before loan payments', 'क़र्ज़ की किस्त से पहले'), to: ownerPath('profit') },
-          { label: t('Machines busy', 'मशीनें व्यस्त'), value: `${Math.round((100 * seasonTotal((machine) => machine.season.worked)) / seasonTotal((machine) => machine.season.available))}%`, note: t('of available hours', 'उपलब्ध घंटों में से') },
-          owed,
-        ]
-      : [
-          { label: t('Billed', 'बिल बने'), value: formatRupees(sum(bills, totalOf)), note: t(plural(bills.length, 'bill'), `${bills.length} बिल`) },
-          { label: t('Received', 'मिले'), value: formatRupees(received), note: t('cash and UPI', 'नकद और UPI') },
-          { label: t('Diesel bought', 'डीज़ल ख़रीदा'), value: formatRupees(sum(fuel, (entry) => entry.cost)), note: `${sum(fuel, (entry) => entry.litres)} ${t('litres', 'लीटर')}`, to: ownerPath('expenses') },
-          owed,
-        ]
+  const { t } = useStaff()
+  const [period, setPeriod] = useState<Period>('season')
+  const money = useMoney(period)
+  const dues = useLoad<Summary>('/invoices/summary')
+  const equipment = useLoad<{ items: Machine[] }>('/equipment')
+  const loans = useLoad<{ items: Loan[] }>('/loans')
 
   return (
     <>
@@ -48,45 +26,91 @@ export function OwnerDashboardPage() {
           {t('Print or save PDF', 'प्रिंट या PDF')}
         </Button>
       </PageHead>
-      <Tabs
-        value={period}
-        onChange={setPeriod}
-        options={[
-          { value: 'season', label: t('Season (Rabi 2026-27)', 'सीज़न (रबी 2026-27)') },
-          { value: 'week', label: t('This week', 'इस हफ़्ते') },
-          { value: 'today', label: t('Today', 'आज') },
+      <PeriodTabs value={period} onChange={setPeriod} />
+      {!money.data || !dues.data || !equipment.data || !loans.data ? (
+        <Waiting error={money.error ?? dues.error ?? equipment.error ?? loans.error} reload={() => [money, dues, equipment, loans].forEach(({ reload }) => reload())} />
+      ) : (
+        <Results key={period} money={money.data} dues={dues.data} machines={equipment.data.items} loans={loans.data.items} />
+      )}
+    </>
+  )
+}
+
+function Results({ money, dues, machines, loans }: { money: Money; dues: Summary; machines: Machine[]; loans: Loan[] }) {
+  const { t } = useStaff()
+  const received = Number(money.received_cash) + Number(money.received_upi)
+  const { date } = useDates()
+  const due = loans.filter(({ next_due }) => next_due && next_due <= addDays(todayInIndia(), 30))
+  const byIncome = money.machines.toSorted((a, b) => Number(b.income) - Number(a.income))
+  const late = machines.filter(({ meter_hours, next_service_hours }) => meter_hours && next_service_hours && Number(meter_hours) > Number(next_service_hours))
+  const broken = machines.filter(({ status }) => status === 'breakdown' || status === 'in_repair')
+
+  return (
+    <>
+      <Figures
+        items={[
+          { label: t('Income', 'कमाई'), value: formatMoney(money.income), note: t(plural(money.jobs, 'approved job'), `${money.jobs} मंज़ूर काम`), to: ownerPath('profit') },
+          { label: t('Running cost', 'चलाने का ख़र्च'), value: formatMoney(money.cost), note: t('diesel, repairs, wages', 'डीज़ल, मरम्मत, वेतन'), to: ownerPath('expenses') },
+          { label: t('Left over', 'बचत'), value: formatMoney(money.left), note: t('before loan payments', 'क़र्ज़ की किस्त से पहले'), to: ownerPath('profit') },
+          { label: t('Machines busy', 'मशीनें व्यस्त'), value: `${money.busy_percent}%`, note: t(`of ${money.available_hours} hours each`, `हर मशीन के ${money.available_hours} घंटों में से`) },
+          { label: t('Money owed now', 'अभी बाकी रकम'), value: formatMoney(dues.owed), note: t(plural(dues.open_bills, 'open bill'), `${dues.open_bills} खुले बिल`), to: ownerPath('dues'), color: 'bg-peach' },
         ]}
       />
-      <Figures key={period} items={figures} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel index={3}>
-          <PanelTitle action={<TextLink to={ownerPath('profit')}>{t('Details', 'पूरा देखें')}</TextLink>}>{t('Left over by machine, season', 'मशीन के हिसाब से बचत, सीज़न')}</PanelTitle>
-          <Bars items={machines.map((machine) => ({ label: machine.code, value: leftOver(machine) })).sort((a, b) => b.value - a.value)} />
+          <PanelTitle action={<TextLink to={ownerPath('profit')}>{t('Details', 'पूरा देखें')}</TextLink>}>{t('Which machines made money?', 'किस मशीन ने कमाया?')}</PanelTitle>
+          <DataTable
+            rows={byIncome}
+            rowKey={(machine) => machine.code}
+            highlight={(machine) => machine.jobs === 0}
+            columns={[
+              { label: t('Machine', 'मशीन'), value: (machine) => machine.code },
+              { label: t('Income', 'कमाई'), value: (machine) => formatMoney(machine.income), right: true },
+              { label: t('Cost', 'ख़र्च'), value: (machine) => formatMoney(machine.cost), right: true },
+              { label: t('Left over', 'बचत'), value: (machine) => formatMoney(machine.left), right: true },
+              { label: t('Busy', 'व्यस्त'), value: (machine) => (machine.jobs ? `${machine.busy_percent}%` : t('Sat idle', 'खाली रही')), right: true },
+            ]}
+          />
         </Panel>
         <div className="grid min-w-0 gap-4">
           <Panel index={4}>
-            <PanelTitle action={<TextLink to={ownerPath('dues')}>{t('Details', 'पूरा देखें')}</TextLink>}>{t('Money owed by village', 'गाँव के हिसाब से बकाया')}</PanelTitle>
-            <Bars items={duesByVillage(data)} />
+            <PanelTitle action={<TextLink to={ownerPath('dues')}>{t('Details', 'पूरा देखें')}</TextLink>}>{t('Who still owes us?', 'किस पर बकाया है?')}</PanelTitle>
+            {dues.owed_by_village.length ? <Bars items={dues.owed_by_village.slice(0, 8).map(({ village, owed }) => ({ label: village, value: Number(owed) }))} /> : <p className="text-sm">{t('Nobody owes anything.', 'किसी का कुछ बाकी नहीं है।')}</p>}
+            <LateTools dues={dues} />
           </Panel>
           <Panel index={5}>
-            <PanelTitle>{t('Sat idle most', 'सबसे ज़्यादा खाली')}</PanelTitle>
-            <Facts
-              items={machines
-                .toSorted((a, b) => busyShare(a) - busyShare(b))
-                .slice(0, 4)
-                .map((machine) => [machine.code, t(`${busyShare(machine)}% busy`, `${busyShare(machine)}% व्यस्त`)])}
-            />
-          </Panel>
-          <Panel index={6}>
-            <PanelTitle action={<TextLink to={ownerPath('loans')}>{t('Loans', 'क़र्ज़')}</TextLink>}>{t('Coming up', 'आगे क्या है')}</PanelTitle>
+            <PanelTitle>{t('Money in', 'मिली रकम')}</PanelTitle>
             <Facts
               items={[
-                ...loans.filter((loan) => !loan.status.startsWith('Paid')).map((loan) => [`EMI ${loan.machine}, ${day(loan.due)}`, formatRupees(loan.emi)] as [string, string]),
-                ...machines.filter((machine) => machine.meter > machine.next_service).map((machine) => [t(`${machine.code} service`, `${machine.code} सर्विस`), t(`${machine.meter - machine.next_service} h late`, `${machine.meter - machine.next_service} घंटे देर`)] as [string, string]),
-                [t(`Subsidy for ${subsidy.machine}`, `${subsidy.machine} की सब्सिडी`), formatRupees(subsidy.claim)],
+                [t('Billed', 'बिल बने'), `${formatMoney(money.billed)} (${money.bills})`],
+                [t('Tools returned, on those bills', 'लौटे औज़ार, इन्हीं बिलों में'), formatMoney(money.tool_income)],
+                [t('Received in cash', 'नकद मिले'), formatMoney(money.received_cash)],
+                [t('Received by UPI', 'UPI से मिले'), formatMoney(money.received_upi)],
+                [t('Total received', 'कुल मिले'), <strong key="total">{formatMoney(String(received))}</strong>],
+                [t('Loan EMIs paid', 'चुकाई गई किस्तें'), `- ${formatMoney(money.loan_payments)}`],
               ]}
             />
           </Panel>
+          {due.length > 0 && (
+            <Panel index={6}>
+              <PanelTitle action={<TextLink to={ownerPath('loans')}>{t('Loans', 'क़र्ज़')}</TextLink>}>{t('EMIs in the next 30 days', 'अगले 30 दिन की किस्तें')}</PanelTitle>
+              <Facts items={due.map((loan) => [`${loan.equipment.code}, ${date(loan.next_due!)}`, formatMoney(loan.emi)])} />
+            </Panel>
+          )}
+          {(late.length > 0 || broken.length > 0) && (
+            <Panel index={6}>
+              <PanelTitle action={<TextLink to={ownerPath('equipment')}>{t('Equipment', 'मशीनें')}</TextLink>}>{t('Machines that need care', 'इन मशीनों पर ध्यान दें')}</PanelTitle>
+              <Facts
+                items={[
+                  ...broken.map(({ code, issue }) => [code, issue] as [string, string]),
+                  ...late.filter((machine) => !broken.includes(machine)).map(({ code, meter_hours, next_service_hours }) => {
+                    const hours = Math.round(Number(meter_hours) - Number(next_service_hours))
+                    return [code, t(`service ${hours} h late`, `सर्विस ${hours} घंटे देर`)] as [string, string]
+                  }),
+                ]}
+              />
+            </Panel>
+          )}
         </div>
       </div>
     </>

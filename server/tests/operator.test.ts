@@ -66,10 +66,13 @@ const operatorResource = (id: number) =>
 const tractor = (meterHours = "3105.0") =>
   db.resource.create({ data: { kind: "TRACTOR", equipment: { create: { code: `T-${++count}`, meterHours } } } });
 
-/** What dispatch will create: a scheduled booking with its resources reserved. */
+/** What dispatch creates: a scheduled booking with its resources reserved. */
 async function booking(operatorId: number, options: { service?: "SEED_DRILL" | "ROTAVATOR"; day?: string; machineId?: number } = {}) {
   const { service = "SEED_DRILL", day = "2027-06-15" } = options;
-  const at = (time: string) => new Date(`${day}T${time}:00+05:30`);
+  // A later booking for the same operator and day starts 4 hours after the one before, because slots cannot overlap.
+  const start = new Date(`${day}T05:30:00+05:30`);
+  const earlier = await db.slot.count({ where: { active: true, resource: { operatorId }, busyFrom: { gte: start, lt: new Date(start.getTime() + 18 * 3_600_000) } } });
+  const at = (time: string) => new Date(new Date(`${day}T${time}:00+05:30`).getTime() + earlier * 4 * 3_600_000);
   const resources = [options.machineId ?? (await tractor()).id, (await operatorResource(operatorId)).id];
   return db.booking.create({
     data: {
@@ -152,8 +155,11 @@ describe("seeing work", () => {
   test("other roles, temporary passwords and missing CSRF tokens are refused", async () => {
     for (const role of ["MECHANIC", "FARMER"] as const) {
       const c = await signedIn(role);
-      for (const path of ["/bookings", "/bookings/1/work", "/leave", "/jobs/1/photos/1"]) expect((await c.get(path)).code).toBe("NOT_ALLOWED");
-      for (const path of ["/bookings/1/jobs", "/jobs/1/photos", "/jobs/1/finish", "/jobs/1/approve", "/jobs/1/dispute", "/leave"]) {
+      // A farmer can answer for their own work and see its photo. rental.test.ts checks that nobody else's is reachable.
+      const own = role === "FARMER" ? ["/jobs/1/photos/1", "/jobs/1/approve", "/jobs/1/dispute"] : [];
+      const refused = (paths: string[]) => paths.filter((path) => !own.includes(path));
+      for (const path of refused(["/bookings", "/bookings/1/work", "/leave", "/jobs/1/photos/1"])) expect((await c.get(path)).code).toBe("NOT_ALLOWED");
+      for (const path of refused(["/bookings/1/jobs", "/jobs/1/photos", "/jobs/1/finish", "/jobs/1/approve", "/jobs/1/dispute", "/leave"])) {
         expect((await c.post(path, {})).code).toBe("NOT_ALLOWED");
       }
     }

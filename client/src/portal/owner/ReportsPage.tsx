@@ -1,74 +1,88 @@
 import { useState } from 'react'
-import { formatRupees } from '../../rates'
-import { jobsToday } from '../dashboard'
-import { today } from '../data'
-import { busyShare, dueOf, farmerOf, lateDays, leftOver, owing, queueOf, runningCost, sum, toolStatus, totalOf } from '../rules'
+import { api } from '../../api'
+import { formatMoney } from '../../rates'
+import { todayInIndia, useDates, useLoad } from '../live'
+import { Waiting } from '../liveUi'
+import type { Loan } from '../manager/tools'
+import type { Booking, Page } from '../operator/work'
 import { useStaff } from '../staff'
 import { Button, DataTable, PageHead, Panel, PanelTitle, Tabs } from '../ui'
+import type { Money } from './money'
+import { loadOpenBills } from './openBills'
+import type { Pay } from './PayPage'
+import { startOf, type Period } from './period'
+import { PeriodTabs } from './PeriodTabs'
 
-type Report = { name: string; about: string; headings: string[]; rows: (string | number)[][] }
+const names = ['summary', 'profit', 'dues', 'pay', 'tools'] as const
+type Name = (typeof names)[number]
 
-function useReports(): Record<'daily' | 'profit' | 'dues' | 'pay' | 'diesel' | 'tools', Report> {
-  const { data, t, label, day } = useStaff()
-  const jobs = jobsToday(data)
-  const isToday = ({ date }: { date: string }) => date === today
-  const count = (status: string) => jobs.filter((job) => job.status === status).length
-
-  return {
-    daily: {
-      name: t('Daily summary', 'दिन का सारांश'),
-      about: day(today),
-      headings: [t('Measure', 'क्या'), t('Value', 'कितना')],
-      rows: [
-        [t('Jobs planned', 'तय काम'), jobs.length],
-        [t('Jobs completed', 'पूरे काम'), count('Completed')],
-        [t('Jobs running', 'चल रहे काम'), data.jobs.filter((job) => job.status === 'Running').length],
-        [t('Waiting for approval', 'मंज़ूरी बाकी'), data.jobs.filter((job) => job.status === 'Awaiting approval').length],
-        [t('Billed', 'बिल बने'), formatRupees(sum(data.invoices.filter(isToday), totalOf))],
-        [t('Received', 'मिले'), formatRupees(sum(data.payments.filter(isToday), (payment) => payment.amount))],
-        [t('Diesel bought', 'डीज़ल ख़रीदा'), formatRupees(sum(data.fuel.filter(isToday), (entry) => entry.cost))],
-        [t('Machines broken down', 'ख़राब मशीनें'), data.machines.filter((machine) => machine.status === 'Breakdown').length],
-        [t('Bookings waiting in queue', 'कतार में बुकिंग'), queueOf(data).length],
-      ],
-    },
-    profit: {
-      name: t('Machine profit', 'मशीन से कमाई'),
-      about: t('Rabi 2026-27', 'रबी 2026-27'),
-      headings: [t('Machine', 'मशीन'), t('Income', 'कमाई'), t('Running cost', 'ख़र्च'), t('Left over', 'बचत'), t('Busy', 'व्यस्त')],
-      rows: data.machines.map((machine) => [machine.code, formatRupees(machine.season.income), formatRupees(runningCost(machine)), formatRupees(leftOver(machine)), `${busyShare(machine)}%`]),
-    },
-    dues: {
-      name: t('Dues by village', 'गाँव का बकाया'),
-      about: t('All open bills', 'सभी खुले बिल'),
-      headings: [t('Village', 'गाँव'), t('Farmer', 'किसान'), t('Bill', 'बिल'), t('Bill date', 'बिल की तारीख़'), t('Owes', 'बाकी')],
-      rows: owing(data).map((invoice) => [farmerOf(data, invoice.farmer_id).village, farmerOf(data, invoice.farmer_id).name, `INV-${invoice.id}`, day(invoice.date), formatRupees(dueOf(invoice))]),
-    },
-    pay: {
-      name: t('Operator pay', 'ऑपरेटर का वेतन'),
-      about: t('1 to 15 June', '1 से 15 जून'),
-      headings: [t('Operator', 'ऑपरेटर'), t('Hours', 'घंटे'), t('Pay', 'वेतन')],
-      rows: data.operators.map((operator) => [operator.name, operator.hours_june, formatRupees(operator.hours_june * data.wage)]),
-    },
-    diesel: {
-      name: t('Diesel use', 'डीज़ल का उपयोग'),
-      about: t('This week', 'इस हफ़्ते'),
-      headings: [t('Machine', 'मशीन'), t('Date', 'तारीख़'), t('Job', 'काम'), t('Litres', 'लीटर'), t('Cost', 'क़ीमत')],
-      rows: data.fuel.map((entry) => [entry.machine, day(entry.date), entry.job ?? '-', entry.litres, formatRupees(entry.cost)]),
-    },
-    tools: {
-      name: t('Tool rentals', 'औज़ार किराया'),
-      about: t('This month', 'इस महीने'),
-      headings: [t('Tool', 'औज़ार'), t('Farmer', 'किसान'), t('Due', 'लौटाना'), t('Days late', 'देर के दिन'), t('Status', 'स्थिति')],
-      rows: data.toolLoans.map((loan) => [loan.tool, farmerOf(data, loan.farmer_id).name, day(loan.due), lateDays(loan), label(toolStatus(loan))]),
-    },
-  }
+async function loadReport(name: Name, period: Period) {
+  const money = () => api<Money>('GET', `/reports/money?from=${startOf(period, todayInIndia())}`)
+  if (name === 'summary') return { name, money: await money(), queue: await api<Page<Booking>>('GET', '/bookings?status=queued&limit=100') } as const
+  if (name === 'profit') return { name, money: await money() } as const
+  if (name === 'dues') return { name, bills: await loadOpenBills() } as const
+  if (name === 'pay') return { name, pay: await api<Pay>('GET', '/pay') } as const
+  return { name, loans: (await api<{ items: { loan: Loan | null }[] }>('GET', '/tools')).items.flatMap(({ loan }) => loan ?? []) } as const
 }
 
+/** Numbers to share. Farmer phone numbers are left out. */
 export function ReportsPage() {
-  const { t } = useStaff()
-  const reports = useReports()
-  const [name, setName] = useState<keyof typeof reports>('daily')
-  const report = reports[name]
+  const { t, label } = useStaff()
+  const { date } = useDates()
+  const [name, setName] = useState<Name>('summary')
+  const [period, setPeriod] = useState<Period>('today')
+  const { data, error, reload } = useLoad(`report ${name} ${period}`, () => loadReport(name, period))
+  const titles: Record<Name, string> = {
+    summary: t('Summary', 'सारांश'),
+    profit: t('Machine profit', 'मशीन से कमाई'),
+    dues: t('Dues by village', 'गाँव का बकाया'),
+    pay: t('Operator pay', 'ऑपरेटर का वेतन'),
+    tools: t('Tools with farmers', 'किसानों के पास औज़ार'),
+  }
+  const hasPeriod = name === 'summary' || name === 'profit'
+
+  function table(): { headings: string[]; rows: (string | number)[][] } {
+    if (data?.name === 'summary') {
+      const { money, queue } = data
+      return {
+        headings: [t('Measure', 'क्या'), t('Value', 'कितना')],
+        rows: [
+          [t('Jobs approved', 'मंज़ूर काम'), money.jobs],
+          [t('Income', 'कमाई'), formatMoney(money.income)],
+          [t('Diesel', 'डीज़ल'), `${formatMoney(money.diesel)} (${Number(money.litres)} L)`],
+          [t('Repairs', 'मरम्मत'), formatMoney(money.repairs)],
+          [t('Operator wages', 'ऑपरेटर का वेतन'), formatMoney(money.wages)],
+          [t('Left over', 'बचत'), formatMoney(money.left)],
+          [t('Billed', 'बिल बने'), formatMoney(money.billed)],
+          [t('Received in cash', 'नकद मिले'), formatMoney(money.received_cash)],
+          [t('Received by UPI', 'UPI से मिले'), formatMoney(money.received_upi)],
+          [t('Tools returned, on bills', 'लौटे औज़ार, बिल में'), formatMoney(money.tool_income)],
+          [t('Machines busy', 'मशीनें व्यस्त'), `${money.busy_percent}%`],
+          [t('Waiting in the queue now', 'अभी कतार में'), queue.next_cursor ? '100+' : queue.items.length],
+        ],
+      }
+    }
+    if (data?.name === 'profit') {
+      return {
+        headings: [t('Machine', 'मशीन'), t('Jobs', 'काम'), t('Hours', 'घंटे'), t('Income', 'कमाई'), t('Running cost', 'ख़र्च'), t('Left over', 'बचत'), t('Busy', 'व्यस्त')],
+        rows: data.money.machines.map((m) => [m.code, m.jobs, m.hours, formatMoney(m.income), formatMoney(m.cost), formatMoney(m.left), `${m.busy_percent}%`]),
+      }
+    }
+    if (data?.name === 'dues') {
+      return {
+        headings: [t('Village', 'गाँव'), t('Farmer', 'किसान'), t('Bill', 'बिल'), t('Bill date', 'बिल की तारीख़'), t('Owes', 'बाकी')],
+        rows: data.bills.toSorted((a, b) => a.farmer.village.localeCompare(b.farmer.village)).map((bill) => [bill.farmer.village, bill.farmer.name, `INV-${bill.id}`, date(bill.created_at), formatMoney(bill.balance)]),
+      }
+    }
+    if (data?.name === 'pay') {
+      return { headings: [t('Operator', 'ऑपरेटर'), t('Jobs', 'काम'), t('Hours', 'घंटे'), t('To pay', 'देना है')], rows: data.pay.items.map((o) => [o.name, o.jobs, o.hours, formatMoney(o.amount)]) }
+    }
+    return {
+      headings: [t('Tool', 'औज़ार'), t('Farmer', 'किसान'), t('Village', 'गाँव'), t('Due', 'लौटाना'), t('Days late', 'देर के दिन')],
+      rows: data?.name === 'tools' ? data.loans.map((loan) => [`${loan.tool.code} ${label(loan.tool.kind)}`, loan.farmer.name, loan.farmer.village, date(loan.due_on), loan.late_days]) : [],
+    }
+  }
+  const { headings, rows } = table()
 
   return (
     <>
@@ -77,18 +91,22 @@ export function ReportsPage() {
           {t('Print or save PDF', 'प्रिंट या PDF')}
         </Button>
       </PageHead>
-      <Tabs value={name} onChange={setName} options={(Object.keys(reports) as (keyof typeof reports)[]).map((value) => ({ value, label: reports[value].name }))} />
-      <Panel key={name} index={1}>
-        <PanelTitle>
-          {report.name} · {report.about}
-        </PanelTitle>
-        <DataTable
-          rows={report.rows}
-          rowKey={(row) => report.rows.indexOf(row)}
-          exportName={`report-${name}`}
-          columns={report.headings.map((label, index) => ({ label, value: (row: Report['rows'][number]) => row[index] }))}
-        />
-      </Panel>
+      <Tabs value={name} onChange={setName} options={names.map((value) => ({ value, label: titles[value] }))} />
+      {hasPeriod && <PeriodTabs value={period} onChange={setPeriod} />}
+      {!data ? (
+        <Waiting error={error} reload={reload} />
+      ) : (
+        <Panel key={`${name} ${period}`} index={1}>
+          <PanelTitle>
+            {titles[name]} · {data.name === 'summary' || data.name === 'profit' ? `${date(data.money.from)} - ${date(data.money.to)}` : date(todayInIndia())}
+          </PanelTitle>
+          {rows.length === 0 ? (
+            <p className="text-sm">{t('Nothing to show.', 'दिखाने को कुछ नहीं है।')}</p>
+          ) : (
+            <DataTable rows={rows} rowKey={(row) => rows.indexOf(row)} exportName={`report-${name}`} columns={headings.map((heading, index) => ({ label: heading, value: (row: (string | number)[]) => row[index] }))} />
+          )}
+        </Panel>
+      )}
     </>
   )
 }

@@ -1,17 +1,20 @@
 import type { Request } from "express";
-import type { Prisma, ResourceKind, Service, User } from "../generated/prisma/client.js";
+import type { Basis, Job, Prisma, ResourceKind, Service, User } from "../generated/prisma/client.js";
 import { ApiError } from "./errors.js";
 import { fromDate } from "./input.js";
 
 export const OFFICE = ["OWNER", "MANAGER"] as const;
 export const FIELD_WORK = [...OFFICE, "OPERATOR"] as const;
 
-/** Operators only reach bookings they are assigned to right now. Add this to every booking query. */
+/** Operators only reach bookings they are assigned to right now, and farmers only their own. Add this to every booking query. */
 export const visibleTo = (user: User): Prisma.BookingWhereInput =>
-  user.role === "OPERATOR" ? { slots: { some: { active: true, resource: { operatorId: user.id } } } } : {};
+  user.role === "OPERATOR" ? { slots: { some: { active: true, resource: { operatorId: user.id } } } }
+  : user.role === "FARMER" ? { field: { farmer: { userId: user.id } } }
+  : {};
 
 export const bookingParts = {
   field: { include: { farmer: true } },
+  group: { select: { id: true, name: true } },
   slots: {
     where: { active: true },
     orderBy: { resourceId: "asc" },
@@ -42,6 +45,12 @@ export async function lockJob(tx: Prisma.TransactionClient, user: User, id: numb
   const job = await tx.job.findFirst({ where: { id, booking: visibleTo(user) }, include: jobParts }); // again, now that nobody else can change it
   if (!job) throw missing;
   return job;
+}
+
+/** Saves a reading for both the booking side and the workshop, whose service plan counts the same hours. */
+export async function saveMeter(tx: Prisma.TransactionClient, equipmentId: number, hours: Prisma.Decimal | string) {
+  const { code } = await tx.equipment.update({ where: { id: equipmentId }, data: { meterHours: hours } });
+  await tx.servicePlan.updateMany({ where: { machine_code: code, meter_hours: { lt: hours } }, data: { meter_hours: hours } });
 }
 
 /** Refuses a change based on an old copy of the job, such as one saved offline. */
@@ -81,12 +90,16 @@ export function bookingView(b: BookingRow) {
     requested_date: fromDate(b.requestedDate),
     received_at: iso(b.receivedAt),
     leave_at: iso(b.slots.find((s) => s.resource.kind === "OPERATOR")?.busyFrom ?? null), // travel included
+    back_at: iso(b.slots.find((s) => s.resource.kind === "OPERATOR")?.busyUntil ?? null),
     start_at: iso(b.startAt),
     end_at: iso(b.endAt),
     rate: amount(b.rate),
     basis: b.basis.toLowerCase(),
     farmer: { id: farmer.id, name: farmer.name, phone: farmer.phone, village: farmer.village },
-    field: { id: b.field.id, crop: b.field.crop, area_acres: amount(b.field.areaAcres) },
+    field: { id: b.field.id, name: b.field.name, crop: b.crop ?? b.field.crop, area_acres: amount(b.field.areaAcres) },
+    group: b.group,
+    request_id: b.requestId,
+    wait_reason: b.waitReason,
     resource_ids: b.slots.map((s) => s.resourceId),
     resources: b.slots.map(({ resource: r }) => ({
       id: r.id, kind: r.kind.toLowerCase(), name: r.equipment?.code ?? r.operator?.name ?? null,
@@ -95,13 +108,17 @@ export function bookingView(b: BookingRow) {
   };
 }
 
+/** Hours worked without the lost time, or acres done. Null until the job is finished. */
+export function billedQuantity(job: Pick<Job, "meterStart" | "meterEnd" | "earlierHours" | "idleHours" | "approvedIdleHours" | "actualAcres"> & { booking: { basis: Basis } }) {
+  if (!job.meterEnd || !job.idleHours || !job.actualAcres) return null;
+  return job.booking.basis === "HOUR" ? job.meterEnd.minus(job.meterStart).plus(job.earlierHours).minus(job.approvedIdleHours ?? job.idleHours) : job.actualAcres;
+}
+
 /** What the farmer is asked to accept. Final once the job is approved. */
 function billing(job: JobRow) {
-  if (!job.meterEnd || !job.idleHours || !job.actualAcres) return null;
+  const quantity = billedQuantity(job);
+  if (!quantity) return null;
   const { basis, rate } = job.booking;
-  const quantity = basis === "HOUR"
-    ? job.meterEnd.minus(job.meterStart).minus(job.approvedIdleHours ?? job.idleHours)
-    : job.actualAcres;
   return { basis: basis.toLowerCase(), quantity: amount(quantity), rate: amount(rate), amount: amount(quantity.times(rate)) };
 }
 
@@ -113,6 +130,7 @@ export function jobView(job: JobRow) {
     version: job.version,
     meter_start: amount(job.meterStart),
     meter_end: amount(job.meterEnd),
+    earlier_hours: amount(job.earlierHours), // on a machine that was replaced
     idle_hours: amount(job.idleHours),
     idle_reason: job.idleReason,
     approved_idle_hours: amount(job.approvedIdleHours),

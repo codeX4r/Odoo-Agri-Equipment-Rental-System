@@ -2,13 +2,14 @@ import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
 import type { Role } from "../generated/prisma/client.js";
+import { logActivity } from "../lib/activity.js";
 import { ApiError } from "../lib/errors.js";
-import { personName, text } from "../lib/identity.js";
+import { email, personName, phone, text } from "../lib/identity.js";
 import { hashPassword, newPassword } from "../lib/password.js";
 import { id as idParam, page, paged, pageQuery } from "../lib/input.js";
 import { currentAuth, publicUser, requireRole } from "../lib/session.js";
 
-/** Existing accounts. Owner only. Nothing here creates an account or moves one between staff and farmer. */
+/** Accounts. Owner only. Nothing here moves an account between staff and farmer, or creates a farmer. */
 export const usersRouter = Router();
 usersRouter.use(requireRole("OWNER"));
 
@@ -41,6 +42,19 @@ usersRouter.get("/", async (req, res) => {
   res.json({ items: users.map(publicUser) });
 });
 
+const createBody = z.strictObject({ name: personName, email, phone: phone.optional(), role: staffRole, temporary_password: newPassword });
+/** A new member of staff. They set their own password at the first sign-in. The unique email stops a second copy. */
+usersRouter.post("/", async (req, res) => {
+  const { temporary_password, ...body } = createBody.parse(req.body);
+  const passwordHash = await hashPassword(temporary_password);
+  const user = await db.$transaction(async (tx) => {
+    const made = await tx.user.create({ data: { ...body, passwordHash, mustChangePassword: true } });
+    await logActivity(tx, currentAuth(req).user.id, "users/add", made.id, `${made.name}, ${made.role.toLowerCase()}`);
+    return made;
+  });
+  res.status(201).json(publicUser(user));
+});
+
 usersRouter.patch("/:id", async (req, res) => {
   const id = idParam.parse(req.params.id);
   const { temporary_password, ...changes } = updateBody.parse(req.body);
@@ -64,6 +78,8 @@ usersRouter.patch("/:id", async (req, res) => {
     if (!(await tx.user.count({ where: { role: "OWNER", active: true } }))) {
       throw new ApiError(409, "LAST_OWNER", "At least one active owner is needed.");
     }
+    const what = [changes.name && "name", changes.role && `role ${changes.role.toLowerCase()}`, changes.active === true && "allowed again", changes.active === false && "stopped", passwordHash && "temporary password"].filter(Boolean);
+    await logActivity(tx, currentAuth(req).user.id, "users/change", id, `${updated.name}: ${what.join(", ")}`);
     if (changes.active === false || changes.role || passwordHash) await tx.session.deleteMany({ where: { userId: id } });
     return updated;
   });

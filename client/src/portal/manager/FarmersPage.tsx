@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../../api'
+import { PillLink } from '../../components/PillLink'
 import { parsePhone } from '../../requestForm'
 import { districtOptions, type District, type FarmerProfile, type FarmerSummary } from '../farmer/farmer'
 import { useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import type { Page } from '../operator/work'
 import { managerPath, useStaff } from '../staff'
-import { Button, DataTable, Input, PageHead, Panel, PanelTitle, StaffForm, TextLink } from '../ui'
+import { Button, DataTable, Input, PageHead, Panel, PanelTitle, SearchBox, StaffForm, TextLink } from '../ui'
 
 function AddFarmer({ onCancel }: { onCancel: () => void }) {
   const { t } = useStaff()
@@ -72,7 +73,12 @@ function FarmerList({ search }: { search: string }) {
           { label: t('Fields', 'खेत'), value: (farmer) => farmer.field_count, right: true },
           { label: t('Acres', 'एकड़'), value: (farmer) => farmer.total_acres, right: true },
         ]}
-        actions={(farmer) => <TextLink to={managerPath(`farmers/${farmer.id}`)}>{t('View', 'देखें')}</TextLink>}
+        actions={(farmer) => (
+          <>
+            <TextLink to={managerPath(`farmers/${farmer.id}`)}>{t('View', 'देखें')}</TextLink>
+            <TextLink to={managerPath(`bookings/new?farmer=${farmer.id}`)}>{t('Book', 'बुक करें')}</TextLink>
+          </>
+        )}
       />
       {data.next && (
         <Button look="plain" onClick={() => setPages(pages + 1)}>
@@ -86,30 +92,19 @@ function FarmerList({ search }: { search: string }) {
 export function FarmersPage() {
   const { t } = useStaff()
   const [adding, setAdding] = useState(false)
-  const [typed, setTyped] = useState('')
   const [search, setSearch] = useState('')
-  useEffect(() => {
-    const timer = setTimeout(() => setSearch(typed.trim()), 300) // wait until the typing stops
-    return () => clearTimeout(timer)
-  }, [typed])
-  const label = t('Search name, phone or village', 'नाम, फ़ोन या गाँव खोजें')
 
   return (
     <>
       <PageHead title={t('Farmers & fields', 'किसान और खेत')} body={t('The phone number identifies each farmer.', 'हर किसान की पहचान फ़ोन नंबर से।')}>
+        <PillLink href={managerPath('farmers/import')} style="dashed">
+          {t('Import a list', 'सूची लाएँ')}
+        </PillLink>
         {!adding && <Button onClick={() => setAdding(true)}>{t('Add farmer', 'किसान जोड़ें')}</Button>}
       </PageHead>
       {adding && <AddFarmer onCancel={() => setAdding(false)} />}
       <Panel index={1}>
-        <input
-          type="search"
-          aria-label={label}
-          placeholder={label}
-          value={typed}
-          maxLength={100}
-          onChange={(event) => setTyped(event.target.value)}
-          className="mb-4 min-h-11 w-full rounded-lg border border-ink bg-white px-3 text-base placeholder:text-muted sm:w-72"
-        />
+        <SearchBox label={t('Search name, phone or village', 'नाम, फ़ोन या गाँव खोजें')} onSearch={setSearch} />
         <FarmerList key={search} search={search} />
       </Panel>
     </>

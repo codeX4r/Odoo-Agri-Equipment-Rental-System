@@ -4,6 +4,10 @@ import type { Language } from '../content'
 import { FarmerFieldsPage } from './farmer/FarmerFieldsPage'
 import { FarmerHomePage } from './farmer/FarmerHomePage'
 import { FarmerProfilePage } from './farmer/FarmerProfilePage'
+import { FarmerBillsPage } from './farmer/FarmerBillsPage'
+import { FarmerBookingsPage } from './farmer/FarmerBookingsPage'
+import { FarmerRequestPage } from './farmer/FarmerRequestPage'
+import { BreakdownAlert } from './mechanic/BreakdownAlert'
 import { MechanicHomePage } from './mechanic/MechanicHomePage'
 import { MachineHistoryPage } from './mechanic/MachineHistoryPage'
 import { PartsPage } from './mechanic/PartsPage'
@@ -29,6 +33,7 @@ export default function LivePortal({ role, language, setLanguage }: Props) {
   return (
     <StaffContext value={words}>
       <StaffLayout role={role}>
+        {role === 'mechanic' && <BreakdownAlert />}
         <Routes>
           {role === 'mechanic' && (
             <>
@@ -52,6 +57,9 @@ export default function LivePortal({ role, language, setLanguage }: Props) {
           {role === 'farmer' && (
             <>
               <Route index element={<FarmerHomePage />} />
+              <Route path="request" element={<FarmerRequestPage />} />
+              <Route path="bookings" element={<FarmerBookingsPage />} />
+              <Route path="bills" element={<FarmerBillsPage />} />
               <Route path="fields" element={<FarmerFieldsPage />} />
               <Route path="profile" element={<FarmerProfilePage />} />
             </>

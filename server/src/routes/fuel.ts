@@ -3,10 +3,10 @@ import { z } from "zod";
 import { db } from "../db.js";
 import type { FuelFill, Prisma } from "../generated/prisma/client.js";
 import { ApiError } from "../lib/errors.js";
-import { once } from "../lib/idempotency.js";
-import { quantity, pageQuery, paged, id as recordId } from "../lib/input.js";
+import { once, writeOnce } from "../lib/idempotency.js";
+import { quantity, pageQuery, paged, id as recordId, text } from "../lib/input.js";
 import { currentAuth, requireRole } from "../lib/session.js";
-import { FIELD_WORK, visibleTo } from "../lib/work.js";
+import { FIELD_WORK, OFFICE, visibleTo } from "../lib/work.js";
 
 /** Diesel put into machines. */
 export const fuelRouter = Router();
@@ -29,7 +29,7 @@ fuelRouter.get("/", requireRole(...FIELD_WORK), async (req, res) => {
   const { user } = currentAuth(req);
   const { equipment_id, job_id, cursor, limit } = listQuery.parse(req.query);
   const rows = await db.fuelFill.findMany({
-    where: { equipmentId: equipment_id, jobId: job_id, ...(user.role === "OPERATOR" && { filledById: user.id }) },
+    where: { cancelledAt: null, equipmentId: equipment_id, jobId: job_id, ...(user.role === "OPERATOR" && { filledById: user.id }) },
     include: parts,
     orderBy: { id: "desc" },
     take: limit + 1,
@@ -84,6 +84,18 @@ fuelRouter.post("/", requireRole(...FIELD_WORK), async (req, res) => {
         include: parts,
       }));
     });
+  });
+  res.status(reply.status).json(reply.body);
+});
+
+/** A fill typed in by mistake. It stays in the records with the reason and leaves every total. */
+fuelRouter.post("/:id/cancel", requireRole(...OFFICE), async (req, res) => {
+  const id = recordId.parse(req.params.id);
+  const body = z.strictObject({ reason: text }).parse(req.body);
+  const reply = await writeOnce(req, `fuel/${id}/cancel`, body, 200, async (tx) => {
+    const { count } = await tx.fuelFill.updateMany({ where: { id, cancelledAt: null }, data: { cancelledAt: new Date(), cancelReason: body.reason } });
+    if (!count) throw new ApiError(404, "NOT_FOUND", "Diesel fill not found.");
+    return { id };
   });
   res.status(reply.status).json(reply.body);
 });

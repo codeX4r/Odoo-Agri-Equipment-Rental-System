@@ -1,60 +1,91 @@
-import { formatRupees } from '../../rates'
-import { operatorPayDue } from '../actions'
-import type { Operator } from '../data'
+import { useState } from 'react'
+import { formatMoney } from '../../rates'
+import { useDates, useLoad, useSend } from '../live'
+import { Problem, Waiting } from '../liveUi'
 import { sum } from '../rules'
-import { useStaff } from '../staff'
-import { Button, DataTable, Figures, PageHead, Panel, TextButton } from '../ui'
+import { ownerPath, plural, useStaff } from '../staff'
+import { Button, DataTable, Figures, Note, PageHead, Panel, PanelTitle, TextButton, TextLink } from '../ui'
+
+export type Pay = {
+  wage: string
+  items: { id: number; name: string; phone: string | null; jobs: number; hours: string; amount: string }[]
+  payouts: { id: number; operator: string; hours: string; wage: string; amount: string; paid_at: string }[]
+}
 
 export function PayPage() {
-  const { data, save, t } = useStaff()
-  const { operators, wage } = data
-  const due = operatorPayDue(data)
-  const onLeave = operators.filter((operator) => operator.status === 'On leave').length
+  const { t } = useStaff()
+  const { date } = useDates()
+  const { data, error, reload } = useLoad<Pay>('/pay')
+  const { send, busy, failure } = useSend()
+  const [paying, setPaying] = useState<number | null>(null)
+  if (!data) return <Waiting error={error} reload={reload} />
 
-  const setLeave = (operator: Operator, leave: boolean) =>
-    save(
-      { ...data, operators: operators.map((item) => (item === operator ? { ...item, status: leave ? 'On leave' : 'Free' } : item)) },
-      leave ? ['Set leave', 'छुट्टी दर्ज की'] : ['Back from leave', 'छुट्टी से वापस'],
-      operator.name,
-    )
+  const chosen = data.items.find(({ id }) => id === paying)
+  async function pay() {
+    await send('/pay', { operator_id: chosen!.id, amount: chosen!.amount })
+    setPaying(null)
+    reload()
+  }
 
   return (
     <>
-      <PageHead title={t('Operator pay', 'ऑपरेटर का वेतन')} body={t(`1 to 15 June, ${formatRupees(wage)} per hour (sample rate)`, `1 से 15 जून, ${formatRupees(wage)} प्रति घंटा (नमूना दर)`)}>
-        <Button
-          disabled={due === 0}
-          onClick={() => save({ ...data, operators: operators.map((operator) => ({ ...operator, paid: true })) }, ['Paid operators', 'ऑपरेटर को वेतन दिया'], t('1 to 15 June', '1 से 15 जून'), formatRupees(due))}
-        >
-          {t('Mark all as paid', 'सबको भुगतान हुआ')}
-        </Button>
-      </PageHead>
+      <PageHead title={t('Operator pay', 'ऑपरेटर का वेतन')} body={t(`${formatMoney(data.wage)} for each hour on the meter`, `मीटर के हर घंटे के ${formatMoney(data.wage)}`)} />
       <Figures
         items={[
-          { label: t('Operators', 'ऑपरेटर'), value: operators.length, note: t(`${onLeave} on leave today`, `${onLeave} आज छुट्टी पर`) },
-          { label: t('Hours worked', 'काम के घंटे'), value: sum(operators, (operator) => operator.hours_june), note: t('from job records', 'काम के रिकॉर्ड से') },
-          { label: t('To pay', 'देना है'), value: formatRupees(due), note: t('1 to 15 June', '1 से 15 जून'), color: 'bg-amber' },
+          { label: t('Operators', 'ऑपरेटर'), value: data.items.length },
+          { label: t('Hours not paid yet', 'जिन घंटों का वेतन बाकी है'), value: sum(data.items, ({ hours }) => Number(hours)).toFixed(2), note: t('from approved jobs', 'मंज़ूर काम से') },
+          { label: t('To pay', 'देना है'), value: formatMoney(String(sum(data.items, ({ amount }) => Number(amount)))), color: 'bg-amber' },
         ]}
       />
+      <Problem error={failure} />
+      {chosen && (
+        <Panel key={chosen.id}>
+          <PanelTitle>{t(`Pay ${chosen.name} ${formatMoney(chosen.amount)}?`, `${chosen.name} को ${formatMoney(chosen.amount)} दें?`)}</PanelTitle>
+          <p className="mb-4 text-sm">{t(`For ${chosen.hours} hours in ${plural(chosen.jobs, 'job')}. Give the money first, then record it here.`, `${chosen.jobs} काम के ${chosen.hours} घंटे। पहले पैसे दें, फिर यहाँ दर्ज करें।`)}</p>
+          <div className="flex flex-wrap gap-3">
+            <Button disabled={busy} onClick={pay}>
+              {t('Yes, it is paid', 'हाँ, दे दिया')}
+            </Button>
+            <Button look="plain" onClick={() => setPaying(null)}>
+              {t('Cancel', 'रहने दें')}
+            </Button>
+          </div>
+        </Panel>
+      )}
       <Panel index={2}>
         <DataTable
-          rows={operators}
-          rowKey={(operator) => operator.code}
+          rows={data.items}
+          rowKey={(operator) => operator.id}
           exportName="operator-pay"
           columns={[
             { label: t('Operator', 'ऑपरेटर'), value: (operator) => operator.name },
-            { label: t('Code', 'कोड'), value: (operator) => operator.code },
-            { label: t('Phone', 'फ़ोन'), value: (operator) => operator.phone },
-            { label: t('Hours', 'घंटे'), value: (operator) => operator.hours_june, right: true },
-            { label: t('Pay', 'वेतन'), value: (operator) => operator.hours_june * wage, look: 'money' },
-            { label: t('Payment', 'भुगतान'), value: (operator) => (operator.paid ? 'Paid' : 'Due'), look: 'status' },
-            { label: t('Today', 'आज'), value: (operator) => operator.status, look: 'status' },
+            { label: t('Phone', 'फ़ोन'), value: (operator) => operator.phone ?? '-' },
+            { label: t('Jobs', 'काम'), value: (operator) => operator.jobs, right: true },
+            { label: t('Hours', 'घंटे'), value: (operator) => operator.hours, right: true },
+            { label: t('To pay', 'देना है'), value: (operator) => formatMoney(operator.amount), right: true },
           ]}
-          actions={(operator) => {
-            if (operator.status === 'On leave') return <TextButton onClick={() => setLeave(operator, false)}>{t('Back at work', 'काम पर वापस')}</TextButton>
-            return operator.status === 'Free' && <TextButton onClick={() => setLeave(operator, true)}>{t('Set leave', 'छुट्टी दें')}</TextButton>
-          }}
+          actions={(operator) => operator.jobs > 0 && <TextButton onClick={() => setPaying(operator.id)}>{t('Pay', 'वेतन दें')}</TextButton>}
         />
       </Panel>
+      {data.payouts.length > 0 && (
+        <Panel index={3}>
+          <PanelTitle>{t('Paid before', 'पहले दिया गया')}</PanelTitle>
+          <DataTable
+            rows={data.payouts}
+            rowKey={(payout) => payout.id}
+            columns={[
+              { label: t('Operator', 'ऑपरेटर'), value: (payout) => payout.operator },
+              { label: t('Day', 'दिन'), value: (payout) => date(payout.paid_at) },
+              { label: t('Hours', 'घंटे'), value: (payout) => payout.hours, right: true },
+              { label: t('Per hour', 'प्रति घंटा'), value: (payout) => formatMoney(payout.wage), right: true },
+              { label: t('Paid', 'दिया'), value: (payout) => formatMoney(payout.amount), right: true },
+            ]}
+          />
+        </Panel>
+      )}
+      <Note>
+        {t('Hours when the machine was stuck are paid too, because the operator was there. Driving to the field is not counted.', 'मशीन फँसी रही, उन घंटों का भी वेतन है, क्योंकि ऑपरेटर वहीं था। खेत तक जाने का समय शामिल नहीं है।')} <TextLink to={ownerPath('rates')}>{t('Change the wage', 'वेतन दर बदलें')}</TextLink>
+      </Note>
     </>
   )
 }

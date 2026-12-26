@@ -1,106 +1,86 @@
 import { useState } from 'react'
-import { daysBetween, type Harvest } from '../data'
-import { messageText } from '../messages'
-import { farmerOf } from '../rules'
-import { acres, useStaff } from '../staff'
-import { Button, DataTable, Figures, FarmerMessage, Input, PageHead, Panel, PanelTitle, StaffForm, TextButton } from '../ui'
+import { PillLink } from '../../components/PillLink'
+import { strawMessage } from '../farmerMessages'
+import { dayInIndia, named, todayInIndia, useDates, useLoad, useSend } from '../live'
+import { Problem, Waiting } from '../liveUi'
+import { managerPath, useStaff } from '../staff'
+import { Button, DataTable, Figures, FarmerMessage, PageHead, Panel, PanelTitle, TextButton, TextLink } from '../ui'
+import type { Rate } from './office'
 
-/** The wheat harvest ends in April, so this page shows the season as it looked then. */
-const viewedOn = '06 Apr'
-const isOpen = (harvest: Harvest) => ['Not contacted', 'Callback'].includes(harvest.status)
+type FollowUp = {
+  id: number
+  status: 'open' | 'callback' | 'booked' | 'declined'
+  harvested_at: string
+  acres: string
+  farmer: { id: number; name: string; phone: string; village: string }
+  field_id: number
+  booking: { id: number; status: string; start_at: string | null } | null
+}
+const isWaiting = ({ status }: FollowUp) => status === 'open' || status === 'callback'
 
 export function HarvestPage() {
-  const { data, save, t, label, day } = useStaff()
-  const [farmerId, setFarmerId] = useState(data.harvests.find(isOpen)?.farmer_id)
-  const [form, setForm] = useState<'book' | 'add' | null>(null)
-  const { harvests } = data
-  const count = (status: string) => harvests.filter((harvest) => harvest.status === status).length
-  const selected = harvests.find((harvest) => harvest.farmer_id === farmerId)
+  const { t } = useStaff()
+  const { date } = useDates()
+  const list = useLoad<{ items: FollowUp[]; waiting: number }>('/follow-ups')
+  const rates = useLoad<{ items: Rate[] }>('/rates')
+  const { send, busy, failure } = useSend()
+  const [chosen, setChosen] = useState<number | null>(null)
+  if (!list.data || !rates.data) return <Waiting error={list.error ?? rates.error} reload={() => [list, rates].forEach(({ reload }) => reload())} />
 
-  function update(farmer_id: number, change: Partial<Harvest>, words: [string, string]) {
-    const next = harvests.map((harvest) => (harvest.farmer_id === farmer_id ? { ...harvest, ...change } : harvest))
-    save({ ...data, harvests: next }, words, farmerOf(data, farmer_id).name, change.next)
-    setForm(null)
+  const { items, waiting } = list.data
+  const selected = items.find((item) => item.id === chosen && isWaiting(item)) ?? items.findLast(isWaiting)
+  const count = (status: string) => items.filter((item) => item.status === status).length
+  const daysSince = (time: string) => Math.round((Date.parse(todayInIndia()) - Date.parse(dayInIndia(time))) / 86_400_000)
+
+  async function answer(status: string) {
+    await send(`/follow-ups/${selected!.id}/status`, { status })
+    list.reload()
   }
 
   return (
     <>
-      <PageHead title={t('Harvest follow-up', 'कटाई के बाद संपर्क')} body={t(`Offer a straw reaper after every harvest. Season shown as on ${day(viewedOn)}.`, `हर कटाई के बाद स्ट्रॉ रीपर का प्रस्ताव दें। ${day(viewedOn)} की स्थिति।`)}>
-        <Button look="plain" onClick={() => setForm('add')}>
-          {t('Add harvest', 'कटाई जोड़ें')}
-        </Button>
-      </PageHead>
+      <PageHead title={t('Harvest follow-up', 'कटाई के बाद संपर्क')} body={t('Every finished harvest appears here by itself. Offer a straw reaper before the stubble is burnt.', 'हर पूरी कटाई यहाँ अपने आप आती है। पराली जलने से पहले स्ट्रॉ रीपर का प्रस्ताव दें।')} />
       <Figures
         items={[
-          { label: t('Harvests', 'कटाई'), value: harvests.length, note: t('this season', 'इस सीज़न') },
-          { label: t('Straw reaper done', 'रीपर का काम पूरा'), value: count('Completed') },
-          { label: t('Booked', 'बुक'), value: count('Booked') },
-          { label: t('Still to call', 'कॉल बाकी'), value: harvests.filter(isOpen).length, note: t('stubble at risk', 'पराली जलने का ख़तरा'), color: 'bg-peach' },
+          { label: t('Still to call', 'कॉल बाकी'), value: waiting, note: t('stubble at risk', 'पराली जलने का ख़तरा'), color: waiting ? 'bg-peach' : undefined },
+          { label: t('Straw reaper booked', 'स्ट्रॉ रीपर बुक'), value: count('booked') },
+          { label: t('Declined', 'मना किया'), value: count('declined') },
         ]}
       />
-      {form === 'add' && (
-        <Panel>
-          <PanelTitle>{t('Add harvest', 'कटाई जोड़ें')}</PanelTitle>
-          <StaffForm
-            submit={t('Save harvest', 'कटाई सहेजें')}
-            onCancel={() => setForm(null)}
-            onSubmit={({ farmer, acres: area }) => {
-              const harvest = { farmer_id: Number(farmer), harvested: viewedOn, acres: Number(area), status: 'Not contacted', next: 'Call today' }
-              save({ ...data, harvests: [...harvests, harvest] }, ['Added harvest', 'कटाई जोड़ी'], farmerOf(data, harvest.farmer_id).name, `${area} acres`)
-              setForm(null)
-            }}
-          >
-            <Input
-              name="farmer"
-              label={t('Farmer', 'किसान')}
-              options={data.farmers.filter(({ id }) => !harvests.some((harvest) => harvest.farmer_id === id)).map(({ id, name }) => ({ value: String(id), label: name }))}
-            />
-            <Input name="acres" type="number" label={t('Acres', 'एकड़')} min={0.1} />
-          </StaffForm>
+      <Problem error={failure} />
+      {items.length === 0 ? (
+        <Panel index={2}>{t('No harvest is finished yet.', 'अभी कोई कटाई पूरी नहीं हुई है।')}</Panel>
+      ) : (
+        <Panel index={2}>
+          <DataTable
+            rows={items}
+            rowKey={(item) => item.id}
+            highlight={(item) => item === selected}
+            columns={[
+              { label: t('Farmer', 'किसान'), value: (item) => item.farmer.name },
+              { label: t('Village', 'गाँव'), value: (item) => item.farmer.village },
+              { label: t('Harvested', 'कटाई'), value: (item) => date(item.harvested_at) },
+              { label: t('Days since', 'कितने दिन'), value: (item) => daysSince(item.harvested_at), right: true },
+              { label: t('Acres', 'एकड़'), value: (item) => item.acres, right: true },
+              { label: t('Straw reaper', 'स्ट्रॉ रीपर'), value: (item) => named(item.status), look: 'status' },
+            ]}
+            actions={(item) => (item.booking ? <TextLink to={managerPath(`bookings/${item.booking.id}`)}>BK-{item.booking.id}</TextLink> : isWaiting(item) && <TextButton onClick={() => setChosen(item.id)}>{t('Contact', 'संपर्क')}</TextButton>)}
+          />
         </Panel>
       )}
-      <Panel index={2}>
-        <DataTable
-          rows={harvests}
-          rowKey={(harvest) => harvest.farmer_id}
-          highlight={(harvest) => harvest === selected}
-          columns={[
-            { label: t('Farmer', 'किसान'), value: (harvest) => farmerOf(data, harvest.farmer_id).name },
-            { label: t('Village', 'गाँव'), value: (harvest) => farmerOf(data, harvest.farmer_id).village },
-            { label: t('Harvested', 'कटाई'), value: (harvest) => day(harvest.harvested) },
-            { label: t('Acres', 'एकड़'), value: (harvest) => acres(harvest.acres), right: true },
-            { label: t('Days since', 'कितने दिन'), value: (harvest) => daysBetween(harvest.harvested, viewedOn), right: true },
-            { label: t('Straw reaper', 'स्ट्रॉ रीपर'), value: (harvest) => harvest.status, look: 'status' },
-            { label: t('Next step', 'अगला कदम'), value: (harvest) => label(harvest.next) },
-          ]}
-          actions={(harvest) => isOpen(harvest) && <TextButton onClick={() => setFarmerId(harvest.farmer_id)}>{t('Contact', 'संपर्क')}</TextButton>}
-        />
-      </Panel>
-      {selected && isOpen(selected) && (
-        <Panel key={selected.farmer_id} index={3}>
-          <PanelTitle>{t(`Contact ${farmerOf(data, selected.farmer_id).name}`, `${farmerOf(data, selected.farmer_id).name} से संपर्क`)}</PanelTitle>
-          <FarmerMessage text={messageText(data, { farmer_id: selected.farmer_id, kind: 'straw', ref: '' })} />
-          <div className="mt-3 flex flex-wrap gap-3">
-            <Button onClick={() => setForm('book')}>{t('Book straw reaper', 'स्ट्रॉ रीपर बुक करें')}</Button>
-            <Button look="plain" onClick={() => update(selected.farmer_id, { status: 'Callback', next: 'Call after 5 PM' }, ['Asked to call later', 'बाद में कॉल करना है'])}>
+      {selected && (
+        <Panel key={selected.id} index={3}>
+          <PanelTitle action={<a href={`tel:+91${selected.farmer.phone}`} className="font-semibold text-accent underline underline-offset-4">{selected.farmer.phone}</a>}>{t(`Contact ${selected.farmer.name}`, `${selected.farmer.name} से संपर्क`)}</PanelTitle>
+          <FarmerMessage phone={selected.farmer.phone} text={strawMessage(selected.farmer, rates.data.items.find(({ service }) => service === 'straw_reaper')!.rate)} />
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <PillLink href={managerPath(`bookings/new?farmer=${selected.farmer.id}&field=${selected.field_id}&service=straw_reaper&follow_up=${selected.id}`)}>{t('Book straw reaper', 'स्ट्रॉ रीपर बुक करें')}</PillLink>
+            <Button look="plain" disabled={busy} onClick={() => answer('callback')}>
               {t('Call later', 'बाद में कॉल')}
             </Button>
-            <Button look="plain" onClick={() => update(selected.farmer_id, { status: 'Declined', next: 'Clearing by hand' }, ['Declined straw reaper', 'स्ट्रॉ रीपर से मना किया'])}>
+            <Button look="plain" disabled={busy} onClick={() => answer('declined')}>
               {t('Declined', 'मना किया')}
             </Button>
           </div>
-          {form === 'book' && (
-            <div className="mt-5">
-              <StaffForm
-                submit={t('Save booking', 'बुकिंग सहेजें')}
-                onCancel={() => setForm(null)}
-                onSubmit={({ date, machine }) => update(selected.farmer_id, { status: 'Booked', next: `${date.slice(8)} Apr, ${machine}` }, ['Booked straw reaper', 'स्ट्रॉ रीपर बुक किया'])}
-              >
-                <Input name="date" type="date" label={t('Date', 'तारीख़')} defaultValue="2027-04-08" min="2027-04-06" max="2027-04-30" />
-                <Input name="machine" label={t('Machine', 'मशीन')} options={data.machines.filter(({ kind }) => kind === 'straw reaper').map(({ code }) => ({ value: code, label: code }))} />
-              </StaffForm>
-            </div>
-          )}
         </Panel>
       )}
     </>

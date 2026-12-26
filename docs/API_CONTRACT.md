@@ -1,13 +1,13 @@
 # API contract | v1 draft
 
-REST endpoints for the [MVP](PRD.md). **Accounts, districts, farmers, fields, the mechanic workshop, operator field work, diesel logs, work hours and operator leave are built. All other endpoints are planned.** Every endpoint starts with `/api/v1`, and the paths below leave it out. For example, `GET /bookings` is `GET /api/v1/bookings`. Adding fields or endpoints stays in v1. A breaking change goes in `/api/v2`. `GET /health` needs no sign-in and returns 200, or 503 when the database or Redis is not reachable. All examples use JSON over HTTPS.
+REST endpoints for the [MVP](PRD.md). **Everything up to the planned section near the end is built: accounts, farmers, workshop, field work, rates, machines, requests, groups, bookings, dispatch, bills and payments.** Every endpoint starts with `/api/v1`, and the paths below leave it out. For example, `GET /bookings` is `GET /api/v1/bookings`. Adding fields or endpoints stays in v1. A breaking change goes in `/api/v2`. `GET /health` needs no sign-in and returns 200, or 503 when the database or Redis is not reachable. All examples use JSON over HTTPS.
 
 ## Conventions
 
-- Sign in to get a session cookie. Send it on protected requests. For authenticated writes, including logout, also send the current `csrf_token` as `X-CSRF-Token`. Login and farmer registration need neither. Planned dispatch and billing are for managers and owners. Operators access only their assigned jobs and related bookings.
+- Sign in to get a session cookie. Send it on protected requests. For authenticated writes, including logout, also send the current `csrf_token` as `X-CSRF-Token`. Login, farmer registration and the public request form need neither. Dispatch and billing are for managers and owners. Operators access only their assigned jobs and related bookings.
 - IDs are positive integers. Send ISO 8601 timestamps with offsets. Store UTC and display in Asia/Kolkata. Dates use YYYY-MM-DD. Decimal strings represent quantities and INR amounts.
 - POST creates return 201. Actions and reads return 200. A record response includes `id` and the saved fields. Lists return `{"items":[],"next_cursor":null}`. Use `cursor` and `limit` for paging, default 25 and maximum 100.
-- Send a unique `Idempotency-Key` for each business POST (built for operator and mechanic endpoints, unused by accounts and farmers). Use 1 to 200 visible ASCII characters, or 1 to 120 for mechanics. Store the result by user, route and key within the write transaction. Replay identical requests with the original response. Reject changed payloads under the same key with 409.
+- Send a unique `Idempotency-Key` for each business POST (not used by accounts, farmers and the public request form). Use 1 to 200 visible ASCII characters, or 1 to 120 for mechanics. Store the result by user, route and key within the write transaction. Replay identical requests with the original response. Reject changed payloads under the same key with 409.
 - Job responses include `version`. Send `If-Match` with the latest job version for photo uploads, finish, dispute, approval and resolution; missing versions return 422 and stale versions return 409. Replay checks happen before version checks for a previously successful idempotency key. Keep offline job replay results for the job's lifetime. Clients queue dependent writes, retain photo data and keys, and retry automatically after reconnection or app resume. All replayed actions undergo current authorization checks.
 
 ## Endpoint permissions
@@ -26,7 +26,7 @@ Owner can use every business endpoint. Manager can use every operational endpoin
 | Job dispute resolution and invoice creation | None; Owner and Manager only |
 | POST /integrations/telephony/missed-calls | Configured telephony provider only; not a staff session route |
 
-P1 mechanic actions apply only to assigned tickets and necessary supporting records. Owner/Manager assign tickets and may manage all tickets. P2 farmer self-service actions apply only to the authenticated farmer's own records. Farmers can already manage their own profile and fields. The built workshop does not follow this yet: every mechanic sees the whole shared queue, tickets have no assigned mechanic, and Owner and Manager get 403.
+P1 mechanic actions apply only to assigned tickets and necessary supporting records. Owner/Manager assign tickets and may manage all tickets. Farmer actions apply only to the farmer's own records. The built workshop differs: every mechanic sees the whole shared queue, tickets have no assigned mechanic, and Owner and Manager read it through `GET /repairs`.
 
 ## Account endpoints (built)
 
@@ -38,9 +38,10 @@ P1 mechanic actions apply only to assigned tickets and necessary supporting reco
 | POST /auth/logout | Signed in | None | 204, current session ends |
 | POST /auth/password | Signed in | current_password, new_password | user, new csrf_token. Signs out other devices. |
 | GET /users | Owner | type? (`staff` or `farmer`), search?, cursor?, limit? | All staff without paging. `type=farmer` returns farmer accounts in pages. `search` (name or email) applies to farmers only. |
+| POST /users | Owner | name, email, role (`owner`, `manager`, `operator`, `mechanic`), temporary_password, phone? | Staff account (201). They must set their own password at the first sign-in. |
 | PATCH /users/{id} | Owner | name?, role?, active?, temporary_password? | Updated user |
 
-All five roles can use login, `/auth/me`, logout and password change. The server reads the role from the account. The `/users` routes change existing accounts. There is no endpoint that creates staff, and `POST /users` returns 404 for an owner. The owner can rename, block or reset a farmer, but giving a farmer a role returns 409 `FARMER_ACCOUNT`. Assigning the `farmer` role to staff returns 422.
+All five roles can use login, `/auth/me`, logout and password change. The server reads the role from the account. Only the owner creates staff, with `POST /users`. It cannot create a farmer. The owner can rename, block or reset a farmer, but giving a farmer a role returns 409 `FARMER_ACCOUNT`. Assigning the `farmer` role to staff returns 422.
 
 The [demo accounts](../server/README.md) include `farmer@dharti.example`. There is no phone login, SMS verification or email verification. Email is trimmed and lowercased. Login accepts a password string of 1–128 characters. New and temporary passwords require 10–128 characters. A temporary password allows only the `/auth` routes until changed.
 
@@ -102,14 +103,14 @@ See [how authentication works](AUTH.md) for a request walkthrough, check order a
 | POST /farmers | Owner, manager | name, phone, village, district_id | Farmer (201) |
 | GET /farmers/{id} | Owner, manager | None | Farmer with fields |
 | PATCH /farmers/{id} | Owner, manager | name?, phone?, village?, district_id? | Farmer |
-| POST /farmers/{id}/fields | Owner, manager | crop, input_area, unit (`bigha` or `acre`) | Field with area_acres (201) |
-| PATCH /farmers/{id}/fields/{fieldId} | Owner, manager | crop?, input_area?, unit? | Field |
+| POST /farmers/{id}/fields | Owner, manager | crop, input_area, unit (`bigha` or `acre`), name? | Field with area_acres (201) |
+| PATCH /farmers/{id}/fields/{fieldId} | Owner, manager | name?, crop?, input_area?, unit? | Field |
 | POST /farmers/{id}/account | Owner, manager | email of a farmer account | Farmer linked to that account (200) |
 | GET /me/farmer | Farmer | None | Own farmer record with fields |
 | POST /me/farmer | Farmer | phone, village, district_id | Own farmer record (201). The name comes from the account. |
 | PATCH /me/farmer | Farmer | name?, village?, district_id? | Own farmer record |
-| POST /me/farmer/fields | Farmer | crop, input_area, unit | Field (201) |
-| PATCH /me/farmer/fields/{fieldId} | Farmer | crop?, input_area?, unit? | Field |
+| POST /me/farmer/fields | Farmer | crop, input_area, unit, name? | Field (201) |
+| PATCH /me/farmer/fields/{fieldId} | Farmer | name?, crop?, input_area?, unit? | Field |
 
 Example: **POST /me/farmer/fields** with `{"crop":"Soybean","input_area":"4.8","unit":"bigha"}` for a farmer in Indore (factor 0.625, see [bigha sizes](BIGHA.md)) returns **201 Created**. The ID is illustrative.
 
@@ -158,28 +159,31 @@ Missing session returns 401, role or CSRF denial 403, missing records 404 and in
 
 ## Operator endpoints (built)
 
-Owners and managers can use all of these for every record. Operators can use the ones marked **Operator**, only for bookings they are assigned to now. Another operator's booking, job or photo returns 404. Mechanics and farmers get 403.
+Owners and managers can use all of these for every record. Operators can use the ones marked **Operator**, only for bookings they are assigned to now. Farmers can use approve, dispute and the photo for their own work. Someone else's booking, job or photo returns 404. Other roles get 403.
 
 | Method and path | Operator | Input | Result |
 |---|---|---|---|
-| GET /bookings | Yes | date?, status?, operator_id?, cursor?, limit? | Bookings in order of original receipt, with farmer, field and resources. `date` matches the start day in India, or the requested date while unscheduled. An operator's filters only narrow their own list. |
-| GET /bookings/{id}/work | Yes | None | `{"booking":{...},"job":null}` or the job with its version and photo list, for offline use |
+| GET /bookings | Yes | date?, from?, to?, status?, search?, newest?, late?, operator_id?, equipment_id?, cursor?, limit? | Bookings in order of original receipt, with farmer, field and resources. `date` matches the start day in India, or the requested date while unscheduled. `from` and `to` are the first and last planned day. `search` matches farmer, village or booking number. `newest=true` reverses the order. `late=true` finds scheduled work whose time is over and that nobody started. An operator's filters only narrow their own list. |
+| GET /bookings/{id}/work | Yes | None | `{"booking":{...},"job":null,"bill":null}`, or the job with its version and photo list and the bill's id, total, paid and balance |
 | POST /bookings/{id}/jobs | Yes | meter_start | Running job, version 1. The booking becomes `in_progress`. |
 | POST /jobs/{id}/photos | Yes | filename, content_base64 | Photo ID and new job version. JPEG or PNG up to 5 MB, 10 per job, only while running. |
 | GET /jobs/{id}/photos/{photo_id} | Yes | None | The image. Load it with `fetch` and credentials. |
 | POST /jobs/{id}/finish | Yes | meter_end, idle_hours, actual_acres, photo_id, idle_reason?, note? | Job awaiting approval. `idle_reason` is required when `idle_hours` is above 0. |
 | POST /jobs/{id}/approve | Yes | farmer_confirmed (true) | Approved job. The booking becomes `completed`. |
 | POST /jobs/{id}/dispute | Yes | reason | Disputed job, blocked from billing |
-| POST /jobs/{id}/resolve-dispute | No | idle_hours, reason | Approved job with `approval_basis` `dispute_resolution`. `farmer_confirmed` stays false. |
+| POST /jobs/{id}/resolve-dispute | No | idle_hours, actual_acres?, reason | Approved job with `approval_basis` `dispute_resolution`. `farmer_confirmed` stays false. |
 | GET /leave | Yes | status?, operator_id?, cursor?, limit? | Leave requests, newest first, with `operator_id` and the `operator` name. Operators see only their own. |
+| POST /jobs/{id}/correct | No | idle_hours, actual_acres?, reason | Approved job with new numbers, before it is billed. It no longer counts as the farmer's consent, so `approval_basis` becomes `dispute_resolution`. |
+| POST /jobs/{id}/collect | Yes | amount, method, reference? | The bill's id, total, paid and balance (201). Takes money for approved work and makes a bill for this job first when there is none. |
 | POST /leave | Yes | from_date, to_date, reason, operator_id? | Pending request. Both days are included. Owners and managers must send `operator_id`. For an operator it is ignored. |
 | POST /leave/{id}/approve | No | None | Approved leave, refused while the operator has booked work on those days |
 | POST /leave/{id}/reject | No | None | Rejected leave |
 | GET /fuel | Yes | equipment_id?, job_id?, cursor?, limit? | Diesel fills, newest first. Operators see only fills they recorded. |
 | POST /fuel | Yes | job_id or equipment_id, litres, cost, filled_at? | Diesel fill. A job fill goes to the job's machine. Without a job, `job_id` is null and an operator can only name a machine they are booked to use. `filled_at` defaults to now. |
-| GET /hours | Yes | from?, to?, operator_id? | Meter hours and lost hours of finished jobs, with totals. Defaults to the month so far, up to 92 days. Owners and managers must send `operator_id`. Pay is not included. |
+| POST /fuel/{id}/cancel | No | reason | Fill left out of lists and totals |
+| GET /hours | Yes | from?, to?, operator_id? | Meter hours and lost hours of finished jobs, with totals. Defaults to the month so far, up to 92 days. Owners and managers must send `operator_id`. Pay is under `GET /pay`. |
 
-Every POST needs `X-CSRF-Token` and `Idempotency-Key`. Photo upload, finish, approve, dispute and resolve-dispute also need `If-Match` with the job's latest `version`, for example `If-Match: "2"`. Each of them raises the version by 1, and the response carries the new one. Checks run in this order: current access, repeated key, version, job status and values. A retry of a successful request therefore works after the version has moved on, but not after the work is reassigned. A failed request does not use up its key.
+Every POST needs `X-CSRF-Token` and `Idempotency-Key`. Photo upload, finish, approve, dispute, resolve-dispute and correct also need `If-Match` with the job's latest `version`, for example `If-Match: "2"`. Each of them raises the version by 1, and the response carries the new one. Checks run in this order: current access, repeated key, version, job status and values. A retry of a successful request therefore works after the version has moved on, but not after the work is reassigned. A failed request does not use up its key.
 
 Readings, hours, acres and money are strings with at most 2 decimals. Built endpoints return timestamps in UTC. `leave_at` is the time to leave the yard. `billing` is null until the job is finished, a proposal while it awaits approval or is disputed, and final once approved.
 
@@ -224,28 +228,110 @@ Readings, hours, acres and money are strings with at most 2 decimals. Built endp
 | STORAGE_UNAVAILABLE | 503 | Photo storage is not set up or not answering. Nothing was saved. Send the same request again. |
 | PAST_DATE, FUTURE_TIME, BAD_PERIOD, OPERATOR_REQUIRED | 422 | Leave starts before today, diesel was filled in the future, the period is not 1 to 92 days, or no operator was named |
 
-Bookings can only come from the [demo seed](../server/README.md#demo-accounts) until dispatch is built.
+## Office endpoints (built)
 
-## Planned MVP endpoints
-
-Fields are required unless marked with `?`. GET fields are query parameters. Braces in paths identify record IDs.
+Owners and managers only, unless the table says otherwise. Every POST except the public form needs `X-CSRF-Token` and `Idempotency-Key`. PATCH needs only the CSRF token.
 
 | Method and path | Input | Result |
 |---|---|---|
-| POST /requests | phone, channel, received_at, group_id? | Open callback or request |
-| POST /resources | kind, equipment_id? or operator_id? | Resource linked to one existing equipment or operator record |
-| GET /availability | service, field_id, start_at, end_at | Eligible resource IDs by kind, including travel constraints |
-| POST /bookings | request_id, field_id, service, requested_date, agreed_rate? | Queued booking with rate and basis |
-| POST /bookings/{id}/schedule | start_at, end_at, resource_ids | Scheduled booking and Hindi confirmation text. Replaces any prior schedule atomically. |
-| POST /bookings/{id}/requeue | reason | Queued booking with released slots |
-| POST /bookings/{id}/cancel | reason | Cancelled booking |
-| POST /jobs/{id}/invoice | Empty JSON object | Posted invoice with lines, total and balance |
-| GET /invoices | farmer_id?, unpaid? | Invoices and balances |
-| POST /invoices/{id}/payments | amount, method (cash or upi), reference? | Receipt and updated balance. UPI requires a unique reference. |
+| GET /rates | None. Farmers can read it too. | service, basis, rate and `confirmed`, which is false for a sample price |
+| PATCH /rates/{service} | rate. **Owner only.** | New standard rate. Existing bookings keep theirs. |
+| GET /equipment | None | Machines and seed drills with meter, next service, `status` (`available`, `working`, `breakdown`, `in_repair`, `out_of_use`), `issue` and scheduled `booking_ids` |
+| POST /equipment | code, kind (`tractor`, `seed_drill`, `harvester`, `straw_reaper`), meter_hours?, next_service_hours?. **Owner only.** | Bookable machine (201). Both hours are required unless it is a seed drill, and create its service plan. |
+| PATCH /equipment/{id} | in_use. **Owner only.** | Machine. Taking it out of use is refused while it has work. |
+| POST /public/requests | name, phone, village, district, machine, wanted_date, is_group, crop?, input_area?, unit?, note? **No sign-in.** | `{"request_id":62}` (201). `machine` is a service or `tool`. Other machines need crop, area and unit. 20 requests per address in 15 minutes. The same request within 10 minutes returns the first number. |
+| GET /requests | status? (`open`, `converted`, `closed`), cursor?, limit? | Requests with the saved farmer found by phone, and `counts`. Open ones are oldest first. |
+| GET /requests/{id} | None | One request |
+| POST /requests | channel (`call`, `missed_call`, `whatsapp`), phone, name?, village?, machine?, wanted_date?, is_group?, note? | Open request (201). Only the phone is needed. |
+| POST /requests/{id}/callback | Empty object | Marked as called without an answer. It stays open. |
+| POST /requests/{id}/close | reason | Closed request |
+| GET /groups, POST /groups | name, contact_id, families, service, agreed_rate, request_id? | Groups with their bookings. A request passes on its time and becomes `converted`. |
+| POST /groups/{id}/bookings | requested_date, village, district_id, unit, crop, rows (up to 50) with phone, name?, size? | The group with `added` (201). Books many families at the agreed rate and saves new farmers and fields. A saved farmer needs only the phone. Saves all rows or none. |
+| POST /bookings | field_id, service, requested_date, crop?, request_id?, group_id?, follow_up_id? | Queued booking (201) with `queue_place`. The rate comes from the group or the standard rate, and `received_at` from the group or request. |
+| GET /bookings/{id} | None | booking, queue_place, job, invoice (`id`, `paid`) and history `events` |
+| GET /bookings/{id}/options | start_at, end_at, travel_minutes? | Every resource the work needs, with `reason` null when free, otherwise `booked`, `on_leave`, `in_repair`, `out_of_use` or `stopped`. `waiting_longer` counts people who asked earlier. |
+| POST /bookings/{id}/schedule | start_at, end_at, resource_ids, travel_minutes? (default the time of the village, or 30), early_reason? | Scheduled booking. Replaces an earlier schedule in one step, or changes nothing. |
+| POST /bookings/requeue | booking_ids, reason | All of them back in the queue at their old place, or none |
+| POST /bookings/{id}/change | field_id?, service?, requested_date?, crop? | Corrected booking at the same place in the queue. Only while it is queued. New work gets today's standard rate, and the work of a group or harvest follow-up cannot change. |
+| POST /bookings/{id}/swap | resource_id, old_meter_end, new_meter_start, until | Running job on another machine of the same kind, held until `until` (within 24 hours). The hours on the first machine stay in the job as `earlier_hours`. |
+| POST /bookings/{id}/cancel | reason | Cancelled booking. Not possible once work has started. |
+| GET /schedule | date? | All machines and operators for one day, and that day's bookings |
+| GET /jobs | status?, cursor?, limit? | Jobs with booking, invoice_id and diesel litres, and `counts` by status |
+| POST /invoices | job_ids | One bill (201) with a line for each approved job of one farmer |
+| GET /invoices, GET /invoices/{id} | status? (`open`, `paid`, `cancelled`), search?, farmer_id?, cursor?, limit? | Bills with `lines` for jobs, `tools` for returned tools, payments, balance and `status` (`unpaid`, `partial`, `paid`, `cancelled`). `old_due` marks a balance from the paper khata, which has no lines. |
+| GET /invoices/summary | None | Billed today and in 7 days, received today, and money owed in total and by village. `late_tools` and `late_tools_owed` count tools not returned in time and their cost so far, which is not in `owed` yet. |
+| POST /invoices/{id}/payments | amount, method (`cash`, `upi`), reference? | Updated bill (201). UPI needs a reference that was never used. Cash has none. |
+| POST /invoices/{id}/payments/{payment_id}/cancel | reason | Bill with the higher balance. The UPI reference can be used again. |
+| POST /invoices/{id}/cancel | reason | Cancelled bill, only without payments. Its jobs can be corrected and billed again. Tool charges next to jobs move to another bill. Cancelling a bill with only tools drops the charge. |
+| POST /invoices/old-dues | farmer_id, amount, since?, note? | Old balance as a bill (201). It counts as owed, not as new income. |
+| POST /farmers/import | rows (up to 200) with name, phone, village, district, field_name?, crop?, size?, unit?, old_due?, due_since? | Counts of `farmers`, `known`, `fields` and `dues`, and `problems` by row. Saved farmers keep their details, so the same rows can be sent again. |
+| GET /repairs | None | Open repairs with steps, missing part and `ready_at`, the last 20 fixed, service due within 50 hours and parts below their minimum |
+| GET /messages | status? (`waiting`, `sent`), cursor?, limit? | What farmers should be told, with the booking or bill, and the count `waiting` |
+| POST /messages/{id}/sent | Empty object | Marked as shared |
+| POST /messages/reminders | Empty object | `created` reminders for unpaid bills, except those reminded within 7 days or promised for a later day |
+| GET /reports/diesel | from, to? | Hours, litres and normal litres for each machine. `high` means more than 25% above normal. |
+| GET /activity | user_id?, search?, cursor?, limit?. **Owner only.** | Who changed what and why, newest first |
+| PATCH /invoices/{id} | promised_on? or reminded? (true) | Updated bill. Refused once it is paid. |
 
-Channels are `call`, `missed_call`, `whatsapp` and `manual`. Field services are `rotavator`, `seed_drill`, `harvester` and `straw_reaper`. The server selects the billing basis and default rate. Only managers and owners can record a group rate override.
+| Code | Status | Meaning |
+|---|---|---|
+| RESOURCE_BUSY | 409 | A machine or operator cannot be used at this time. `resource_ids` names them unless two people booked at the same moment. |
+| MACHINE_BOOKED | 409 | The machine has work. `booking_ids` lists it. |
+| REFERENCE_USED | 409 | This UPI reference is already recorded |
+| BILL_HAS_PAYMENTS | 409 | Cancel the payments before the bill |
+| BILL_CANCELLED | 409 | Nothing can change on a cancelled bill |
+| ALREADY_PAID | 409 | The bill needs no promise or reminder |
+| REASON_REQUIRED | 422 | `waiting_longer` people asked earlier for the same work by that day. Send `early_reason`. |
+| WRONG_RESOURCES | 422 | Not exactly one of each resource the work needs |
+| WRONG_SERVICE | 422 | The group agreed a rate for other work |
+| BAD_TIME | 422 | The end is not after the start, or the slot is over 24 hours |
+| TOO_MUCH | 422 | The payment is more than `balance` |
+| ROWS_TO_CORRECT | 422 | Nothing was saved. `problems` lists each `row`, counted from 1, with a `message`. |
+| MANY_FARMERS | 422 | The jobs belong to different farmers |
 
-`approve` requires an awaiting-approval job and actual farmer confirmation; it records the authenticated actor and `approval_basis=farmer`. `dispute` moves an awaiting-approval job to disputed. `resolve-dispute` requires a disputed job, valid final idle hours and a nonempty reason. Only Manager or Owner may resolve it. Both approval routes lock billing measurements; an offline local approval is not billable until accepted by the server.
+`approve` requires an awaiting-approval job and actual farmer confirmation. It records who pressed the button and `approval_basis=farmer`. `resolve-dispute` may correct the acres and the idle hours. An offline local approval is not billable until the server accepts it.
+
+## Tools, pay and reports (built)
+
+| Method and path | Who | Input | Result |
+|---|---|---|---|
+| GET /settings | Owner, manager | None | tool_day_rate, tool_late_rate, tool_deposit, operator_wage, work_day_hours, and the normal litres for an engine hour: tractor_litres, harvester_litres, straw_reaper_litres |
+| PATCH /settings | Owner | Any of these | Settings. A tool that is out and a job that is paid keep their prices. |
+| GET /tools | Owner, manager | None | Every tool with `status` (`in_store`, `out`, `in_repair`) and its open loan |
+| GET /tools/returned | Owner, manager | cursor?, limit? | Returned loans, newest first |
+| POST /tools | Owner | code, kind (`battery_sprayer`, `water_pump`) | Tool (201) |
+| POST /tools/{id}/give | Owner, manager | farmer_id, due_on (after today), condition, request_id? | Loan (201) with the prices and deposit of today |
+| POST /tools/loans/{id}/return | Owner, manager | condition, damage (`"0"` for none), method (`cash`, `upi`, `later`), reference (UPI only) | Settled loan with `invoice_id`. Cash and UPI make a paid bill. `later` adds the charge to the farmer's newest unpaid bill, or makes one. Damage sends the tool to repair. |
+| POST /tools/{id}/repaired | Owner, manager | Empty object | Tool back in store |
+| POST /breakdowns | Owner, manager, assigned operator | booking_id, issue, location? | ticket_id, equipment and `waiting_bookings` (201). The mechanic sees it and the machine cannot be booked. |
+| GET /follow-ups | Owner, manager | None | One row for each finished harvest with `status` (`open`, `callback`, `booked`, `declined`), and `waiting` |
+| POST /follow-ups/{id}/status | Owner, manager | status (`open`, `callback`, `declined`), note? | Follow-up. `POST /bookings` with `follow_up_id` books the straw reaper. |
+| GET /pay | Owner, operator | None | wage, unpaid approved hours for each operator, and past payouts. Operators see only their own. |
+| POST /pay | Owner | operator_id, amount | Payout (201) for all unpaid approved work. `amount` must match the server's sum. |
+| GET /reports/money | Owner | from, to? | Income, diesel, repairs, wages, hours and busy share for each machine, with totals, bills and money received. `tool_income` is the charges for tools returned in the period. Money paid for them is already in `received_cash` and `received_upi`. |
+| GET /cash | Owner, manager, operator | None | Cash each operator carries with its payments, and the last 20 handovers. Operators see only their own. |
+| POST /cash | Owner, manager | operator_id, amount | Handover (201) of all cash the operator carries. `amount` must match. |
+| GET /villages | Owner, manager | None | Villages of saved farmers with `travel_minutes`, or null |
+| PUT /villages | Owner, manager | name, travel_minutes (0 to 240, one way) | Saved drive. Used for schedules made afterwards. |
+| GET /loans, POST /loans | Owner | equipment_id, bank, emi, next_due, left | Loans with `status` (`due`, `due_today`, `overdue`, `paid`) and the last 12 payments |
+| POST /loans/{id}/payments | Owner | due_on (the instalment shown), paid_on? | Loan with the next due day (201) |
+| POST /loans/{id}/payments/undo | Owner | due_on (the last one), reason | Loan as before that payment |
+| GET /subsidies, POST /subsidies | Owner | equipment_id, price, percent? (default 40), applied_on | Claims with `claim`, `stage`, `next_stage` and steps |
+| POST /subsidies/{id}/steps | Owner | stage, done_on, note?, received? | Claim one step further, or `rejected`. `received` needs the amount. |
+| GET /me/rentals | Farmer | None | Own open requests, bookings with `queue_place` and the villages `ahead`, bills and tools |
+| POST /me/rentals/requests | Farmer | field_id, machine, wanted_date, note? | Request (201) in the office inbox. At most 10 open. |
+| POST /me/rentals/requests/{id}/cancel | Farmer | Empty object | Cancelled request, while nobody has answered it |
+
+**POST /tools/loans/11/return** with `{"condition":"Cracked tank","damage":"250","method":"cash"}`, three days late after a one-day hire, returns `"hire":"300.00"`, `"late_charge":"900.00"`, `"collected":"1200.00"` and `"refund":"750.00"`.
+
+| Code | Status | Meaning |
+|---|---|---|
+| TOOL_OUT, TOOL_IN_REPAIR | 409 | The tool cannot be given out now |
+| ALREADY_REPORTED | 409 | The machine already has an open ticket, named by `ticket_id` |
+| AMOUNT_CHANGED | 409 | More work was approved, or more cash collected, since the amount was shown |
+| NO_CASH | 409 | The operator carries no cash |
+| NOTHING_TO_PAY | 409 | The operator has no unpaid approved work |
+| TOO_MANY_REQUESTS | 409 | The farmer already has 10 open requests |
 
 ## Telephony integration (planned) · required P0
 
@@ -253,7 +339,7 @@ Channels are `call`, `missed_call`, `whatsapp` and `manual`. Field services are 
 
 Return 201 with `{"request_id":62,"status":"open"}` after committing a new missed-call request. A verified duplicate provider/event ID returns 200 with the same request ID. Reject invalid signatures with 401, a wrong destination number with 403, invalid fields with 422 and changed data under an existing event ID with 409. Return 503 for temporary ingestion failures so the provider can retry. Monitor delivery failures and reconcile using provider history; manual callbacks remain available during outages.
 
-## Seed drill example (planned)
+## Seed drill example
 
 **POST /bookings/42/schedule** reserves tractor 8, drill 14 and operator resource 23.
 
@@ -265,36 +351,36 @@ Return 201 with `{"request_id":62,"status":"open"}` after committing a new misse
 }
 ```
 
-**200 OK**
+**200 OK** returns the booking, shortened here. The website writes the Hindi message from it.
 
 ```json
 {
   "id": 42,
   "status": "scheduled",
-  "start_at": "2027-06-15T06:00:00+05:30",
-  "end_at": "2027-06-15T09:00:00+05:30",
-  "resource_ids": [8, 14, 23],
-  "confirmation_hi": "सीड ड्रिल की बुकिंग 15 जून को सुबह 6 बजे के लिए पक्की है। दर ₹900 प्रति एकड़ है।"
+  "leave_at": "2027-06-15T00:00:00.000Z",
+  "start_at": "2027-06-15T00:30:00.000Z",
+  "end_at": "2027-06-15T03:30:00.000Z",
+  "back_at": "2027-06-15T04:00:00.000Z",
+  "rate": "900.00",
+  "basis": "acre",
+  "resource_ids": [8, 14, 23]
 }
 ```
 
-After approval of 3 acres at ₹900 per acre, **POST /jobs/56/invoice** with `{}` returns **201 Created**.
+After approval of 3 acres at ₹900 per acre, **POST /invoices** with `{"job_ids":[56]}` returns **201 Created**, shortened:
 
 ```json
 {
   "id": 71,
-  "job_id": 56,
-  "lines": [{"service":"seed_drill","basis":"acre","quantity":"3.00","rate":"900.00"}],
+  "lines": [{"job_id":56,"service":"seed_drill","basis":"acre","quantity":"3.00","rate":"900.00","amount":"2700.00"}],
   "total": "2700.00",
-  "balance": "2700.00"
+  "paid": "0.00",
+  "balance": "2700.00",
+  "status": "unpaid"
 }
 ```
 
-**POST /invoices/71/payments** with `{"amount":"1000.00","method":"upi","reference":"DEMO-71"}` returns **201 Created**.
-
-```json
-{"id":91,"invoice_id":71,"amount":"1000.00","balance":"1700.00","status":"partially_paid"}
-```
+**POST /invoices/71/payments** with `{"amount":"1000.00","method":"upi","reference":"DEMO-71"}` returns **201 Created** with the same bill, now `"paid":"1000.00"`, `"balance":"1700.00"` and `"status":"partial"`.
 
 ## Errors
 
@@ -306,6 +392,6 @@ Use 400 for malformed JSON, 401 for missing sessions, 403 for denied actions, 40
 {"error":{"code":"RESOURCE_BUSY","message":"Tractor 8 is already reserved.","resource_ids":[8]}}
 ```
 
-Dispatch integration with maintenance, breakdown reports from operators, operator pay, tool loans, owner reporting and automated messages are later releases and have no v1 endpoints yet.
+Automatic sending of messages is a later release and has no v1 endpoint yet.
 
 [Low-level design](LLD.md) · [Summary](SUMMARY.md)

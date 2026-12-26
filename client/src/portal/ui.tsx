@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { fieldProps } from '../components/fieldProps'
 import { BodyText, Heading } from '../components/Words'
@@ -275,8 +275,8 @@ export function StaffForm({ children, submit, look, busy, onSubmit, onCancel }: 
   )
 }
 
-/** The Hindi text for a farmer. The sender picks the chat in WhatsApp, because the demo numbers are not real. */
-export function FarmerMessage({ text }: { text: string }) {
+/** The Hindi text for a farmer. WhatsApp opens the chat with their number, and the sender presses send. */
+export function FarmerMessage({ text, phone }: { text: string; phone: string }) {
   const { t } = useStaff()
   const [copied, setCopied] = useState(false)
 
@@ -286,7 +286,7 @@ export function FarmerMessage({ text }: { text: string }) {
         {text}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-x-5 text-sm print:hidden">
-        <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className={textStyle}>
+        <a href={`https://wa.me/91${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className={textStyle}>
           {t('Share on WhatsApp', 'WhatsApp पर भेजें')}
         </a>
         <TextButton onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
@@ -294,6 +294,27 @@ export function FarmerMessage({ text }: { text: string }) {
         </TextButton>
       </div>
     </motion.div>
+  )
+}
+
+/** Search answered by the server. It waits until the typing stops. */
+export function SearchBox({ label, onSearch }: { label: string; onSearch: (text: string) => void }) {
+  const [typed, setTyped] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => onSearch(typed.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [typed, onSearch])
+
+  return (
+    <input
+      type="search"
+      aria-label={label}
+      placeholder={label}
+      value={typed}
+      maxLength={100}
+      onChange={(event) => setTyped(event.target.value)}
+      className="mb-4 min-h-11 w-full rounded-lg border border-ink bg-white px-3 text-base placeholder:text-muted sm:w-72"
+    />
   )
 }
 

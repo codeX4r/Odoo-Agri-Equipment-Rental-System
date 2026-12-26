@@ -1,51 +1,67 @@
-import { formatRupees } from '../../rates'
-import { busyShare, leftOver, runningCost, sum } from '../rules'
+import { useState } from 'react'
+import { formatMoney } from '../../rates'
+import { useDates } from '../live'
+import { Waiting } from '../liveUi'
 import { useStaff } from '../staff'
 import { DataTable, Figures, Note, PageHead, Panel } from '../ui'
+import { useMoney, type MachineMoney } from './money'
+import type { Period } from './period'
+import { PeriodTabs } from './PeriodTabs'
 
 export function ProfitPage() {
-  const { data, t, label } = useStaff()
-  const machines = data.machines.toSorted((a, b) => leftOver(b) - leftOver(a))
-  const lowest = machines.at(-1)!
-  const mostRepaired = machines.toSorted((a, b) => b.season.repairs - a.season.repairs)[0]
+  const { t, label } = useStaff()
+  const { date } = useDates()
+  const [period, setPeriod] = useState<Period>('season')
+  const { data, error, reload } = useMoney(period)
+  const amount = (name: string, key: 'income' | 'diesel' | 'repairs' | 'wages' | 'left') => ({ label: name, value: (machine: MachineMoney) => Number(machine[key]), show: (machine: MachineMoney) => formatMoney(machine[key]), right: true })
+  const machines = data?.machines.toSorted((a, b) => Number(b.left) - Number(a.left)) ?? []
+  const idle = machines.filter(({ jobs }) => jobs === 0).map(({ code }) => code)
 
   return (
     <>
-      <PageHead title={t('Machine profit', 'मशीन से कमाई')} body={t('Rabi 2026-27. Left over is income less diesel, repairs and wages, before loan payments.', 'रबी 2026-27। बचत = कमाई - डीज़ल, मरम्मत और वेतन। क़र्ज़ की किस्त अलग है।')} />
-      <Figures
-        items={[
-          { label: t('Income', 'कमाई'), value: formatRupees(sum(machines, (machine) => machine.season.income)) },
-          { label: t('Running cost', 'चलाने का ख़र्च'), value: formatRupees(sum(machines, runningCost)) },
-          { label: t('Left over', 'बचत'), value: formatRupees(sum(machines, leftOver)) },
-        ]}
-      />
-      <Note>
-        {t(
-          `${lowest.code} left the least over. It was busy ${busyShare(lowest)}% of its available hours. ${mostRepaired.code} had the highest repair bill, ${formatRupees(mostRepaired.season.repairs)}.`,
-          `${lowest.code} से सबसे कम बचत हुई। यह उपलब्ध घंटों में से ${busyShare(lowest)}% व्यस्त रही। मरम्मत पर सबसे ज़्यादा ख़र्च ${mostRepaired.code} का था, ${formatRupees(mostRepaired.season.repairs)}।`,
-        )}
-      </Note>
-      <Panel index={1}>
-        <DataTable
-          rows={machines}
-          rowKey={(machine) => machine.code}
-          highlight={(machine) => machine === lowest}
-          filters={[t('Type', 'प्रकार')]}
-          exportName="machine-profit"
-          columns={[
-            { label: t('Machine', 'मशीन'), value: (machine) => machine.code },
-            { label: t('Type', 'प्रकार'), value: (machine) => label(machine.kind) },
-            { label: t('Jobs', 'काम'), value: (machine) => machine.season.jobs, right: true },
-            { label: t('Hours', 'घंटे'), value: (machine) => machine.season.worked, right: true },
-            { label: t('Busy', 'व्यस्त'), value: (machine) => `${busyShare(machine)}%`, right: true },
-            { label: t('Income', 'कमाई'), value: (machine) => machine.season.income, look: 'money' },
-            { label: t('Diesel', 'डीज़ल'), value: (machine) => machine.season.diesel, look: 'money' },
-            { label: t('Repairs', 'मरम्मत'), value: (machine) => machine.season.repairs, look: 'money' },
-            { label: t('Wages', 'वेतन'), value: (machine) => machine.season.wages, look: 'money' },
-            { label: t('Left over', 'बचत'), value: leftOver, look: 'money' },
-          ]}
-        />
-      </Panel>
+      <PageHead title={t('Machine profit', 'मशीन से कमाई')} body={data ? `${date(data.from)} - ${date(data.to)}` : ''} />
+      <PeriodTabs value={period} onChange={setPeriod} />
+      {!data ? (
+        <Waiting error={error} reload={reload} />
+      ) : (
+        <>
+          <Figures
+            items={[
+              { label: t('Income', 'कमाई'), value: formatMoney(data.income) },
+              { label: t('Running cost', 'चलाने का ख़र्च'), value: formatMoney(data.cost) },
+              { label: t('Left over', 'बचत'), value: formatMoney(data.left) },
+            ]}
+          />
+          {idle.length > 0 && <Note>{t(`No work in this period: ${idle.join(', ')}.`, `इस समय में कोई काम नहीं: ${idle.join(', ')}।`)}</Note>}
+          <Panel key={period} index={1}>
+            <DataTable
+              rows={machines}
+              rowKey={(machine) => machine.code}
+              highlight={(machine) => machine.jobs === 0}
+              filters={[t('Type', 'प्रकार')]}
+              exportName={`machine-profit-${data.from}`}
+              columns={[
+                { label: t('Machine', 'मशीन'), value: (machine) => machine.code },
+                { label: t('Type', 'प्रकार'), value: (machine) => label(machine.kind) },
+                { label: t('Jobs', 'काम'), value: (machine) => machine.jobs, right: true },
+                { label: t('Hours', 'घंटे'), value: (machine) => machine.hours, right: true },
+                { label: t('Busy', 'व्यस्त'), value: (machine) => `${machine.busy_percent}%`, right: true },
+                amount(t('Income', 'कमाई'), 'income'),
+                amount(t('Diesel', 'डीज़ल'), 'diesel'),
+                amount(t('Repairs', 'मरम्मत'), 'repairs'),
+                amount(t('Wages', 'वेतन'), 'wages'),
+                amount(t('Left over', 'बचत'), 'left'),
+              ]}
+            />
+          </Panel>
+          <Note>
+            {t(
+              `Income is work the farmer approved, billed or not. Repairs are parts used. Busy compares the hours worked with ${data.available_hours} hours per machine. Loan payments are not included.`,
+              `कमाई में किसान का मंज़ूर किया काम है, बिल बना हो या नहीं। मरम्मत में लगे पुर्ज़े हैं। व्यस्त का हिसाब हर मशीन के ${data.available_hours} घंटों से है। क़र्ज़ की किस्त शामिल नहीं है।`,
+            )}
+          </Note>
+        </>
+      )}
     </>
   )
 }

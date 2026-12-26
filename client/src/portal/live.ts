@@ -26,6 +26,18 @@ export function useLoad<Result>(path: string, load: () => Promise<Result> = () =
   return { data, error, reload: () => setRound((count) => count + 1) }
 }
 
+/** Reads again every 20 seconds, for pages that must notice what others do. */
+export function useRefresh(reload: () => void) {
+  const latest = useRef(reload)
+  useEffect(() => {
+    latest.current = reload
+  })
+  useEffect(() => {
+    const timer = setInterval(() => latest.current(), 20_000)
+    return () => clearInterval(timer)
+  }, [])
+}
+
 // crypto.randomUUID needs HTTPS. This also works on a phone that opens the site by its local address.
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 
@@ -72,6 +84,10 @@ export const isCode = (error: unknown, code: string) => error instanceof ApiErro
 /** A date and time typed in India, for the server. */
 export const fromLocalTime = (value: string) => `${value}:00+05:30`
 export const todayInIndia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+
+/** The day of a time, or a day some days later, as YYYY-MM-DD in India. */
+export const dayInIndia = (time: string | number) => new Date(time).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+export const addDays = (day: string, count: number) => dayInIndia(Date.parse(`${day}T12:00:00+05:30`) + count * 86_400_000)
 
 export function useDates() {
   const { language } = useStaff()

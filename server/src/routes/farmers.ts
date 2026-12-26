@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
+import { logActivity } from "../lib/activity.js";
 import { ApiError } from "../lib/errors.js";
 import {
   addField, changeField, checkDistrict, districtId, farmerProfile, farmerSummary, fieldBody, fieldChanges, publicField,
@@ -8,7 +9,7 @@ import {
 } from "../lib/farmers.js";
 import { email, personName, phone, text } from "../lib/identity.js";
 import { id, page, paged, pageQuery } from "../lib/input.js";
-import { requireRole } from "../lib/session.js";
+import { currentAuth, requireRole } from "../lib/session.js";
 
 /** Farmer records, kept by the office. */
 export const farmersRouter = Router();
@@ -37,7 +38,11 @@ farmersRouter.get("/", async (req, res) => {
 farmersRouter.post("/", async (req, res) => {
   const { district_id, ...body } = farmerBody.parse(req.body);
   await checkDistrict(district_id);
-  const farmer = await db.farmer.create({ data: { ...body, districtId: district_id }, include: withDetails });
+  const farmer = await db.$transaction(async (tx) => {
+    const made = await tx.farmer.create({ data: { ...body, districtId: district_id }, include: withDetails });
+    await logActivity(tx, currentAuth(req).user.id, "farmers/add", made.id, made.name);
+    return made;
+  });
   res.status(201).json(farmerProfile(farmer));
 });
 
@@ -47,9 +52,12 @@ farmersRouter.get("/:id", async (req, res) => {
 
 farmersRouter.patch("/:id", async (req, res) => {
   const { district_id, ...body } = farmerChanges.parse(req.body);
-  const { id } = await findFarmer(req.params.id);
+  const { id, name } = await findFarmer(req.params.id);
   if (district_id) await checkDistrict(district_id);
-  const farmer = await db.farmer.update({ where: { id }, data: { ...body, districtId: district_id }, include: withDetails });
+  const farmer = await db.$transaction(async (tx) => {
+    await logActivity(tx, currentAuth(req).user.id, "farmers/change", id, `${name}: ${Object.keys(req.body).join(", ").replace("district_id", "district")}`);
+    return tx.farmer.update({ where: { id }, data: { ...body, districtId: district_id }, include: withDetails });
+  });
   res.json(farmerProfile(farmer));
 });
 

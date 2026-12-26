@@ -41,6 +41,18 @@ model User {
   photos             JobPhoto[]
   fuelFills          FuelFill[]
   idempotencyKeys    IdempotencyKey[]
+  bookingEvents      BookingEvent[]
+  payments           Payment[]
+  payouts            Payout[]           @relation("payoutTo")
+  payoutsMade        Payout[]           @relation("payoutBy")
+  toolsGiven         ToolLoan[]         @relation("toolGivenBy")
+  toolsTaken         ToolLoan[]         @relation("toolTakenBy")
+  activities         Activity[]
+  messagesSent       Notice[]
+  loanPayments       LoanPayment[]
+  subsidySteps       SubsidyStep[]
+  cashGiven          CashHandover[]     @relation("cashFrom")
+  cashTaken          CashHandover[]     @relation("cashTo")
 
   @@map("users")
 }
@@ -104,17 +116,21 @@ model District {
 
 /// The rental record. It works without an account, because many farmers only call.
 model Farmer {
-  id         Int      @id @default(autoincrement())
-  userId     Int?     @unique @map("user_id")
+  id         Int        @id @default(autoincrement())
+  userId     Int?       @unique @map("user_id")
   name       String
-  phone      String   @unique // 10 digits, used to recognise a caller
+  phone      String     @unique // 10 digits, used to recognise a caller
   village    String
-  districtId Int      @map("district_id")
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  district   District @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  districtId Int        @map("district_id")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  district   District   @relation(fields: [districtId], references: [id], onDelete: Restrict)
   fields     Field[]
+  groups     Group[]
+  invoices   Invoice[]
+  toolLoans  ToolLoan[]
+  notices    Notice[]
 
   @@index([districtId])
   @@map("farmers")
@@ -133,6 +149,8 @@ model Field {
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   farmer       Farmer    @relation(fields: [farmerId], references: [id], onDelete: Restrict)
   bookings     Booking[]
+  requests     Request[]
+  name         String? // how the farmer calls it, such as "near the well", so the operator finds it
 
   @@index([farmerId])
   @@map("fields")
@@ -284,13 +302,18 @@ enum LeaveStatus {
   REJECTED
 }
 
+/// A ServicePlan with the same code is the workshop's view of this machine.
 model Equipment {
   id         Int        @id @default(autoincrement())
   code       String     @unique // T-08, SD-4
   meterHours Decimal?   @map("meter_hours") @db.Decimal(9, 2) // last reading, null when it has no hour meter
+  inUse      Boolean    @default(true) @map("in_use") // false when the owner took it out of use
   resource   Resource?
   jobs       Job[]
   fuelFills  FuelFill[]
+  loans      Loan[]
+  subsidy    Subsidy?
+  jobParts   JobPart[]
 
   @@map("equipment")
 }
@@ -309,25 +332,37 @@ model Resource {
 }
 
 model Booking {
-  id            Int           @id @default(autoincrement())
-  fieldId       Int           @map("field_id")
+  id            Int            @id @default(autoincrement())
+  fieldId       Int            @map("field_id")
   service       Service
-  requestedDate DateTime      @map("requested_date") @db.Date
-  receivedAt    DateTime      @map("received_at") @db.Timestamptz(3)
-  rate          Decimal       @db.Decimal(10, 2)
+  requestedDate DateTime       @map("requested_date") @db.Date
+  receivedAt    DateTime       @map("received_at") @db.Timestamptz(3)
+  rate          Decimal        @db.Decimal(10, 2)
   basis         Basis
-  status        BookingStatus @default(QUEUED)
-  startAt       DateTime?     @map("start_at") @db.Timestamptz(3)
-  endAt         DateTime?     @map("end_at") @db.Timestamptz(3)
-  field         Field         @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  status        BookingStatus  @default(QUEUED)
+  startAt       DateTime?      @map("start_at") @db.Timestamptz(3)
+  endAt         DateTime?      @map("end_at") @db.Timestamptz(3)
+  crop          String? // the crop this time, because a field changes crop with the season
+  requestId     Int?           @map("request_id")
+  groupId       Int?           @map("group_id")
+  waitReason    String?        @map("wait_reason") // why it went back to the queue
+  request       Request?       @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  group         Group?         @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  field         Field          @relation(fields: [fieldId], references: [id], onDelete: Restrict)
   slots         Slot[]
   job           Job?
+  events        BookingEvent[]
+  followUp      FollowUp?      @relation("harvest")
+  followedUp    FollowUp?      @relation("reaper")
+  notices       Notice[]
 
   @@index([receivedAt, id])
+  @@index([status, startAt])
   @@map("bookings")
 }
 
 /// A resource held for a booking, travel included. An active operator slot is what assigns the operator.
+/// The constraint slots_no_overlap (SQL only) refuses two active slots of one resource at the same time.
 model Slot {
   id         Int      @id @default(autoincrement())
   bookingId  Int      @map("booking_id")
@@ -378,6 +413,11 @@ model Job {
   approvedBy        User?          @relation("jobApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
   photos            JobPhoto[]     @relation("jobPhotos")
   fuelFills         FuelFill[]
+  invoiceLines      InvoiceLine[]
+  payoutId          Int?           @map("payout_id") // set once the operator is paid for it
+  payout            Payout?        @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  earlierHours      Decimal        @default(0) @map("earlier_hours") @db.Decimal(9, 2) // on machines that broke down before this one
+  earlierParts      JobPart[]
 
   @@index([equipmentId])
   @@map("jobs")
@@ -401,17 +441,19 @@ model JobPhoto {
 }
 
 model FuelFill {
-  id          Int       @id @default(autoincrement())
-  equipmentId Int       @map("equipment_id")
-  jobId       Int?      @map("job_id") // empty when the fill was not for one job
-  litres      Decimal   @db.Decimal(7, 2)
-  cost        Decimal   @db.Decimal(10, 2)
-  filledAt    DateTime  @map("filled_at") @db.Timestamptz(3)
-  filledById  Int       @map("filled_by")
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
-  job         Job?      @relation(fields: [jobId], references: [id], onDelete: Restrict)
-  filledBy    User      @relation(fields: [filledById], references: [id], onDelete: Restrict)
+  id           Int       @id @default(autoincrement())
+  equipmentId  Int       @map("equipment_id")
+  jobId        Int?      @map("job_id") // empty when the fill was not for one job
+  litres       Decimal   @db.Decimal(7, 2)
+  cost         Decimal   @db.Decimal(10, 2)
+  filledAt     DateTime  @map("filled_at") @db.Timestamptz(3)
+  filledById   Int       @map("filled_by")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  equipment    Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  job          Job?      @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  filledBy     User      @relation(fields: [filledById], references: [id], onDelete: Restrict)
+  cancelledAt  DateTime? @map("cancelled_at") @db.Timestamptz(3) // entered by mistake, left out of every sum
+  cancelReason String?   @map("cancel_reason")
 
   @@index([equipmentId, filledAt])
   @@index([jobId])
@@ -449,4 +491,422 @@ model IdempotencyKey {
 
   @@id([userId, route, key])
   @@map("idempotency_keys")
+}
+
+/// Standard price for new bookings. Each booking keeps its own copy.
+model ServiceRate {
+  service   Service  @id
+  basis     Basis
+  rate      Decimal  @db.Decimal(10, 2)
+  confirmed Boolean  @default(true) // false while it is a sample value
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("service_rates")
+}
+
+enum RequestChannel {
+  CALL
+  MISSED_CALL
+  WHATSAPP
+  WEBSITE
+}
+
+enum RequestStatus {
+  NEW
+  CALLBACK
+  CONVERTED
+  CLOSED
+}
+
+/// Someone asked for a machine. Only the phone number is certain, because a missed call has nothing else.
+model Request {
+  id          Int            @id @default(autoincrement())
+  channel     RequestChannel
+  phone       String // 10 digits
+  name        String?
+  village     String?
+  district    String?
+  machine     String? // a service, or "tool"
+  crop        String?
+  inputArea   Decimal?       @map("input_area") @db.Decimal(7, 2)
+  unit        AreaUnit?
+  wantedDate  DateTime?      @map("wanted_date") @db.Date
+  isGroup     Boolean        @default(false) @map("is_group")
+  note        String?
+  status      RequestStatus  @default(NEW)
+  closeReason String?        @map("close_reason")
+  receivedAt  DateTime       @default(now()) @map("received_at") @db.Timestamptz(3)
+  bookings    Booking[]
+  group       Group?
+  fieldId     Int?           @map("field_id") // chosen by a signed-in farmer
+  field       Field?         @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  toolLoans   ToolLoan[]
+
+  @@index([status, receivedAt])
+  @@map("requests")
+}
+
+/// Many families, one request time and one agreed rate. Each family still gets its own booking.
+model Group {
+  id         Int       @id @default(autoincrement())
+  name       String
+  contactId  Int       @map("contact_id")
+  requestId  Int?      @unique @map("request_id")
+  families   Int
+  service    Service
+  agreedRate Decimal   @map("agreed_rate") @db.Decimal(10, 2)
+  receivedAt DateTime  @map("received_at") @db.Timestamptz(3)
+  contact    Farmer    @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  request    Request?  @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  bookings   Booking[]
+
+  @@map("booking_groups")
+}
+
+/// Who changed a booking, when and why.
+model BookingEvent {
+  id        Int      @id @default(autoincrement())
+  bookingId Int      @map("booking_id")
+  userId    Int      @map("user_id")
+  action    String // queued, scheduled, requeued, cancelled
+  detail    String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, id])
+  @@map("booking_events")
+}
+
+/// One bill for one farmer. It can hold several jobs. Farm machine hire carries no GST.
+model Invoice {
+  id           Int           @id @default(autoincrement())
+  farmerId     Int           @map("farmer_id")
+  total        Decimal       @db.Decimal(12, 2)
+  paid         Decimal       @default(0) @db.Decimal(12, 2) // sum of payments, changed in the same transaction
+  promisedOn   DateTime?     @map("promised_on") @db.Date
+  remindedAt   DateTime?     @map("reminded_at") @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  farmer       Farmer        @relation(fields: [farmerId], references: [id], onDelete: Restrict)
+  lines        InvoiceLine[]
+  tools        InvoiceTool[]
+  payments     Payment[]
+  oldDue       Boolean       @default(false) @map("old_due") // a balance from the paper khata, without jobs
+  note         String?
+  cancelledAt  DateTime?     @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason String?       @map("cancel_reason")
+  notices      Notice[]
+
+  @@index([farmerId])
+  @@map("invoices")
+}
+
+/// A partial unique index (SQL only) allows one active line per job, so work is never billed twice.
+model InvoiceLine {
+  id        Int     @id @default(autoincrement())
+  jobId     Int     @map("job_id")
+  active    Boolean @default(true) // false on a cancelled bill, so the work can be billed again
+  invoiceId Int     @map("invoice_id")
+  service   Service
+  basis     Basis
+  quantity  Decimal @db.Decimal(9, 2)
+  rate      Decimal @db.Decimal(10, 2)
+  amount    Decimal @db.Decimal(12, 2)
+  job       Job     @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@index([jobId])
+  @@map("invoice_lines")
+}
+
+/// What a returned tool cost, on the farmer's bill. A partial unique index (SQL only) allows one active charge per loan.
+model InvoiceTool {
+  id         Int      @id @default(autoincrement())
+  invoiceId  Int      @map("invoice_id")
+  toolLoanId Int      @map("tool_loan_id")
+  amount     Decimal  @db.Decimal(12, 2) // hire, late days and damage above the deposit
+  active     Boolean  @default(true) // false on a cancelled bill
+  invoice    Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  loan       ToolLoan @relation(fields: [toolLoanId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@index([toolLoanId])
+  @@map("invoice_tools")
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+}
+
+model Payment {
+  id           Int           @id @default(autoincrement())
+  invoiceId    Int           @map("invoice_id")
+  amount       Decimal       @db.Decimal(12, 2)
+  method       PaymentMethod
+  reference    String? // UPI only. A partial unique index (SQL only) stops one transfer being counted twice.
+  receivedAt   DateTime      @default(now()) @map("received_at") @db.Timestamptz(3)
+  receivedById Int           @map("received_by")
+  invoice      Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  receivedBy   User          @relation(fields: [receivedById], references: [id], onDelete: Restrict)
+  cancelledAt  DateTime?     @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason String?       @map("cancel_reason")
+  handoverId   Int?          @map("handover_id") // set once an operator gave this cash to the office
+  handover     CashHandover? @relation(fields: [handoverId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@index([receivedAt])
+  @@map("payments")
+}
+
+/// Prices and pay the owner sets. Always exactly one row.
+model Settings {
+  id                Int     @id @default(1)
+  toolDayRate       Decimal @map("tool_day_rate") @db.Decimal(8, 2)
+  toolLateRate      Decimal @map("tool_late_rate") @db.Decimal(8, 2) // for each day after the due date
+  toolDeposit       Decimal @map("tool_deposit") @db.Decimal(8, 2)
+  operatorWage      Decimal @map("operator_wage") @db.Decimal(8, 2) // for each hour on the meter
+  workDayHours      Int     @map("work_day_hours") // hours a machine could work in a day, for how busy it is
+  tractorLitres     Decimal @map("tractor_litres") @db.Decimal(5, 2) // normal diesel for an engine hour
+  harvesterLitres   Decimal @map("harvester_litres") @db.Decimal(5, 2)
+  strawReaperLitres Decimal @map("straw_reaper_litres") @db.Decimal(5, 2)
+
+  @@map("settings")
+}
+
+enum ToolKind {
+  BATTERY_SPRAYER
+  WATER_PUMP
+}
+
+model Tool {
+  id       Int        @id @default(autoincrement())
+  code     String     @unique
+  kind     ToolKind
+  inRepair Boolean    @default(false) @map("in_repair")
+  loans    ToolLoan[]
+
+  @@map("tools")
+}
+
+/// A tool taken home. The prices are copied when it goes out. A partial unique index (SQL only) allows one open loan per tool.
+model ToolLoan {
+  id           Int            @id @default(autoincrement())
+  toolId       Int            @map("tool_id")
+  farmerId     Int            @map("farmer_id")
+  requestId    Int?           @map("request_id")
+  outOn        DateTime       @map("out_on") @db.Date
+  dueOn        DateTime       @map("due_on") @db.Date
+  conditionOut String         @map("condition_out")
+  dayRate      Decimal        @map("day_rate") @db.Decimal(8, 2)
+  lateRate     Decimal        @map("late_rate") @db.Decimal(8, 2)
+  deposit      Decimal        @db.Decimal(8, 2)
+  givenById    Int            @map("given_by")
+  returnedAt   DateTime?      @map("returned_at") @db.Timestamptz(3)
+  conditionIn  String?        @map("condition_in")
+  hire         Decimal?       @db.Decimal(10, 2)
+  lateCharge   Decimal?       @map("late_charge") @db.Decimal(10, 2)
+  damage       Decimal?       @db.Decimal(10, 2)
+  refund       Decimal?       @db.Decimal(10, 2) // deposit less damage
+  collected    Decimal?       @db.Decimal(10, 2) // hire, late days and damage above the deposit
+  takenById    Int?           @map("taken_by")
+  charges      InvoiceTool[]
+  tool         Tool           @relation(fields: [toolId], references: [id], onDelete: Restrict)
+  farmer       Farmer         @relation(fields: [farmerId], references: [id], onDelete: Restrict)
+  request      Request?       @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  givenBy      User           @relation("toolGivenBy", fields: [givenById], references: [id], onDelete: Restrict)
+  takenBy      User?          @relation("toolTakenBy", fields: [takenById], references: [id], onDelete: Restrict)
+
+  @@index([farmerId])
+  @@index([returnedAt])
+  @@map("tool_loans")
+}
+
+enum FollowUpStatus {
+  OPEN
+  CALLBACK
+  BOOKED
+  DECLINED
+}
+
+/// After every harvest: offer a straw reaper, so the farmer does not burn the stubble.
+model FollowUp {
+  id        Int            @id @default(autoincrement())
+  harvestId Int            @unique @map("harvest_id")
+  reaperId  Int?           @unique @map("reaper_id")
+  status    FollowUpStatus @default(OPEN)
+  note      String?
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  harvest   Booking        @relation("harvest", fields: [harvestId], references: [id], onDelete: Restrict)
+  reaper    Booking?       @relation("reaper", fields: [reaperId], references: [id], onDelete: Restrict)
+
+  @@map("follow_ups")
+}
+
+/// One payment to an operator. Its jobs point to it, so no job is paid twice.
+model Payout {
+  id         Int      @id @default(autoincrement())
+  operatorId Int      @map("operator_id")
+  hours      Decimal  @db.Decimal(9, 2)
+  wage       Decimal  @db.Decimal(8, 2)
+  amount     Decimal  @db.Decimal(12, 2)
+  paidAt     DateTime @default(now()) @map("paid_at") @db.Timestamptz(3)
+  paidById   Int      @map("paid_by")
+  operator   User     @relation("payoutTo", fields: [operatorId], references: [id], onDelete: Restrict)
+  paidBy     User     @relation("payoutBy", fields: [paidById], references: [id], onDelete: Restrict)
+  jobs       Job[]
+
+  @@index([operatorId])
+  @@map("payouts")
+}
+
+/// Who changed what, and why. Written with the change itself and never edited.
+model Activity {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  action    String // the route without IDs, such as "bookings/:id/schedule"
+  recordId  Int?     @map("record_id")
+  detail    String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, id])
+  @@map("activities")
+}
+
+enum NoticeKind {
+  QUEUED
+  CONFIRMED
+  RAIN
+  BREAKDOWN
+  CANCELLED
+  BILL
+  REMINDER
+}
+
+/// Something a farmer should be told. The website writes the Hindi text and staff share it.
+model Notice {
+  id        Int        @id @default(autoincrement())
+  kind      NoticeKind
+  farmerId  Int        @map("farmer_id")
+  bookingId Int?       @map("booking_id")
+  invoiceId Int?       @map("invoice_id")
+  wasAt     DateTime?  @map("was_at") @db.Timestamptz(3) // the time that no longer holds
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  sentAt    DateTime?  @map("sent_at") @db.Timestamptz(3)
+  sentById  Int?       @map("sent_by")
+  farmer    Farmer     @relation(fields: [farmerId], references: [id], onDelete: Restrict)
+  booking   Booking?   @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  invoice   Invoice?   @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  sentBy    User?      @relation(fields: [sentById], references: [id], onDelete: Restrict)
+
+  @@index([sentAt, id])
+  @@map("notices")
+}
+
+/// Usual drive from the yard to a village, one way.
+model Village {
+  key           String @id // the name in lower case, as written on the farmer record
+  travelMinutes Int    @map("travel_minutes")
+
+  @@map("villages")
+}
+
+model Loan {
+  id          Int           @id @default(autoincrement())
+  equipmentId Int           @map("equipment_id")
+  bank        String
+  emi         Decimal       @db.Decimal(12, 2)
+  dueDay      Int           @map("due_day") // day of the month, kept so a short month does not move it
+  nextDue     DateTime      @map("next_due") @db.Date
+  left        Int // instalments still to pay
+  equipment   Equipment     @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  payments    LoanPayment[]
+
+  @@index([equipmentId])
+  @@map("loans")
+}
+
+model LoanPayment {
+  id           Int       @id @default(autoincrement())
+  loanId       Int       @map("loan_id")
+  dueOn        DateTime  @map("due_on") @db.Date
+  amount       Decimal   @db.Decimal(12, 2)
+  paidOn       DateTime  @map("paid_on") @db.Date
+  recordedById Int       @map("recorded_by")
+  cancelledAt  DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  loan         Loan      @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  recordedBy   User      @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([loanId])
+  @@index([paidOn])
+  @@map("loan_payments")
+}
+
+enum SubsidyStage {
+  APPLIED
+  PAPERS_CHECKED
+  INSPECTED
+  APPROVED
+  RECEIVED
+  REJECTED
+}
+
+/// The government's share of a new machine, from the application to the money.
+model Subsidy {
+  id          Int           @id @default(autoincrement())
+  equipmentId Int           @unique @map("equipment_id")
+  price       Decimal       @db.Decimal(14, 2)
+  percent     Decimal       @db.Decimal(5, 2)
+  stage       SubsidyStage  @default(APPLIED)
+  received    Decimal?      @db.Decimal(14, 2)
+  equipment   Equipment     @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  steps       SubsidyStep[]
+
+  @@map("subsidies")
+}
+
+model SubsidyStep {
+  id        Int          @id @default(autoincrement())
+  subsidyId Int          @map("subsidy_id")
+  stage     SubsidyStage
+  doneOn    DateTime     @map("done_on") @db.Date
+  note      String?
+  userId    Int          @map("user_id")
+  subsidy   Subsidy      @relation(fields: [subsidyId], references: [id], onDelete: Restrict)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([subsidyId])
+  @@map("subsidy_steps")
+}
+
+/// Hours on a machine that was replaced during a job. The job itself holds the readings of the machine that finished it.
+model JobPart {
+  id          Int       @id @default(autoincrement())
+  jobId       Int       @map("job_id")
+  equipmentId Int       @map("equipment_id")
+  meterStart  Decimal   @map("meter_start") @db.Decimal(9, 2)
+  meterEnd    Decimal   @map("meter_end") @db.Decimal(9, 2)
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+
+  @@index([jobId])
+  @@index([equipmentId])
+  @@map("job_parts")
+}
+
+/// Cash an operator collected in the field and gave to the office. Its payments point to it, so nothing is counted twice.
+model CashHandover {
+  id           Int       @id @default(autoincrement())
+  operatorId   Int       @map("operator_id")
+  amount       Decimal   @db.Decimal(12, 2)
+  receivedAt   DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+  receivedById Int       @map("received_by")
+  operator     User      @relation("cashFrom", fields: [operatorId], references: [id], onDelete: Restrict)
+  receivedBy   User      @relation("cashTo", fields: [receivedById], references: [id], onDelete: Restrict)
+  payments     Payment[]
+
+  @@index([operatorId])
+  @@map("cash_handovers")
 }

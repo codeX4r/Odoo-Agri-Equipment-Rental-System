@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { emptyRequest, parseFieldSize, parsePhone, validateRequest } from '../src/requestForm.ts'
+import { emptyRequest, parseFieldSize, parsePhone, toRequest, validateRequest } from '../src/requestForm.ts'
 
 const today = '2027-06-15'
 const validRequest = {
@@ -56,4 +56,12 @@ test('accepts only field sizes above zero', () => {
   for (const size of ['', '0', '-3', '5 acre', '1e3', 'Infinity']) {
     assert.equal(parseFieldSize(size), null, size)
   }
+})
+
+test('the request is sent with the names and digits the server uses', () => {
+  assert.deepEqual(toRequest({ ...validRequest, fieldSize: '४.८', note: ' ' }), {
+    name: 'Demo Farmer 9', phone: '9000000109', village: 'Manglia', district: 'Indore', machine: 'seed_drill',
+    wanted_date: '2027-06-16', is_group: false, crop: 'Soybean', input_area: '4.8', unit: 'bigha',
+  })
+  assert.equal('crop' in toRequest({ ...validRequest, machine: 'tool' }), false) // tools have no field
 })

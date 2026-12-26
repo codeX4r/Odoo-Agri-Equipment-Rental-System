@@ -77,7 +77,6 @@ Forms use the same idea: the card, then each field, then the button. Errors and 
 - The page opens in Hindi, with an English switch. Add new text in both languages in [content.ts](../client/src/content.ts); the build fails if one is missing.
 - Use short sentences and words a farmer would use.
 - Prices and promises must match the [product requirements](PRD.md).
-- Label example data and demos clearly while booking is not available.
 
 - Rates shown on the page come from [rates.ts](../client/src/rates.ts). A rate that Dharti has not confirmed must say so on its card.
 - Show the sample phone number as text only. Turn it into a call and WhatsApp link when Dharti provides the real number.
@@ -105,10 +104,9 @@ The Manager portal follows wireframes M1 to M18, the Owner portal O1 to O11, the
 - **Figures:** work them out from the records. Never type a total into the page.
 - **Tables:** use `DataTable`. It adds search, filters and CSV export when asked. Below 1024px each row becomes a block with a label above each value.
 - **Forms:** use `StaffForm` and `Input`. They open inside the page, and the browser checks required values and limits. Changes that need a reason always ask for it.
-- **Real records:** load with `useLoad` and save with `useSend` from [live.ts](../client/src/portal/live.ts). Show `Waiting` while loading and `Problem` for errors. Load again after saving. A manager or owner page that uses real records gets `live: true` in [menus.ts](../client/src/portal/menus.ts), which hides the “Sample data” tag. A part of that page that still shows samples has its own `SampleTag`.
-- **After a change to example data:** a `sky` notice confirms it and says that demo changes are lost on reload. Every such change goes in the activity log.
+- **Real records:** load with `useLoad` and save with `useSend` from [live.ts](../client/src/portal/live.ts). Show `Waiting` while loading and `Problem` for errors. Load again after saving.
 - **Phones:** the menu opens from a button. Only the schedule scrolls sideways.
-- **Messages to farmers:** show the full Hindi text before sharing. WhatsApp opens without a number, because the demo numbers are not real.
+- **Messages to farmers:** show the full Hindi text before sharing. WhatsApp opens the chat of that farmer's number, and staff press send. Demo numbers are not real.
 
 ## Pictures
 

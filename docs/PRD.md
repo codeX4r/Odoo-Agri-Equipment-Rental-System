@@ -16,34 +16,78 @@ Managers handle intake, dispatch and collections. Operators record assigned work
 
 People sign in on the website with a real account, and each person can open only the portal for their role. An owner can also open the Manager portal.
 
-| Portal | Saved through the API today | Still example data or not built |
+| Portal | Saved through the API today | Not built |
 |---|---|---|
-| Public site | Farmer registration, sign-in and password change | The request form checks answers but does not send them |
-| Farmer | Own details and fields | Requests, bookings, bills and tool hire |
-| Operator | Assigned work, photo, farmer's answer, diesel, hours and leave | Offline work, breakdown reports and pay |
-| Mechanic | Repairs, service plan, spare parts and machine history | Assigned tickets |
-| Manager | Farmers and fields, diesel, leave requests and disputed work | All other pages. Their changes are lost on reload. |
-| Owner | Accounts: stop, allow again and temporary password. Bigha sizes by district and diesel. | All other pages, the standard rates and the season costs. Their changes are lost on reload. |
+| Public site | Request form, farmer registration, sign-in and password change | None |
+| Farmer | Own details and fields, asking for a machine, place in the queue, approving work, bills and tools at home | Paying online |
+| Operator | Assigned work, photo, farmer's answer, diesel, breakdown reports, money collected in the field, hours, pay and leave | Offline work |
+| Mechanic | Repairs, alerts from the field, service plan, spare parts and machine history | Assigned tickets |
+| Manager | Dashboard, requests, groups, bookings, queue, schedule, jobs, bills and payments, farmers and fields, diesel, diesel check, tool rentals, workshop progress, harvest follow-up, messages, farmer import, leave and disputes | Sending messages automatically |
+| Owner | Accounts: add staff, stop, allow again and temporary password. Activity log. Dashboard, machine profit, dues, operator pay, reports, machines, tools, rates, bigha sizes, diesel, loans and subsidy claims. | None |
 
 ### Sign-in available today
 
 The [API](AUTH.md) accepts email and password for the owner, manager, operator, mechanic and demo farmer. All five can view their own account, change their password and sign out. Only the owner can list and edit staff. The staff list excludes farmers.
 
-A farmer can create their own account on the website. No other role can be created this way. Staff accounts are already in the system and the owner, as admin, controls them.
+A farmer can create their own account on the website. No other role can be created this way. The owner, as admin, adds and controls staff accounts. New staff get a temporary password and must set their own.
 
 A rental will still be possible without a farmer account. SMS codes remain planned.
 
 ### Farmer records available today
 
-On the “Farmers & fields” page, managers and owners can save and correct farmers and fields, and find farmers by name, village or phone. Bigha is converted to acres once using the district factor. A signed-in farmer can add their own profile and fields on the website. Staff link a returning farmer's account after a phone call. Requests, booking creation, bills and tool hire are not built yet.
+On the “Farmers & fields” page, managers and owners can save and correct farmers and fields, and find farmers by name, village or phone. Bigha is converted to acres once using the district factor. A signed-in farmer can add their own profile and fields on the website. Staff link a returning farmer's account after a phone call.
 
 ### Field work available today
 
-In the operator portal, operators can see their assigned bookings, record meter readings, time lost, acres and photos, capture the farmer's answer, log diesel, see their hours and ask for leave. A manager or owner settles disputes and decides leave on the “Leave & disputes” page. Repeating a request after a lost connection does not record the work twice. Breakdown reports, operator pay, offline work, dispatch and billing are planned, so bookings come from demo data for now.
+In the operator portal, operators can see their assigned bookings, record meter readings, time lost, acres and photos, capture the farmer's answer, log diesel, see their hours and ask for leave. A manager or owner settles disputes and decides leave on the “Leave & disputes” page. Repeating a request after a lost connection does not record the work twice. Offline work is planned.
+
+### Booking, dispatch and bills available today
+
+The website form, calls, missed calls and WhatsApp go in one inbox. Staff type missed calls in, because no phone provider is connected. A request leaves the inbox only when it is booked or closed with a reason. The booking keeps the time of the request, so the queue is fair, and serving someone early needs a reason.
+
+The manager picks a time and sees which machines and operators are free, with the reason for the others: booked, on leave, in the workshop or out of use. Travel is included. Two people cannot book the same machine or operator for the same time. Rain sends chosen bookings back without losing their place. The Hindi confirmation is ready to share on WhatsApp and changes with the booking.
+
+Approved work of one farmer goes on one bill with each job, acre and hour. Cash, UPI and part payments reduce the balance, and a repeated payment counts once. Staff can note a promised date and share a Hindi reminder until the bill is paid.
+
+### Tools, breakdowns, pay and owner figures available today
+
+A tool goes out with its condition and deposit noted, and staff see who has it and who is late. Late days are charged apart, damage comes out of the deposit and the rest is returned. The charge is on a bill like any other work, and a farmer who pays later has it added to their unpaid bill. The cost so far of tools not returned in time is shown next to money owed. A manager can book all families of a group from one list.
+
+An operator reports a breakdown from the job page. It appears in the workshop within 20 seconds, the machine can no longer be booked, and the manager moves the waiting farmers and shares a Hindi message with each. Staff share messages by hand.
+
+Every approved harvest appears under “Harvest follow-up” until a straw reaper is booked or the farmer says no.
+
+The owner sees income, running cost, use and money received for today, this week and the season, dues by village, and can print or export them. Operators are paid once for each approved hour on the meter.
+
+In their own portal, farmers ask for a machine for a saved field, see their place in the queue and which villages are before them, approve or dispute finished work and read their bills.
+
+### Corrections, messages and the old khata available today
+
+A wrong payment, bill or diesel entry is cancelled with a reason and leaves the totals. Approved work can be corrected before it is billed, and a waiting booking can be changed without losing its place. The owner's activity log shows who made each change and why.
+
+“Messages” holds what each farmer should be told now: place in the queue, confirmation, a moved or cancelled date, the bill or a payment reminder. Staff share it by hand and mark it.
+
+Farmers, fields and old dues come in from a CSV file, or one due at a time on the farmer's page. Old dues count as money owed, not as new income.
+
+The diesel check compares the litres filled with the hours each machine worked and points out what is far above normal.
+
+### Field names, travel, field payments and loans available today
+
+A field has a name or place such as “near the well”, so the operator finds it. Each village has its own drive from the yard, used to hold machines and operators. The sharing button opens WhatsApp for that farmer's number, and staff press send.
+
+Operators record cash or UPI for their own approved jobs, and the office sees who took it. The cash stays on their name until the office counts and takes it.
+
+The owner records each loan EMI once, can take back the last one, and moves a subsidy claim from the application to the money received or rejected.
+
+### When a day goes wrong
+
+The manager's dashboard lists planned work that nobody started, to move back to the queue. When a machine breaks down in the middle of a job, the manager moves the job to another free machine of the same kind. Both meter readings are kept, so the bill, the pay and each machine's figures stay right. The seed drill of a job cannot be changed this way.
+
+The language someone chooses is remembered on their device.
 
 ## Role permissions
 
-These are agreed requirements. The built workshop does not follow this yet: every mechanic sees the whole shared queue, tickets have no assigned mechanic, and Owner and Manager get 403.
+These are agreed requirements. The built workshop does not follow this yet: every mechanic sees the whole shared queue, tickets have no assigned mechanic, and Owner and Manager can follow repairs but not change them.
 
 - Owner can perform every role's actions across all records, including Owner-only administration.
 - Manager can perform all operational actions across records, including operator, mechanic and farmer actions. Owner-only administration remains unavailable: staff accounts and roles, standard rates and district factors, business-wide financial reports, payroll administration, loans and subsidies. Managers may set group rates and handle operational invoices, payments and expenses.
@@ -78,7 +122,7 @@ Manager decides and approves disputed downtime, recording the final idle hours a
 | Combine harvester | ₹2,000/acre |
 | Small tool | ₹300/day plus ₹1,000 refundable deposit |
 
-**Decisions to confirm** — District conversion factors ([researched values](BIGHA.md) need a local check), travel times, late-day rates and whether operator travel/waiting time is paid. Keep confirmed business values configurable. The telephony provider, business number and credentials remain deployment prerequisites; automatic capture is required in P0. The MVP records payments manually and requires no payment gateway or farmer account.
+**Decisions to confirm** — District conversion factors ([researched values](BIGHA.md) need a local check), travel times, the late-day rate (₹300), the operator wage (₹120 an hour), the 8-hour working day and normal diesel use (tractor and straw reaper 6, harvester 12 litres an hour). Hours when a machine is stuck are paid and travel is not, until Dharti decides otherwise. Keep confirmed business values configurable. The telephony provider, business number and credentials remain deployment prerequisites; automatic capture is required in P0. The MVP records payments manually and requires no payment gateway or farmer account.
 
 **Screens** — The [wireframes](wireframes/README.md) show planned screens for every role, marked with the release priorities above. Offline operator work and automatic missed-call capture are required in P0.
 

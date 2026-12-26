@@ -8,7 +8,7 @@ import { text } from "./identity.js";
 import { decimal, id } from "./input.js";
 
 export const village = text(100);
-export const fieldBody = z.strictObject({ crop: text(50), input_area: decimal(5, 2), unit: z.enum(["bigha", "acre"]) });
+export const fieldBody = z.strictObject({ name: text(100).optional(), crop: text(50), input_area: decimal(5, 2), unit: z.enum(["bigha", "acre"]) });
 export const fieldChanges = fieldBody.partial().refine((b) => Object.keys(b).length > 0, "Send at least one change.");
 export const districtId = id;
 
@@ -21,7 +21,7 @@ export async function checkDistrict(districtId: number) {
   return district;
 }
 
-function toAcres(area: Prisma.Decimal, unit: "BIGHA" | "ACRE", district: District) {
+export function toAcres(area: Prisma.Decimal, unit: "BIGHA" | "ACRE", district: District) {
   const acresPerUnit = unit === "ACRE" ? new Prisma.Decimal(1) : district.acresPerBigha;
   const areaAcres = area.mul(acresPerUnit).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
   if (areaAcres.isZero()) throw new ApiError(422, "AREA_TOO_SMALL", "The field must be at least 0.01 acre.");
@@ -30,7 +30,7 @@ function toAcres(area: Prisma.Decimal, unit: "BIGHA" | "ACRE", district: Distric
 
 export function addField(farmer: FarmerDetails, body: z.infer<typeof fieldBody>) {
   const area = toAcres(new Prisma.Decimal(body.input_area), body.unit === "acre" ? "ACRE" : "BIGHA", farmer.district);
-  return db.field.create({ data: { farmerId: farmer.id, crop: body.crop, ...area } });
+  return db.field.create({ data: { farmerId: farmer.id, name: body.name, crop: body.crop, ...area } });
 }
 
 /** Only a new area or unit is converted again. A new crop keeps the saved factor. */
@@ -42,7 +42,7 @@ export function changeField(farmer: FarmerDetails, fieldId: number, body: z.infe
   const changed = unit !== field.unit || !area.equals(field.inputArea);
   return db.field.update({
     where: { id: field.id },
-    data: { crop: body.crop, ...(changed && toAcres(area, unit, farmer.district)) },
+    data: { name: body.name, crop: body.crop, ...(changed && toAcres(area, unit, farmer.district)) },
   });
 }
 
@@ -55,6 +55,7 @@ export const publicDistrict = (d: District) => ({
 });
 export const publicField = (f: Field) => ({
   id: f.id,
+  name: f.name,
   crop: f.crop,
   input_area: f.inputArea.toString(),
   unit: f.unit.toLowerCase(),

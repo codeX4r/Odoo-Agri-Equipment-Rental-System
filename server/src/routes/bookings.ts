@@ -4,33 +4,49 @@ import { db } from "../db.js";
 import type { BookingStatus, Prisma } from "../generated/prisma/client.js";
 import { ApiError } from "../lib/errors.js";
 import { once } from "../lib/idempotency.js";
-import { day, dayEnd, dayStart, quantity, pageQuery, paged, id as recordId, toDate } from "../lib/input.js";
+import { day, dayEnd, dayStart, quantity, pageQuery, paged, id as recordId, text, toDate } from "../lib/input.js";
+import { billSummary } from "../lib/invoices.js";
+import { dropNotices } from "../lib/notices.js";
 import { currentAuth, requireRole } from "../lib/session.js";
-import { FIELD_WORK, bookingParts, bookingView, jobParts, jobView, lockBooking, meteredMachine, visibleTo } from "../lib/work.js";
+import { FIELD_WORK, bookingParts, bookingView, jobParts, jobView, lockBooking, meteredMachine, saveMeter, visibleTo } from "../lib/work.js";
 
-/** Assigned work. Creating and scheduling bookings belongs to dispatch, which is not built yet. */
+/** Finding bookings and starting work. dispatch.ts creates and schedules them. */
 export const bookingsRouter = Router();
 
 const listQuery = z.object({
   date: day.optional(),
+  from: day.optional(), // first and last day of a period
+  to: day.optional(),
+  search: text.optional(), // farmer, village or booking number
+  newest: z.literal("true").optional(),
+  late: z.literal("true").optional(), // the planned time is over and nobody started
   status: z.enum(["queued", "scheduled", "in_progress", "completed", "cancelled"])
     .transform((s) => s.toUpperCase() as BookingStatus).optional(),
   operator_id: recordId.optional(),
+  equipment_id: recordId.optional(),
   ...pageQuery.shape,
 });
 
 bookingsRouter.get("/", requireRole(...FIELD_WORK), async (req, res) => {
-  const { date, status, operator_id, cursor, limit } = listQuery.parse(req.query);
+  const { date, from, to, search, newest, late, status, operator_id, equipment_id, cursor, limit } = listQuery.parse(req.query);
   const filters: Prisma.BookingWhereInput[] = [visibleTo(currentAuth(req).user)]; // the filters below can only narrow this
   if (status) filters.push({ status });
   if (operator_id) filters.push({ slots: { some: { active: true, resource: { operatorId: operator_id } } } });
+  if (equipment_id) filters.push({ slots: { some: { active: true, resource: { equipmentId: equipment_id } } } });
   if (date) {
     filters.push({ OR: [{ startAt: { gte: dayStart(date), lt: dayEnd(date) } }, { startAt: null, requestedDate: toDate(date) }] });
+  }
+  if (late) filters.push({ status: "SCHEDULED", endAt: { lt: new Date() } });
+  if (from || to) filters.push({ startAt: { ...(from && { gte: dayStart(from) }), ...(to && { lt: dayEnd(to) }) } });
+  if (search) {
+    const contains = { contains: search, mode: "insensitive" } as const;
+    const number = /^(?:bk-?)?(\d{1,9})$/i.exec(search)?.[1];
+    filters.push({ OR: [{ field: { farmer: { OR: [{ name: contains }, { village: contains }] } } }, ...(number ? [{ id: Number(number) }] : [])] });
   }
   const rows = await db.booking.findMany({
     where: { AND: filters },
     include: bookingParts,
-    orderBy: [{ receivedAt: "asc" }, { id: "asc" }],
+    orderBy: newest ? { id: "desc" } : [{ receivedAt: "asc" }, { id: "asc" }],
     take: limit + 1,
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
   });
@@ -42,10 +58,11 @@ bookingsRouter.get("/:id/work", requireRole(...FIELD_WORK), async (req, res) => 
   const id = recordId.parse(req.params.id);
   const found = await db.booking.findFirst({
     where: { id, ...visibleTo(currentAuth(req).user) },
-    include: { ...bookingParts, job: { include: jobParts } },
+    include: { ...bookingParts, job: { include: { ...jobParts, invoiceLines: { where: { active: true }, include: { invoice: true } } } } },
   });
   if (!found) throw new ApiError(404, "NOT_FOUND", "Booking not found.");
-  res.json({ booking: bookingView(found), job: found.job && jobView(found.job) });
+  const bill = found.job?.invoiceLines[0]?.invoice;
+  res.json({ booking: bookingView(found), job: found.job && jobView(found.job), bill: bill ? billSummary(bill) : null });
 });
 
 const startBody = z.strictObject({ meter_start: quantity(7) });
@@ -72,8 +89,9 @@ bookingsRouter.post("/:id/jobs", requireRole(...FIELD_WORK), async (req, res) =>
         const last = machine.meterHours.toFixed(2);
         throw new ApiError(422, "METER_TOO_LOW", `The last reading for ${machine.code} was ${last}.`, { last_reading: last });
       }
-      await tx.equipment.update({ where: { id: machineId }, data: { meterHours: body.meter_start } });
+      await saveMeter(tx, machineId, body.meter_start);
       await tx.booking.update({ where: { id }, data: { status: "IN_PROGRESS" } });
+      await dropNotices(tx, { bookingId: id });
       return jobView(await tx.job.create({
         data: { bookingId: id, equipmentId: machineId, meterStart: body.meter_start, startedById: user.id },
         include: jobParts,

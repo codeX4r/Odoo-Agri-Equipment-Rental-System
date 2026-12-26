@@ -15,10 +15,28 @@ const problems: Record<string, Words> = {
   IDLE_TOO_LONG: ['Time lost cannot be more than the hours on the meter.', 'खोया समय मीटर के घंटों से ज़्यादा नहीं हो सकता।'],
   ACRES_REQUIRED: ['Enter the acres done.', 'कितने एकड़ काम हुआ, लिखें।'],
   LEAVE_OVERLAP: ['Leave is already requested for some of these days.', 'इनमें से कुछ दिनों की छुट्टी पहले ही माँगी गई है।'],
-  PAST_DATE: ['Leave cannot start in the past.', 'छुट्टी बीते दिन से शुरू नहीं हो सकती।'],
+  PAST_DATE: ['This day or time has already passed.', 'यह दिन या समय बीत चुका है।'],
   PHONE_KNOWN: ['This phone number is already saved with us. Call the office to connect your account.', 'यह नंबर हमारे पास पहले से है। खाता जोड़ने के लिए दफ़्तर में फ़ोन करें।'],
   ALREADY_EXISTS: ['This is already saved. Check the phone number or the name.', 'यह पहले से सहेजा हुआ है। फ़ोन नंबर या नाम जाँचें।'],
+  RESOURCE_BUSY: ['A machine or operator is not free at this time. Nothing was saved. Choose again.', 'कोई मशीन या ऑपरेटर इस समय खाली नहीं है। कुछ सहेजा नहीं गया। फिर चुनें।'],
+  WRONG_RESOURCES: ['Choose one of each machine, and an operator.', 'हर तरह की एक मशीन और एक ऑपरेटर चुनें।'],
+  BAD_TIME: ['The end must be after the start.', 'ख़त्म होने का समय शुरू के बाद का होना चाहिए।'],
+  REASON_REQUIRED: ['Someone asked earlier. Write why this one goes first.', 'किसी और ने पहले माँगा था। इन्हें पहले देने का कारण लिखें।'],
+  REFERENCE_USED: ['This UPI reference is already recorded.', 'यह UPI नंबर पहले से दर्ज है।'],
+  MACHINE_BOOKED: ['This machine has booked work. Move it first.', 'इस मशीन पर काम बुक है। पहले उसे हटाएँ।'],
+  OPERATOR_BOOKED: ['This operator has work on these days. Move it first.', 'इन दिनों ऑपरेटर का काम तय है। पहले उसे हटाएँ।'],
+  TOOL_OUT: ['This tool is already with a farmer.', 'यह औज़ार किसी किसान के पास है।'],
+  TOOL_IN_REPAIR: ['This tool is being repaired.', 'यह औज़ार मरम्मत में है।'],
+  ALREADY_REPORTED: ['This machine is already with the mechanic.', 'यह मशीन पहले से मैकेनिक के पास है।'],
+  AMOUNT_CHANGED: ['The amount changed meanwhile. Check the new one and try again.', 'इस बीच रकम बदल गई। नई रकम देखकर फिर कोशिश करें।'],
+  NOTHING_TO_PAY: ['This operator has no unpaid work.', 'इस ऑपरेटर का कोई वेतन बाकी नहीं है।'],
+  TOO_MANY_REQUESTS: ['You already have 10 open requests. We will call you soon.', 'आपके 10 अनुरोध पहले से खुले हैं। हम जल्द फ़ोन करेंगे।'],
+  WRONG_STATUS: ['This has already changed. The latest details are shown now.', 'इसमें बदलाव हो चुका है। अब नई जानकारी दिख रही है।'],
+  BILL_HAS_PAYMENTS: ['Money was received for this bill. Cancel the payments first.', 'इस बिल पर पैसे मिल चुके हैं। पहले भुगतान रद्द करें।'],
+  BILL_CANCELLED: ['This bill is cancelled.', 'यह बिल रद्द है।'],
+  NO_CASH: ['This operator carries no cash now.', 'इस ऑपरेटर के पास अभी नकद नहीं है।'],
   AREA_TOO_SMALL: ['The field must be at least 0.01 acre.', 'खेत कम से कम 0.01 एकड़ का होना चाहिए।'],
+  ROWS_TO_CORRECT: ['Nothing was saved. Correct the rows marked in red.', 'कुछ सहेजा नहीं गया। लाल निशान वाली पंक्तियाँ ठीक करें।'],
   INVALID_INPUT: ['Please check what you typed.', 'कृपया लिखी हुई जानकारी जाँचें।'],
 }
 
@@ -41,12 +59,6 @@ export function Problem({ error }: { error: unknown }) {
       {detail ? `${language === 'hi' ? 'नहीं हुआ: ' : ''}${detail}` : t(...known)}
     </p>
   )
-}
-
-/** Marks one part of a page that is not connected yet, when the rest of the page shows real records. */
-export function SampleTag() {
-  const { t } = useStaff()
-  return <span className="rounded-full bg-amber px-2 py-0.5 text-xs font-semibold">{t('Sample data', 'नमूना डेटा')}</span>
 }
 
 /** Shown until the first answer arrives. */

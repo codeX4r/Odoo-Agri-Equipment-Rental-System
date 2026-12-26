@@ -6,9 +6,12 @@ export type Session = { user: SessionUser; csrf_token: string }
 /** `code` is the server's error code, or UNREACHABLE when there was no usable answer. */
 export class ApiError extends Error {
   readonly code: string
-  constructor(code: string, message = code) {
+  /** For a list, what is wrong in each row. Rows count from 1. */
+  readonly rows: { row: number; message: string }[]
+  constructor(code: string, message = code, rows: { row: number; message: string }[] = []) {
     super(message)
     this.code = code
+    this.rows = rows
   }
 }
 
@@ -32,5 +35,5 @@ export async function api<Result>(method: string, path: string, body?: unknown, 
   if (response?.ok) return answer
   const problem = answer?.error
   if (problem?.code === 'NOT_SIGNED_IN') signedOut()
-  throw new ApiError(problem?.code ?? 'UNREACHABLE', problem?.fields?.[0] ? `${problem.message} ${problem.fields[0].message}` : problem?.message)
+  throw new ApiError(problem?.code ?? 'UNREACHABLE', problem?.fields?.[0] ? `${problem.message} ${problem.fields[0].message}` : problem?.message, problem?.problems)
 }

@@ -1,129 +1,156 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { formatRupees } from '../../rates'
-import { billJob, finishJob, nextId } from '../actions'
-import type { Job } from '../data'
-import { billOf, bookingOf, farmerOf, fieldOf, hoursBetween } from '../rules'
-import { acres, clock, managerPath, plural, useStaff } from '../staff'
-import { DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, Status, Tabs, TextButton, TextLink } from '../ui'
+import { formatMoney } from '../../rates'
+import { named, useDates, useLoad, useSend } from '../live'
+import { Problem, Waiting } from '../liveUi'
+import { machinesOf, meterText, operatorOf } from '../operator/work'
+import { managerPath, useStaff } from '../staff'
+import { Button, DataTable, Facts, Input, PageHead, Panel, PanelTitle, StaffForm, Status, Tabs, TextButton, TextLink } from '../ui'
+import type { Invoice, JobList, OfficeJob } from './office'
 
-function ReviewJob({ job }: { job: Job }) {
-  const { data, save, t, label } = useStaff()
+/** All approved work of one farmer goes on one bill. */
+function ReadyToBill({ jobs, onChanged }: { jobs: OfficeJob[]; onChanged: () => void }) {
+  const { t, label } = useStaff()
+  const { date } = useDates()
   const navigate = useNavigate()
-  const [idle, setIdle] = useState(String(job.idle_hours))
-  const booking = bookingOf(data, job.booking_id)
-  const fuel = data.fuel.filter((entry) => entry.job === `J-${job.id}`)
-  const fieldAcres = fieldOf(data, booking.field_id).area_acres
-  const { meterHours, basis, quantity, rate, total } = billOf(data, job, Number(idle))
+  const { send, busy, failure } = useSend()
+  const { farmer } = jobs[0].booking
+  const total = jobs.reduce((sum, { job }) => sum + Number(job.billing!.amount), 0)
 
-  function approve({ approved_by, reason }: Record<string, string>) {
-    const invoiceId = nextId(data.invoices)
-    const who = approved_by === 'farmer' ? 'Farmer agreed' : 'Manager decision'
-    const next = billJob(data, job.id, { idle_hours: Number(idle), reason, approved_by: approved_by as 'farmer' | 'manager' })
-    save(next, ['Approved work and made bill', 'काम मंज़ूर किया, बिल बनाया'], `INV-${invoiceId}`, `J-${job.id}, idle ${idle} h. ${who}: ${reason}`)
-    navigate(managerPath(`invoices/${invoiceId}`))
+  async function bill() {
+    const invoice = await send<Invoice>('/invoices', { job_ids: jobs.map(({ id }) => id) })
+    if (invoice) navigate(managerPath(`invoices/${invoice.id}`))
+    else onChanged()
+  }
+
+  const [fixing, setFixing] = useState<number | null>(null)
+  const wrong = jobs.find(({ id }) => id === fixing)
+  async function correct({ actual_acres, idle_hours, reason }: Record<string, string>) {
+    if (await send(`/jobs/${fixing}/correct`, { actual_acres, idle_hours, reason }, { version: wrong!.job.version })) setFixing(null)
+    onChanged()
   }
 
   return (
     <Panel index={1}>
-      <PanelTitle action={<Status value={job.status} />}>
-        J-{job.id} · {farmerOf(data, booking.farmer_id).name} · {label(booking.service)}
+      <PanelTitle
+        action={
+          <Button disabled={busy} onClick={bill}>
+            {t(`Make bill, ${formatMoney(String(total))}`, `बिल बनाएँ, ${formatMoney(String(total))}`)}
+          </Button>
+        }
+      >
+        {farmer.name}, {farmer.village}
       </PanelTitle>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Facts
-          items={[
-            [t('Meter', 'मीटर'), `${job.meter_start.toFixed(1)} – ${job.meter_end!.toFixed(1)} (${t(plural(meterHours, 'hour'), `${meterHours} घंटे`)})`],
-            [t('Idle time', 'रुका समय'), t(plural(job.idle_hours!, 'hour'), `${job.idle_hours} घंटे`)],
-            [t('Area done', 'कितना काम'), t(`${acres(job.actual_acres!)} acres of a ${acres(fieldAcres)} acre field`, `${acres(fieldAcres)} एकड़ के खेत में ${acres(job.actual_acres!)} एकड़`)],
-            [t('Diesel', 'डीज़ल'), fuel.length ? `${fuel.reduce((litres, entry) => litres + entry.litres, 0)} ${t('litres', 'लीटर')}` : '-'],
-            [t('Machine and operator', 'मशीन और ऑपरेटर'), `${booking.tractor}, ${booking.operator}`],
-          ]}
-        />
-        <div>
-          <StaffForm submit={t('Approve and make bill', 'मंज़ूर करें और बिल बनाएँ')} onSubmit={approve}>
-            <Input name="idle_hours" type="number" label={t('Idle hours to take off', 'कितने घंटे घटाने हैं')} value={idle} onChange={setIdle} min={0} max={meterHours} step={0.1} />
-            <Input
-              name="approved_by"
-              label={t('Approved by', 'किसने मंज़ूर किया')}
-              options={[
-                { value: 'farmer', label: t('Farmer agreed', 'किसान सहमत है') },
-                { value: 'manager', label: t('Manager decides the dispute', 'मैनेजर का फ़ैसला') },
-              ]}
-            />
-            <div className="@md:col-span-2">
-              <Input name="reason" label={t('Reason', 'कारण')} hint={t('A manager decision is never recorded as farmer consent.', 'मैनेजर का फ़ैसला किसान की सहमति नहीं माना जाता।')} />
-            </div>
-            <p className="rounded-lg bg-amber/50 px-3 py-2.5 font-semibold @md:col-span-2" aria-live="polite">
-              {t(plural(quantity, basis), `${quantity} ${label(basis)}`)} × {formatRupees(rate)} = {formatRupees(total)}
-            </p>
+      <DataTable
+        rows={jobs}
+        rowKey={({ id }) => id}
+        columns={[
+          { label: t('Job', 'काम नंबर'), value: ({ id }) => `J-${id}` },
+          { label: t('Work', 'काम'), value: ({ booking }) => label(booking.service) },
+          { label: t('Done', 'कब हुआ'), value: ({ booking }) => (booking.start_at ? date(booking.start_at) : '-') },
+          { label: t('Quantity', 'मात्रा'), value: ({ job }) => `${Number(job.billing!.quantity)} ${label(job.billing!.basis === 'acre' ? 'acres' : 'hours')}`, right: true },
+          { label: t('Rate', 'दर'), value: ({ job }) => formatMoney(job.billing!.rate), right: true },
+          { label: t('Amount', 'रकम'), value: ({ job }) => formatMoney(job.billing!.amount), right: true },
+        ]}
+        actions={({ id }) => <TextButton onClick={() => setFixing(id)}>{t('Correct', 'सुधारें')}</TextButton>}
+      />
+      {wrong && (
+        <div className="my-4 rounded-card border border-dashed border-ink p-4">
+          <p className="mb-3 text-sm font-semibold">{t(`Correct J-${wrong.id}. Tell the farmer first, because they agreed to the old numbers.`, `J-${wrong.id} सुधारें। पहले किसान को बताएँ, क्योंकि उन्होंने पुराने अंकों पर हाँ कहा था।`)}</p>
+          <StaffForm key={wrong.id} submit={t('Save correction', 'सुधार सहेजें')} busy={busy} onSubmit={correct} onCancel={() => setFixing(null)}>
+            <Input name="actual_acres" type="number" label={t('Acres done', 'कितने एकड़')} defaultValue={Number(wrong.job.actual_acres)} min={0} step={0.01} />
+            <Input name="idle_hours" type="number" label={t('Hours not to charge', 'जिन घंटों का पैसा नहीं लगेगा')} defaultValue={Number(wrong.job.approved_idle_hours)} min={0} step={0.01} />
+            <Input name="reason" label={t('Reason', 'कारण')} maxLength={500} />
           </StaffForm>
         </div>
-      </div>
+      )}
+      <Problem error={failure} />
     </Panel>
   )
 }
 
-function FinishJob({ job, onDone }: { job: Job; onDone: () => void }) {
-  const { data, save, t } = useStaff()
-  const booking = bookingOf(data, job.booking_id)
-  const [end, setEnd] = useState('')
-
-  function finish({ acres: done, idle }: Record<string, string>) {
-    const readings = { meter_end: Number(end), idle_hours: Number(idle), actual_acres: Number(done) }
-    save(finishJob(data, job.id, readings), ['Finished job', 'काम पूरा किया'], `J-${job.id}`, `Meter ${end}, idle ${idle} h, ${done} acres`)
-    onDone()
-  }
+/** The farmer normally answers on the operator's phone. Staff can record an answer given by call. */
+function WaitingJob({ item, onChanged }: { item: OfficeJob; onChanged: () => void }) {
+  const { t, label } = useStaff()
+  const { send, busy, failure } = useSend()
+  const { booking, job } = item
 
   return (
-    <Panel>
-      <PanelTitle>
-        {t('Finish', 'पूरा करें')} J-{job.id} · {farmerOf(data, booking.farmer_id).name}
+    <Panel index={1}>
+      <PanelTitle action={<Status value={named(job.status)} />}>
+        J-{job.id} · {booking.farmer.name} · {label(booking.service)}
       </PanelTitle>
-      <StaffForm submit={t('Send for approval', 'मंज़ूरी के लिए भेजें')} onSubmit={finish} onCancel={onDone}>
-        <Input name="end" type="number" label={t('End meter', 'आख़िरी मीटर')} value={end} onChange={setEnd} min={job.meter_start} step={0.1} hint={t(`Started at ${job.meter_start}`, `${job.meter_start} से शुरू`)} />
-        <Input name="acres" type="number" label={t('Acres done', 'कितने एकड़')} min={0.1} defaultValue={fieldOf(data, booking.field_id).area_acres} />
-        <Input name="idle" type="number" label={t('Idle hours', 'रुके घंटे')} min={0} max={end ? Math.max(0, hoursBetween(job.meter_start, Number(end))) : undefined} defaultValue={0} />
-      </StaffForm>
+      <Facts
+        items={[
+          [t('Meter', 'मीटर'), meterText(job, label('hours'))],
+          [t('Hours lost', 'खोया समय'), `${job.idle_hours} ${job.idle_reason ?? ''}`],
+          [t('Area done', 'कितना काम'), t(`${job.actual_acres} acres of a ${booking.field.area_acres} acre field`, `${booking.field.area_acres} एकड़ के खेत में ${job.actual_acres} एकड़`)],
+          [t('Diesel', 'डीज़ल'), `${Number(item.litres)} L`],
+          [t('Machine and operator', 'मशीन और ऑपरेटर'), `${machinesOf(booking)}, ${operatorOf(booking)}`],
+          [t('Amount', 'रकम'), formatMoney(job.billing!.amount)],
+        ]}
+      />
+      {job.status === 'disputed' ? (
+        <p className="mt-3 text-sm">
+          “{job.dispute_reason}” <TextLink to={managerPath('approvals')}>{t('Settle the dispute', 'विवाद सुलझाएँ')}</TextLink>
+        </p>
+      ) : (
+        <div className="mt-4 space-y-3">
+          <Button
+            look="plain"
+            disabled={busy}
+            onClick={async () => {
+              await send(`/jobs/${job.id}/approve`, { farmer_confirmed: true }, { version: job.version })
+              onChanged()
+            }}
+          >
+            {t('The farmer agreed on a call', 'किसान ने फ़ोन पर हाँ कहा')}
+          </Button>
+          <Problem error={failure} />
+        </div>
+      )}
     </Panel>
   )
 }
 
+const tabs = ['approved', 'awaiting_approval', 'disputed', 'running', 'invoiced'] as const
+
 export function JobsPage() {
-  const { data, t, label } = useStaff()
-  const [tab, setTab] = useState('Awaiting approval')
-  const [finishing, setFinishing] = useState<number | null>(null)
-  const jobs = data.jobs.filter((job) => job.status === tab)
-  const count = (status: string) => data.jobs.filter((job) => job.status === status).length
-  const finishingJob = jobs.find((job) => job.id === finishing)
+  const { t, label } = useStaff()
+  const { when } = useDates()
+  const [tab, setTab] = useState<(typeof tabs)[number]>('approved')
+  const { data, error, reload } = useLoad<JobList>(`/jobs?status=${tab}&limit=100`)
+  const jobs = data?.items ?? []
+  const farmers = [...new Set(jobs.map(({ booking }) => booking.farmer.id))]
 
   return (
     <>
-      <PageHead title={t('Jobs', 'काम')} body={t('Check what the operator recorded before it is billed', 'बिल से पहले ऑपरेटर का दर्ज काम जाँचें')} />
-      <Tabs value={tab} onChange={setTab} options={['Awaiting approval', 'Running', 'Invoiced'].map((value) => ({ value, label: label(value), count: count(value) }))} />
-      {tab === 'Awaiting approval' && jobs.length > 0 ? (
-        jobs.map((job) => <ReviewJob key={job.id} job={job} />)
+      <PageHead title={t('Jobs', 'काम')} body={t('Work the operators recorded. Only approved work can be billed.', 'ऑपरेटरों का दर्ज काम। बिल सिर्फ़ मंज़ूर काम का बनता है।')} />
+      <Tabs value={tab} onChange={setTab} options={tabs.map((value) => ({ value, label: value === 'approved' ? t('Ready to bill', 'बिल के लिए तैयार') : label(named(value)), count: data && (data.counts[value] ?? 0) }))} />
+      {!data ? (
+        <Waiting error={error} reload={reload} />
+      ) : jobs.length === 0 ? (
+        <Panel>{t('Nothing here now.', 'अभी यहाँ कुछ नहीं है।')}</Panel>
+      ) : tab === 'approved' ? (
+        farmers.map((id) => <ReadyToBill key={id} jobs={jobs.filter(({ booking }) => booking.farmer.id === id)} onChanged={reload} />)
+      ) : tab === 'awaiting_approval' || tab === 'disputed' ? (
+        jobs.map((item) => <WaitingJob key={item.id} item={item} onChanged={reload} />)
       ) : (
-        <>
-          {finishingJob && <FinishJob key={finishingJob.id} job={finishingJob} onDone={() => setFinishing(null)} />}
-          <Panel key={tab} index={1}>
-            <DataTable
-              rows={jobs}
-              rowKey={(job) => job.id}
-              columns={[
-                { label: t('Farmer', 'किसान'), value: (job) => farmerOf(data, bookingOf(data, job.booking_id).farmer_id).name },
-                { label: t('Job', 'काम नंबर'), value: (job) => `J-${job.id}` },
-                { label: t('Work', 'काम'), value: (job) => label(bookingOf(data, job.booking_id).service) },
-                { label: t('Machines', 'मशीनें'), value: (job) => [bookingOf(data, job.booking_id).tractor, bookingOf(data, job.booking_id).drill, bookingOf(data, job.booking_id).operator].filter(Boolean).join(', ') },
-                { label: t('Planned time', 'तय समय'), value: (job) => `${clock(bookingOf(data, job.booking_id).start)}–${clock(bookingOf(data, job.booking_id).end)}` },
-                { label: t('Start meter', 'शुरुआती मीटर'), value: (job) => job.meter_start.toFixed(1), right: true },
-              ]}
-              actions={(job) => {
-                const invoice = data.invoices.find((item) => item.job_id === job.id)
-                return invoice ? <TextLink to={managerPath(`invoices/${invoice.id}`)}>INV-{invoice.id}</TextLink> : <TextButton onClick={() => setFinishing(job.id)}>{t('Finish', 'पूरा करें')}</TextButton>
-              }}
-            />
-          </Panel>
-        </>
+        <Panel key={tab} index={1}>
+          <DataTable
+            rows={jobs}
+            rowKey={({ id }) => id}
+            columns={[
+              { label: t('Job', 'काम नंबर'), value: ({ id }) => `J-${id}` },
+              { label: t('Farmer', 'किसान'), value: ({ booking }) => booking.farmer.name },
+              { label: t('Work', 'काम'), value: ({ booking }) => label(booking.service) },
+              { label: t('Machines', 'मशीनें'), value: ({ booking }) => booking.resources.map(({ name }) => name).join(', '), wrap: true },
+              { label: t('Planned', 'तय समय'), value: ({ booking }) => when(booking.start_at) },
+              { label: t('Meter', 'मीटर'), value: ({ job }) => (job.meter_end ? meterText(job, label('hours')) : job.meter_start), right: true },
+            ]}
+            actions={({ booking, invoice_id }) => (invoice_id ? <TextLink to={managerPath(`invoices/${invoice_id}`)}>INV-{invoice_id}</TextLink> : <TextLink to={managerPath(`bookings/${booking.id}`)}>BK-{booking.id}</TextLink>)}
+          />
+        </Panel>
       )}
     </>
   )

@@ -1,5 +1,5 @@
 import { MotionConfig } from 'motion/react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { content, type Language } from './content'
 import { LandingPage } from './pages/LandingPage'
@@ -7,6 +7,7 @@ import { PasswordPage } from './pages/PasswordPage'
 import { RequestPage } from './pages/RequestPage'
 import { SignInPage } from './pages/SignInPage'
 import { StaffStore } from './portal/StaffStore'
+import { useSavedLanguage } from './savedLanguage'
 import { RequireRole, SessionProvider } from './SessionProvider'
 import { Footer } from './sections/Footer'
 import { Header } from './sections/Header'
@@ -48,8 +49,8 @@ function PublicLayout({ language, onSwitchLanguage }: PublicLayoutProps) {
 }
 
 export default function App() {
-  // Farmers start in Hindi. Staff pages start in English and keep their own choice in StaffStore.
-  const [language, setLanguage] = useState<Language>('hi')
+  // Farmers start in Hindi. Staff pages start in English. Both choices are remembered.
+  const [language, setLanguage] = useSavedLanguage('language', 'hi')
   const text = content[language]
 
   return (

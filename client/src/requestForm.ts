@@ -51,3 +51,21 @@ export function validateRequest(form: RequestForm, today: string): RequestErrors
 
   return errors
 }
+
+const machineNames: Record<string, string> = { seedDrill: 'seed_drill', strawReaper: 'straw_reaper' }
+
+/** The checked form as the server wants it. */
+export function toRequest(form: RequestForm) {
+  const crop = form.crop[0].toUpperCase() + form.crop.slice(1)
+  return {
+    name: form.name.trim(),
+    phone: parsePhone(form.phone),
+    village: form.village.trim(),
+    district: form.district,
+    machine: machineNames[form.machine] ?? form.machine,
+    wanted_date: form.date,
+    is_group: form.isGroup,
+    ...(form.note.trim() && { note: form.note.trim() }),
+    ...(needsField(form.machine) && { crop, input_area: String(parseFieldSize(form.fieldSize)), unit: form.unit }),
+  }
+}

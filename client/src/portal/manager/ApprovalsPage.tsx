@@ -4,7 +4,7 @@ import { formatRupees } from '../../rates'
 import { useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import type { Leave } from '../operator/LeavePage'
-import { photoUrl, type Booking, type Job, type Page, type Work } from '../operator/work'
+import { meterText, photoUrl, type Booking, type Job, type Page, type Work } from '../operator/work'
 import { useStaff } from '../staff'
 import { DataTable, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, TextButton } from '../ui'
 
@@ -12,7 +12,7 @@ import { DataTable, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, 
 async function loadDisputes() {
   const { items } = await api<Page<Booking>>('GET', '/bookings?status=in_progress&limit=100')
   const works = await Promise.all(items.map(({ id }) => api<Work>('GET', `/bookings/${id}/work`)))
-  return works.filter((work): work is { booking: Booking; job: Job } => work.job?.status === 'disputed')
+  return works.filter((work): work is Work & { job: Job } => work.job?.status === 'disputed')
 }
 
 /** Real answers to operators, saved on the server. */
@@ -77,7 +77,7 @@ export function ApprovalsPage() {
             items={[
               [t('Farmer says', 'किसान ने कहा'), job.dispute_reason],
               [t('Work', 'काम'), `${label(booking.service)}, ${booking.meter?.equipment ?? ''}`],
-              [t('Meter', 'मीटर'), `${job.meter_start} - ${job.meter_end}`],
+              [t('Meter', 'मीटर'), meterText(job, label('hours'))],
               [t('Acres done', 'एकड़'), job.actual_acres],
               [t('Hours lost, as reported', 'बताया गया खोया समय'), `${job.idle_hours} ${job.idle_reason ?? ''}`],
               [t('Amount now', 'अभी की रकम'), formatRupees(Number(job.billing?.amount))],
@@ -87,9 +87,10 @@ export function ApprovalsPage() {
           <StaffForm
             submit={t('Settle and approve', 'सुलझाएँ और मंज़ूर करें')}
             busy={busy}
-            onSubmit={({ idle_hours, reason }) => answer(`/jobs/${job.id}/resolve-dispute`, { idle_hours, reason }, t('Dispute settled.', 'विवाद सुलझ गया।'), job.version)}
+            onSubmit={({ idle_hours, actual_acres, reason }) => answer(`/jobs/${job.id}/resolve-dispute`, { idle_hours, actual_acres, reason }, t('Dispute settled.', 'विवाद सुलझ गया।'), job.version)}
           >
             <Input name="idle_hours" type="number" label={t('Hours not to charge', 'जिन घंटों का पैसा नहीं लगेगा')} defaultValue={job.idle_hours ?? 0} min={0} step={0.01} />
+            <Input name="actual_acres" type="number" label={t('Acres agreed', 'तय एकड़')} defaultValue={job.actual_acres ?? 0} min={0} step={0.01} />
             <Input name="reason" label={t('What was agreed?', 'क्या तय हुआ?')} maxLength={500} />
           </StaffForm>
         </Panel>

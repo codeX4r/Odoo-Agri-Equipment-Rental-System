@@ -1,116 +1,167 @@
 import { useState } from 'react'
-import type { Machine } from '../data'
-import { toolKind, toolsInStore } from '../rules'
-import { useStaff } from '../staff'
-import { Button, DataTable, Input, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton } from '../ui'
+import { named, useLoad, useSend } from '../live'
+import { Problem, Waiting } from '../liveUi'
+import type { Machine } from '../manager/office'
+import type { Tool } from '../manager/tools'
+import { managerPath, useStaff } from '../staff'
+import { Button, DataTable, Input, PageHead, Panel, PanelTitle, StaffForm, Tabs, TextButton, TextLink } from '../ui'
 
-const emptySeason = { jobs: 0, worked: 0, available: 0, income: 0, diesel: 0, repairs: 0, wages: 0 }
+const statusLabels = { available: 'Available', working: 'Working', breakdown: 'Breakdown', in_repair: 'In workshop', out_of_use: 'Out of use' }
 
-export function EquipmentPage() {
-  const { data, save, t, label } = useStaff()
-  const [tab, setTab] = useState<'machines' | 'drills' | 'tools'>('machines')
+function AddMachine({ onSaved, onCancel }: { onSaved: () => void; onCancel: () => void }) {
+  const { t, label } = useStaff()
+  const { send, busy, failure } = useSend()
+  const [kind, setKind] = useState('tractor')
+  const hasEngine = kind !== 'seed_drill'
+
+  return (
+    <Panel>
+      <PanelTitle>{t('Add machine', 'मशीन जोड़ें')}</PanelTitle>
+      <StaffForm
+        submit={t('Save machine', 'मशीन सहेजें')}
+        busy={busy}
+        onCancel={onCancel}
+        onSubmit={async (values) => {
+          if (await send('/equipment', values)) onSaved()
+        }}
+      >
+        <Input name="code" label={t('Code', 'कोड')} hint={t('Letters, numbers and dashes, such as T-09.', 'अंग्रेज़ी अक्षर, अंक और डैश, जैसे T-09।')} maxLength={40} />
+        <Input name="kind" label={t('Type', 'प्रकार')} value={kind} onChange={setKind} options={['tractor', 'seed_drill', 'harvester', 'straw_reaper'].map((value) => ({ value, label: label(value) }))} />
+        {hasEngine && <Input name="meter_hours" type="number" label={t('Engine hours', 'इंजन के घंटे')} min={0} step={0.1} defaultValue={0} />}
+        {hasEngine && <Input name="next_service_hours" type="number" label={t('Next service at (hours)', 'अगली सर्विस (घंटे)')} min={1} step={0.1} defaultValue={250} />}
+      </StaffForm>
+      <div className="mt-4">
+        <Problem error={failure} />
+      </div>
+    </Panel>
+  )
+}
+
+function Tools() {
+  const { t, label } = useStaff()
+  const { data, error, reload } = useLoad<{ items: Tool[] }>('/tools')
+  const { send, busy, failure } = useSend()
   const [adding, setAdding] = useState(false)
-  const [problem, setProblem] = useState('')
-  const { machines, drills } = data
-  const tools = [...data.tools.battery_sprayers, ...data.tools.water_pumps]
-  const inStore = toolsInStore(data)
-  const drillsInUse = data.bookings.filter((booking) => booking.status === 'In progress').map((booking) => booking.drill)
-  const bookingsAhead = (machine: Machine) => data.bookings.filter((booking) => booking.tractor === machine.code && booking.status === 'Scheduled').map((booking) => `BK-${booking.id}`)
-
-  function setStatus(machine: Machine, newStatus: string) {
-    const ahead = bookingsAhead(machine)
-    const next = machines.map((item) => (item === machine ? { ...item, status: newStatus } : item))
-    const action: [string, string] = newStatus === 'Available' ? ['Returned to use', 'फिर से उपयोग में'] : ['Took out of use', 'उपयोग से हटाया']
-    save({ ...data, machines: next }, action, machine.code, ahead.length ? `Booked ahead: ${ahead.join(', ')}` : '')
-  }
-
-  function add({ code, kind, meter, service }: Record<string, string>) {
-    const name = code.toUpperCase()
-    if (machines.some((machine) => machine.code === name)) return setProblem(t(`${name} already exists.`, `${name} पहले से है।`))
-    const machine = { code: name, kind, meter: Number(meter), next_service: Number(service), status: 'Available', season: emptySeason }
-    save({ ...data, machines: [...machines, machine] }, ['Added machine', 'मशीन जोड़ी'], name, kind)
-    setAdding(false)
-  }
+  if (!data) return <Waiting error={error} reload={reload} />
 
   return (
     <>
-      <PageHead title={t('Equipment', 'मशीनें')} body={t('Machines, seed drills and small tools', 'मशीनें, सीड ड्रिल और छोटे औज़ार')}>
-        <Button onClick={() => setAdding(true)}>{t('Add machine', 'मशीन जोड़ें')}</Button>
+      <PanelTitle
+        action={
+          <Button look="plain" onClick={() => setAdding(true)}>
+            {t('Add tool', 'औज़ार जोड़ें')}
+          </Button>
+        }
+      >
+        {t('Tools', 'औज़ार')}
+      </PanelTitle>
+      {adding && (
+        <div className="my-4 rounded-card border border-dashed border-ink p-4">
+          <StaffForm
+            submit={t('Save tool', 'औज़ार सहेजें')}
+            busy={busy}
+            onCancel={() => setAdding(false)}
+            onSubmit={async (values) => {
+              if (await send('/tools', values)) setAdding(false)
+              reload()
+            }}
+          >
+            <Input name="code" label={t('Code', 'कोड')} hint={t('Such as BS-07.', 'जैसे BS-07।')} maxLength={40} />
+            <Input name="kind" label={t('Type', 'प्रकार')} options={['battery_sprayer', 'water_pump'].map((value) => ({ value, label: label(value) }))} />
+          </StaffForm>
+        </div>
+      )}
+      <Problem error={failure} />
+      <DataTable
+        rows={data.items}
+        rowKey={(tool) => tool.id}
+        columns={[
+          { label: t('Tool', 'औज़ार'), value: (tool) => tool.code },
+          { label: t('Type', 'प्रकार'), value: (tool) => label(tool.kind) },
+          { label: t('With', 'किसके पास'), value: (tool) => tool.loan?.farmer.name ?? '-' },
+          { label: t('Status', 'स्थिति'), value: (tool) => named(tool.status), look: 'status' },
+        ]}
+      />
+    </>
+  )
+}
+
+export function EquipmentPage() {
+  const { t, label } = useStaff()
+  const { data, error, reload } = useLoad<{ items: Machine[] }>('/equipment')
+  const { send, failure } = useSend()
+  const [tab, setTab] = useState<'machines' | 'tools'>('machines')
+  const [adding, setAdding] = useState(false)
+  if (!data) return <Waiting error={error} reload={reload} />
+
+  async function setInUse(machine: Machine, in_use: boolean) {
+    await send(`/equipment/${machine.id}`, { in_use }, { method: 'PATCH' })
+    reload()
+  }
+  const hoursLeft = ({ meter_hours, next_service_hours }: Machine) => (meter_hours && next_service_hours ? Math.round((Number(next_service_hours) - Number(meter_hours)) * 10) / 10 : null)
+
+  return (
+    <>
+      <PageHead title={t('Equipment', 'मशीनें')} body={t('The machines that can be booked. The mechanic sees the same list.', 'जो मशीनें बुक हो सकती हैं। मैकेनिक को भी यही सूची दिखती है।')}>
+        {!adding && <Button onClick={() => setAdding(true)}>{t('Add machine', 'मशीन जोड़ें')}</Button>}
       </PageHead>
       {adding && (
-        <Panel>
-          <PanelTitle>{t('Add machine', 'मशीन जोड़ें')}</PanelTitle>
-          <StaffForm submit={t('Save machine', 'मशीन सहेजें')} onSubmit={add} onCancel={() => setAdding(false)}>
-            <Input name="code" label={t('Code, for example T-09', 'कोड, जैसे T-09')} onChange={() => setProblem('')} />
-            <Input name="kind" label={t('Type', 'प्रकार')} options={['tractor', 'harvester', 'straw reaper'].map((value) => ({ value, label: label(value) }))} />
-            <Input name="meter" type="number" label={t('Engine hours', 'इंजन के घंटे')} min={0} defaultValue={0} />
-            <Input name="service" type="number" label={t('Next service at (hours)', 'अगली सर्विस (घंटे)')} min={1} defaultValue={250} />
-            <p role="alert" className="font-semibold text-error">
-              {problem}
-            </p>
-          </StaffForm>
-        </Panel>
+        <AddMachine
+          onCancel={() => setAdding(false)}
+          onSaved={() => {
+            setAdding(false)
+            reload()
+          }}
+        />
       )}
+      <Problem error={failure} />
       <Tabs
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'machines', label: t('Machines', 'मशीनें'), count: machines.length },
-          { value: 'drills', label: t('Seed drills', 'सीड ड्रिल'), count: drills.length },
-          { value: 'tools', label: t('Tools', 'औज़ार'), count: tools.length },
+          { value: 'machines', label: t('Machines', 'मशीनें'), count: data.items.length },
+          { value: 'tools', label: t('Tools', 'औज़ार') },
         ]}
       />
       <Panel key={tab} index={1}>
-        {tab === 'machines' && (
+        {tab === 'tools' ? (
+          <Tools />
+        ) : (
           <DataTable
-            rows={machines}
-            rowKey={(machine) => machine.code}
+            rows={data.items}
+            rowKey={(machine) => machine.id}
             filters={[t('Type', 'प्रकार'), t('Status', 'स्थिति')]}
             exportName="equipment"
             columns={[
               { label: t('Machine', 'मशीन'), value: (machine) => machine.code },
               { label: t('Type', 'प्रकार'), value: (machine) => label(machine.kind) },
-              { label: t('Engine hours', 'इंजन के घंटे'), value: (machine) => machine.meter.toLocaleString('en-IN'), right: true },
+              { label: t('Engine hours', 'इंजन के घंटे'), value: (machine) => (machine.meter_hours ? Number(machine.meter_hours).toLocaleString('en-IN') : '-'), right: true },
               {
                 label: t('Until service', 'सर्विस में बाकी'),
-                value: (machine) => Math.round((machine.next_service - machine.meter) * 10) / 10,
-                show: ({ next_service, meter }) =>
-                  meter > next_service ? (
-                    <span className="font-semibold text-error">{t(`${Math.round(meter - next_service)} h late`, `${Math.round(meter - next_service)} घंटे देर`)}</span>
-                  ) : (
-                    `${(next_service - meter).toFixed(1)} ${t('h', 'घंटे')}`
-                  ),
+                value: (machine) => hoursLeft(machine) ?? '-',
+                show: (machine) => {
+                  const left = hoursLeft(machine)
+                  if (left === null) return '-'
+                  return left < 0 ? <span className="font-semibold text-error">{t(`${-left} h late`, `${-left} घंटे देर`)}</span> : `${left} ${t('h', 'घंटे')}`
+                },
                 right: true,
               },
-              { label: t('Status', 'स्थिति'), value: (machine) => machine.status, look: 'status' },
-              { label: t('Loan', 'क़र्ज़'), value: (machine) => (data.loans.some((loan) => loan.machine === machine.code) ? t('Yes', 'हाँ') : '-') },
-              { label: t('Booked ahead', 'आगे की बुकिंग'), value: (machine) => bookingsAhead(machine).join(', ') || '-' },
+              { label: t('Status', 'स्थिति'), value: (machine) => statusLabels[machine.status], look: 'status' },
+              { label: t('Problem', 'समस्या'), value: (machine) => machine.issue ?? '-', wrap: true },
+              {
+                label: t('Booked ahead', 'आगे की बुकिंग'),
+                value: (machine) => machine.booking_ids.map((id) => `BK-${id}`).join(', ') || '-',
+                show: (machine) => (machine.booking_ids.length ? <span className="flex flex-wrap gap-x-3">{machine.booking_ids.map((id) => <TextLink key={id} to={managerPath(`bookings/${id}`)}>BK-{id}</TextLink>)}</span> : '-'),
+                wrap: true,
+              },
             ]}
-            actions={(machine) => {
-              if (machine.status === 'Out of use') return <TextButton onClick={() => setStatus(machine, 'Available')}>{t('Return to use', 'उपयोग में लाएँ')}</TextButton>
-              return machine.status === 'Available' && <TextButton onClick={() => setStatus(machine, 'Out of use')}>{t('Take out of use', 'उपयोग से हटाएँ')}</TextButton>
-            }}
-          />
-        )}
-        {tab === 'drills' && (
-          <DataTable
-            rows={drills}
-            rowKey={(drill) => drill}
-            columns={[
-              { label: t('Seed drill', 'सीड ड्रिल'), value: (drill) => drill },
-              { label: t('Status', 'स्थिति'), value: (drill) => (drillsInUse.includes(drill) ? 'In progress' : 'Free'), look: 'status' },
-            ]}
-          />
-        )}
-        {tab === 'tools' && (
-          <DataTable
-            rows={tools}
-            rowKey={(tool) => tool}
-            columns={[
-              { label: t('Tool', 'औज़ार'), value: (tool) => tool },
-              { label: t('Type', 'प्रकार'), value: (tool) => label(toolKind(tool)) },
-              { label: t('Status', 'स्थिति'), value: (tool) => (data.toolsInRepair.includes(tool) ? 'In repair' : inStore.includes(tool) ? 'In store' : 'Out'), look: 'status' },
-            ]}
+            actions={(machine) =>
+              machine.status === 'out_of_use' ? (
+                <TextButton onClick={() => setInUse(machine, true)}>{t('Return to use', 'उपयोग में लाएँ')}</TextButton>
+              ) : (
+                <TextButton onClick={() => setInUse(machine, false)}>{t('Take out of use', 'उपयोग से हटाएँ')}</TextButton>
+              )
+            }
           />
         )}
       </Panel>

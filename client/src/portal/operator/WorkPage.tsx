@@ -1,12 +1,15 @@
 import { useState, type ChangeEvent } from 'react'
 import { useParams } from 'react-router'
 import { formatRupees } from '../../rates'
+import { fieldText } from '../farmer/farmer'
 import { named, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { useStaff } from '../staff'
 import { Button, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, TextLink } from '../ui'
+import { BreakdownForm } from './BreakdownForm'
+import { CollectMoney } from './CollectMoney'
 import { DieselForm } from './DieselForm'
-import { machinesOf, photoUrl, smallJpeg, type Job, type Work } from './work'
+import { machinesOf, meterText, photoUrl, smallJpeg, type Job, type Work } from './work'
 
 /** One job from start to the farmer's answer. Each step appears when the one before is saved. */
 export function WorkPage() {
@@ -18,7 +21,7 @@ export function WorkPage() {
   const [badPhoto, setBadPhoto] = useState(false)
   if (!data) return <Waiting error={error} reload={reload} />
 
-  const { booking, job } = data
+  const { booking, job, bill } = data
   const { farmer, field, meter } = booking
   const photo = job && (job.photo_id ?? job.photos.at(-1)?.id)
 
@@ -70,7 +73,7 @@ export function WorkPage() {
         </PanelTitle>
         <Facts
           items={[
-            [t('Field', 'खेत'), `${label(field.crop)}, ${field.area_acres} ${t('acres', 'एकड़')}`],
+            [t('Field', 'खेत'), `${fieldText(field, label)}, ${field.area_acres} ${t('acres', 'एकड़')}`],
             [t('Machines', 'मशीनें'), machinesOf(booking)],
             [t('Leave yard by', 'यार्ड से निकलें'), when(booking.leave_at)],
             [t('Start', 'शुरू'), when(booking.start_at)],
@@ -135,7 +138,7 @@ export function WorkPage() {
           <PanelTitle>{t('Work and amount', 'काम और रकम')}</PanelTitle>
           <Facts
             items={[
-              [t('Meter', 'मीटर'), `${job.meter_start} - ${job.meter_end}`],
+              [t('Meter', 'मीटर'), meterText(job, label('hours'))],
               [t('Hours lost, not charged', 'खोया समय, पैसा नहीं लगेगा'), `${job.approved_idle_hours ?? job.idle_hours}${job.idle_reason ? ` (${job.idle_reason})` : ''}`],
               [t('Acres done', 'एकड़'), job.actual_acres],
               [t('Rate', 'दर'), `${formatRupees(Number(job.billing.rate))} / ${label(job.billing.basis)}`],
@@ -164,11 +167,13 @@ export function WorkPage() {
           {t('The farmer did not agree. The manager will settle it.', 'किसान सहमत नहीं हुए। मैनेजर इसे सुलझाएँगे।')} “{job.dispute_reason}”
         </Note>
       )}
+      {job && (job.status === 'approved' || job.status === 'invoiced') && <CollectMoney job={job} bill={bill} onSaved={reload} />}
       {(job?.status === 'approved' || job?.status === 'invoiced') && (
         <Note>
           {t('This job is approved and finished.', 'यह काम मंज़ूर और पूरा हो गया है।')} <TextLink to="/portal/operator">{t('My jobs', 'मेरे काम')}</TextLink>
         </Note>
       )}
+      {(booking.status === 'scheduled' || booking.status === 'in_progress') && <BreakdownForm bookingId={booking.id} machine={meter?.equipment ?? ''} />}
       {job && <DieselForm target={{ job_id: job.id }} title={t('Diesel for this job', 'इस काम का डीज़ल')} />}
     </>
   )
