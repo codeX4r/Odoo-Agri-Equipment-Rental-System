@@ -147,3 +147,49 @@ it("shows the weather now and for 7 days, and a farmer only their own city", asy
   expect(asked[1]).toContain("latitude=23.18");
   expect(asked.join()).not.toMatch(/Test|9000009999/);
 });
+
+it("shows farmers only open schemes of the centre and their own state, with details from the government portal", async () => {
+  const path = "/api/v1/me/schemes";
+  const farmer = await signedIn("FARMER", "sf@test.example");
+  const real = fetch;
+  const asked: string[] = [];
+  let works = true;
+  const html = `<p>Old</p><h3>Aim</h3><p>History</p><h3>Benefits&nbsp;</h3><ul><li>&#8377;6,000 &amp; <b>more</b></li><li></li></ul><script>alert(1)</script><h2>How to apply</h2><p>At a CSC<br/>With Aadhaar</p>`;
+  const record = { props: { pageProps: { ssrPageContent: { title: "A scheme ", content: html, updated_at: null, created_at: "2026-05-12T04:06:33.000+00:00" } } } };
+  vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
+    if (!String(url).startsWith("https://schemes.vikaspedia.in/")) return real(url, init);
+    asked.push(String(url));
+    return works ? new Response(`<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(record).replaceAll("<", "\\u003c")}</script></html>`) : new Response(null, { status: 503 });
+  });
+
+  expect((await new Client().call("GET", path)).status).toBe(401);
+  expect((await (await signedIn("OPERATOR", "so@test.example")).call("GET", path)).status).toBe(403);
+  expect((await farmer.call("GET", path)).body.error.code).toBe("PROFILE_MISSING");
+  const { id } = await db.district.create({ data: { name: "Sehore", state: "Madhya Pradesh", acresPerBigha: 0.625 } });
+  await db.farmer.create({ data: { userId: farmer.id, name: "Test", village: "V", phone: "9000009998", districtId: id } });
+
+  await db.session.updateMany({ data: { expiresAt: new Date("2030-01-01") } }); // the test moves to later days
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-28T06:00:00Z"));
+  type Item = { key: string; level: string; details: unknown };
+  const items: Item[] = (await farmer.call("GET", path)).body.items;
+  const find = (key: string) => items.find((s) => s.key === key);
+  expect(find("pm_kisan")).toMatchObject({
+    level: "central", site: "https://pmkisan.gov.in/",
+    details: { title: "A scheme", updated_on: "2026-05-12", sections: [{ title: "Benefits", lines: ["₹6,000 & more"] }, { title: "How to apply", lines: ["At a CSC", "With Aadhaar"] }] },
+  });
+  expect(find("mp_kisan_kalyan")).toMatchObject({ level: "state", details: null });
+  const calls = asked.length;
+  await farmer.call("GET", path);
+  expect(asked).toHaveLength(calls); // kept for 12 hours
+  expect(asked.join()).not.toMatch(/Test|9000009998|Sehore/);
+
+  works = false;
+  vi.setSystemTime(new Date("2026-12-29T06:00:00Z"));
+  expect((await farmer.call("GET", path)).body.items).toEqual(items); // the portal is down: the last answer stays
+
+  await db.district.update({ where: { id }, data: { state: "Gujarat" } });
+  expect((await farmer.call("GET", path)).body.items.some((s: Item) => s.level === "state")).toBe(false);
+  vi.setSystemTime(new Date("2027-04-01T06:00:00Z"));
+  expect((await farmer.call("GET", path)).body.items.map((s: Item) => s.key)).toEqual(["pm_kisan"]); // the others need a new check
+});

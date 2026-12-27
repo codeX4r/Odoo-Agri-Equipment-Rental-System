@@ -102,6 +102,8 @@ export function useDates() {
     clock: (time: string) => inOrder(show(time, { hour: 'numeric', minute: '2-digit' })),
     /** For a date, or the day of a time: "Sat, 26 Dec" */
     date: (day: string) => show(day, { weekday: 'short', day: 'numeric', month: 'short' }),
+    /** "26 Dec 2026" */
+    day: (day: string) => show(day, { day: 'numeric', month: 'short', year: 'numeric' }),
     weekday: (day: string) => show(day, { weekday: 'short' }),
     dayNumber: (day: string) => show(day, { day: 'numeric' }),
     /** The hours of work on one day, or the first and last day of a hire: "26 Dec - 2 Jan" */

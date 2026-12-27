@@ -4,6 +4,7 @@ import { db } from "../db.js";
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { continueBooking, lockResources, logBooking, placeOf, queueBooking, queuePlace, reserve, service, waitingLonger } from "../lib/bookings.js";
 import { ApiError } from "../lib/errors.js";
+import { linkFollowUp, linkReapers } from "../lib/follow-ups.js";
 import { hirePlan, isHire } from "../lib/hire.js";
 import { once, writeOnce } from "../lib/idempotency.js";
 import { text } from "../lib/identity.js";
@@ -15,7 +16,7 @@ import { currentAuth, requireRole } from "../lib/session.js";
 import { DEFAULT_TRAVEL_MINUTES, fitTravel, travelTo, villageKey } from "../lib/travel.js";
 import { OFFICE, bookingParts, bookingView, checkHours, jobParts, jobView, lockBooking, meteredMachine, saveMeter, visibleTo, type BookingRow } from "../lib/work.js";
 import { lockGroup } from "./groups.js";
-import { lockRequest } from "./requests.js";
+import { usableRequest } from "./requests.js";
 
 /** The office side of bookings: the queue, giving machines, moving and cancelling. */
 export const dispatchRouter = Router();
@@ -32,38 +33,49 @@ const createBody = z.strictObject({
   follow_up_id: recordNumber.optional(),
 });
 
+/** Puts one machine in the queue. */
+async function queueOne(tx: Prisma.TransactionClient, userId: number, body: z.output<typeof createBody>) {
+  if (body.requested_date < today()) throw new ApiError(422, "PAST_DATE", "Choose today or a later date.");
+  const field = await tx.field.findUnique({ where: { id: body.field_id } });
+  if (!field) throw new ApiError(404, "NOT_FOUND", "Field not found.");
+  const request = body.request_id ? await usableRequest(tx, body.request_id, field.farmerId) : null;
+  const group = body.group_id ? await lockGroup(tx, body.group_id) : null;
+  if (group && group.bookings.length >= group.families) throw new ApiError(409, "GROUP_FULL", `All ${group.families} families of this group are booked.`);
+  if (group && group.service !== body.service) throw new ApiError(422, "WRONG_SERVICE", "The group agreed a rate for other work.");
+  const { basis, rate } = await tx.serviceRate.findUniqueOrThrow({ where: { service: body.service } });
+
+  const booking = await queueBooking(tx, userId, {
+    field, service: body.service, requestedDate: body.requested_date, crop: body.crop,
+    basis, rate: group?.agreedRate ?? rate, requestId: request?.id, groupId: group?.id,
+    receivedAt: group?.receivedAt ?? request?.receivedAt ?? new Date(),
+  });
+  if (request) await tx.request.update({ where: { id: request.id }, data: { status: "CONVERTED" } });
+  if (body.follow_up_id) {
+    if (body.service !== "STRAW_REAPER") throw new ApiError(422, "WRONG_SERVICE", "A harvest is followed by a straw reaper.");
+    await linkFollowUp(tx, body.follow_up_id, field.farmerId, booking.id);
+  } else await linkReapers(tx, [booking]);
+  return booking;
+}
+
 dispatchRouter.post("/", office, async (req, res) => {
   const body = createBody.parse(req.body);
   const reply = await writeOnce(req, "bookings", body, 201, async (tx, userId) => {
-    if (body.requested_date < today()) throw new ApiError(422, "PAST_DATE", "Choose today or a later date.");
-    const field = await tx.field.findUnique({ where: { id: body.field_id } });
-    if (!field) throw new ApiError(404, "NOT_FOUND", "Field not found.");
-    const request = body.request_id ? await lockRequest(tx, body.request_id) : null;
-    if (request?.status === "CLOSED") throw new ApiError(409, "WRONG_STATUS", "This request is closed.");
-    // A request gives an early place in the queue once. The person who asked may book more with it, nobody else.
-    if (request?.status === "CONVERTED" && (await tx.farmer.findUnique({ where: { id: field.farmerId } }))?.phone !== request.phone) {
-      throw new ApiError(409, "REQUEST_USED", `RQ-${request.id} is already booked for someone else.`);
-    }
-    const group = body.group_id ? await lockGroup(tx, body.group_id) : null;
-    if (group && group.bookings.length >= group.families) throw new ApiError(409, "GROUP_FULL", `All ${group.families} families of this group are booked.`);
-    if (group && group.service !== body.service) throw new ApiError(422, "WRONG_SERVICE", "The group agreed a rate for other work.");
-    const { basis, rate } = await tx.serviceRate.findUniqueOrThrow({ where: { service: body.service } });
-
-    const booking = await queueBooking(tx, userId, {
-      field, service: body.service, requestedDate: body.requested_date, crop: body.crop,
-      basis, rate: group?.agreedRate ?? rate, requestId: request?.id, groupId: group?.id,
-      receivedAt: group?.receivedAt ?? request?.receivedAt ?? new Date(),
-    });
-    if (request) await tx.request.update({ where: { id: request.id }, data: { status: "CONVERTED" } });
-    if (body.follow_up_id) {
-      if (body.service !== "STRAW_REAPER") throw new ApiError(422, "WRONG_SERVICE", "A harvest is followed by a straw reaper.");
-      const { count } = await tx.followUp.updateMany({
-        where: { id: body.follow_up_id, reaperId: null, harvest: { field: { farmerId: field.farmerId } } }, data: { status: "BOOKED", reaperId: booking.id },
-      });
-      if (!count) throw new ApiError(409, "WRONG_STATUS", "This harvest already has a straw reaper booking.");
-    }
+    const booking = await queueOne(tx, userId, body);
     return { ...bookingView(booking), queue_place: await queuePlace(tx, booking) };
   });
+  res.status(reply.status).json(reply.body);
+});
+
+/** Several machines for the same day, without a time yet. All are queued, or none. */
+const togetherBody = createBody.omit({ service: true }).extend({ services: z.array(service).min(1).max(5) });
+dispatchRouter.post("/together", office, async (req, res) => {
+  const { services, follow_up_id, ...common } = togetherBody.parse(req.body);
+  const reply = await writeOnce(req, "bookings/together", { services, follow_up_id, ...common }, 201, async (tx, userId) => {
+    const items = [];
+    const reaper = services.indexOf("STRAW_REAPER"); // one of them answers the harvest
+    for (const [index, one] of services.entries()) items.push(bookingView(await queueOne(tx, userId, { ...common, service: one, ...(index === reaper && follow_up_id && { follow_up_id }) })));
+    return { items };
+  }, 30_000);
   res.status(reply.status).json(reply.body);
 });
 
@@ -121,6 +133,7 @@ dispatchRouter.post("/:id/change", office, async (req, res) => {
         ...(price && { service: price.service, basis: price.basis, rate: price.rate, discountPercent: 0 }),
       },
     });
+    if (newService) await linkReapers(tx, [updated]);
     const detail = [newService && `work: ${newService.toLowerCase().replaceAll("_", " ")}`, field && `field: ${field.areaAcres.toFixed(2)} acres`, body.requested_date && `wanted: ${body.requested_date}`, body.crop && `crop: ${body.crop}`];
     await logBooking(tx, id, user.id, "changed", detail.filter(Boolean).join(", "));
     return bookingView(updated);

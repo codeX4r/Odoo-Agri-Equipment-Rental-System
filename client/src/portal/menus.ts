@@ -55,6 +55,7 @@ export const menus: Record<Role, MenuItem[]> = {
     { path: 'bookings', name: ['My bookings', 'मेरी बुकिंग'] },
     { path: 'bills', name: ['My bills', 'मेरे बिल'] },
     { path: 'fields', name: ['My fields', 'मेरे खेत'] },
+    { path: 'schemes', name: ['Government schemes', 'सरकारी योजनाएँ'] },
     { path: 'profile', name: ['My details', 'मेरी जानकारी'] },
   ],
 }

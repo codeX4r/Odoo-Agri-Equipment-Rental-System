@@ -22,7 +22,7 @@ export function SeasonNeeds() {
         <p key={season} className="flex items-center gap-2 py-1 text-sm font-medium">
           <Sprout aria-hidden className="size-4.5 shrink-0 text-leaf" />
           <span>
-            {t(season, season === 'Rabi' ? 'रबी' : 'खरीफ')} · {t(...needs[task])}
+            {season === 'Rabi' ? t('Rabi (winter crops)', 'रबी (सर्दी की फ़सलें)') : t('Kharif (rainy season crops)', 'ख़रीफ़ (बारिश की फ़सलें)')} · {t(...needs[task])}
           </span>
         </p>
       ))}

@@ -9,7 +9,7 @@
 
 | Role | How the account is made |
 |---|---|
-| Farmer | Registers through the public `POST /auth/register`, then signs in |
+| Farmer | Registers through the public `POST /auth/register` with mobile number, village and district, then signs in |
 | Owner, manager, operator, mechanic | Added by the owner, who is the admin and can edit, block or reset them. `npm run owner:create` makes the first owner of a new site. In development the seed does. |
 
 The registration code always writes the role `FARMER`. It does not read a role from the request. Sending `"role":"owner"` gives 422 and creates nothing. Demo staff come from the [seed script](../server/prisma/seed.ts).

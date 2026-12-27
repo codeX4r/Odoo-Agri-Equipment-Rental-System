@@ -33,7 +33,7 @@ test('a tool reminder says how late it is', () => {
 
 test('seasons and weeks start on the right day', () => {
   assert.deepEqual(['2026-12-26', '2027-05-31', '2027-06-01', '2027-10-31'].map((day) => seasonOf(day).from), ['2026-11-01', '2026-11-01', '2027-06-01', '2027-06-01'])
-  assert.equal(seasonOf('2027-03-15').name[0], 'Rabi 2026-27')
+  assert.equal(seasonOf('2027-03-15').name[0], 'Rabi season (from November)')
   assert.equal(startOf('week', '2026-12-26'), '2026-12-21') // Saturday back to Monday
   assert.equal(startOf('week', '2026-12-27'), '2026-12-21') // Sunday belongs to the same week
 })

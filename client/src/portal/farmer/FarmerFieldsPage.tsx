@@ -46,7 +46,7 @@ export function FarmerFieldsPage() {
           actions={(row) => <TextButton onClick={() => setEditing(row)}>{t('Change', 'बदलें')}</TextButton>}
         />
       </Panel>
-      <Note>{t('Bills use acres. If the bigha size looks wrong for your area, please call Dharti.', 'बिल एकड़ में बनता है। अगर आपके इलाके का बीघा अलग है, तो धरती को फ़ोन करें।')}</Note>
+      <Note>{t('Bills use acres. If the bigha size looks wrong for your area, please call Dharti Agri Rentals.', 'बिल एकड़ में बनता है। अगर आपके इलाके का बीघा अलग है, तो धरती एग्री रेंटल्स को फ़ोन करें।')}</Note>
     </>
   )
 }

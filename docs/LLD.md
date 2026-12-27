@@ -17,7 +17,7 @@ PostgreSQL tables for the [architecture](HLD.md), managed with Prisma. Each row 
 | users | name, unique email (required, lower case, used to sign in), optional unique phone (10 digits, contact only), role, password_hash, must_change_password, active |
 | sessions | token_hash (primary key), user_id, expires_at. Only a hash of the cookie is stored. |
 | bigha_sizes | unique code, state, area, square_feet, acres_per_bigha, reliability (`OFFICIAL`, `COMMON`, `DISPUTED`), note, source_url. Filled by a migration. See [bigha sizes](BIGHA.md). |
-| districts | state, name (unique together), acres_per_bigha (above 0), optional bigha_size_id. Empty when the owner typed a local factor. |
+| districts | state, name (unique together), acres_per_bigha (above 0, empty until the owner sets it), bigha_size_id (empty when the owner typed a local factor). A migration loads 790 districts of all states from [Wikipedia](https://en.wikipedia.org/wiki/List_of_districts_in_India). |
 | farmers | optional unique user_id for portal access, name, unique phone (10 digits), village, district_id |
 | fields | farmer_id, optional name (a place the operator can find), crop, input_area, unit, acres_per_unit, area_acres. The factor used is saved with the field. |
 | equipment | unique code, meter_hours (last reading, null without an hour meter), in_use |
@@ -69,6 +69,7 @@ Roles are `OWNER`, `MANAGER`, `OPERATOR`, `MECHANIC` and `FARMER`. All five use 
 
 ### Account rules
 
+- A farmer signs up with a mobile number, village and district. The account and farmer record are saved together, unless staff already have that number. Then staff connect them. Fields in a district without a bigha size are entered in acres.
 - Only farmers can create an account through the API. The server sets the role to `FARMER` and rejects unknown fields, including `role`. Only the owner creates owner, manager, operator and mechanic accounts, each with a temporary password.
 - Hash passwords individually with Argon2id. New and temporary passwords through the API require 10–128 characters. Only the non-production seed allows 5–128 characters and sets `must_change_password` to false for new demo accounts.
 - Each login creates a separate 12-hour session. Logout ends that session. A password change clears all sessions and issues a fresh one to the caller. Blocking staff, setting a temporary password or submitting a role update revokes all sessions for that user.
@@ -162,7 +163,8 @@ Each trip to Neon took about 0.14 seconds when measured from the development com
 - Operators cannot approve or dispute jobs. They record only cash the farmer hands them for their own approved jobs. It stays on their name until the office counts it. UPI and other payments are recorded by the office or made by the farmer.
 - An instalment is due on the same day each month, or the last day of a shorter month. Only the last one can be taken back.
 - Money collected in the field goes on the bill that holds the job. Without one, the server bills that job alone, so other approved work of the farmer gets its own bill.
-- Approving a harvest adds a follow-up in the same transaction. Cancelling its straw reaper booking opens it again.
+- When the operator finishes a harvest, a follow-up is added in the same transaction, once ([follow-ups.ts](../server/src/lib/follow-ups.ts)). It does not wait for the approval, because stubble is burnt within days.
+- A new straw reaper booking, by the farmer or the office, is joined to the last harvest of that field in the past 45 days, and sets the follow-up to `BOOKED`. A straw reaper booked before the harvest ended is joined at the finish. Cancelling it sets the follow-up back to `OPEN`, and the farmer is offered one again.
 - A breakdown report opens a ticket on the machine of the booking, with `booking_id` for the village and district and `contact_phone` for the operator beside it. `assigned_to_id` is empty until the office chooses a mechanic. Until then only the office sees it, afterwards only that mechanic can work on it. Bookings stay until the manager moves them, so each farmer is told.
 
 - Nothing billed, paid or filled is deleted. A mistake is cancelled with a reason, stays in the records and leaves every total.
@@ -197,3 +199,13 @@ Count NEW and CALLBACK requests linked by field only. Show completed bookings as
 The weather card turns the weather codes of Open-Meteo into six pictures: clear, partly, cloudy, fog, rain and storm ([week.ts](../server/src/alerts/week.ts)). A day with rain in its code but a chance below 30% shows as cloudy. From 50% on the day is marked blue, and the first such day is named below the week.
 
 The manager reminder combines matching fields by season for the current and following calendar months in India. A harvest window takes priority over overlapping monsoon dates and suggests a harvester. A sowing window suggests a tractor, rotavator and seed drill. Between sowing and harvest, suggest a water pump for possible irrigation. Skip unreviewed crops, unsupported districts, seasons without dates and fields outside the planning period.
+
+## Government scheme rules
+
+Each entry of [checked.ts](../server/src/schemes/checked.ts) has a key, a state (null for central), the last day it is known to be open, an official website and, when there is one, its Vikaspedia page. A scheme is shown while that day has not passed in India and its state is null or equals the state of the farmer's district, ignoring capitals. Unless a longer period was announced, the last day is the end of the budget year, 31 March 2027. PM-KISAN runs to 31 March 2031.
+
+To add or renew a scheme, confirm it on an official source, set the date and `CHECKED_ON`, and give a new key its short text in [schemeNames.ts](../client/src/portal/farmer/schemeNames.ts) and a drawing in [schemeArt.tsx](../client/src/portal/farmer/schemeArt.tsx). The page skips a key without text.
+
+From a portal page we keep the title, the date of the last update and up to 4 sections whose heading is about benefits, eligibility, documents or applying, each with up to 12 lines. All HTML is removed.
+
+Checked on 2026-12-27 and left out: Samadhan Yojana (ended 28 February 2026) and Gopal Protsahan Yojana (no second source for this year). Missions a farmer cannot apply to are also left out.

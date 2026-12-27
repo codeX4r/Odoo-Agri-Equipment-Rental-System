@@ -23,6 +23,7 @@ export async function checkDistrict(districtId: number) {
 
 export function toAcres(area: Prisma.Decimal, unit: "BIGHA" | "ACRE", district: District) {
   const acresPerUnit = unit === "ACRE" ? new Prisma.Decimal(1) : district.acresPerBigha;
+  if (!acresPerUnit) throw new ApiError(422, "BIGHA_NOT_SET", "The bigha size of this district is not set yet. Use acres.");
   const areaAcres = area.mul(acresPerUnit).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
   if (areaAcres.isZero()) throw new ApiError(422, "AREA_TOO_SMALL", "The field must be at least 0.01 acre.");
   return { inputArea: area, unit, acresPerUnit, areaAcres };
@@ -50,7 +51,7 @@ export const publicDistrict = (d: District) => ({
   id: d.id,
   state: d.state,
   name: d.name,
-  acres_per_bigha: d.acresPerBigha.toString(),
+  acres_per_bigha: d.acresPerBigha?.toString() ?? null,
   bigha_size_id: d.bighaSizeId,
 });
 export const publicField = (f: Field) => ({

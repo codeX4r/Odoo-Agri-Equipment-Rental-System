@@ -7,8 +7,9 @@ import type { Service } from '../manager/office'
 import { quantityText, type Booking } from '../operator/work'
 import { useStaff } from '../staff'
 import { Input, Note, Panel, PanelTitle } from '../ui'
-import { BookBar, NextDates, Rates, type Quote } from './booking'
+import { BookBar, NextDates, Rates, type OfficeBooking, type Quote } from './booking'
 import { fieldText, type FarmerField } from './farmer'
+import { rentalsOf } from './machineNames'
 
 type Time = { start_at: string; end_at: string; free: number; status: 'free' | 'kept' | 'full' }
 type Times = Quote & {
@@ -46,21 +47,21 @@ function useSettled(value: string) {
   return settled
 }
 
-type TimePickerProps = { type: 'hour' | 'acre'; machines: Service[]; field: FarmerField; onBooked: (bookings: Booking[]) => void }
+type TimePickerProps = { type: 'hour' | 'acre'; machines: Service[]; field: FarmerField; office?: OfficeBooking; onBooked: (bookings: Booking[]) => void }
 
-/** Some hours or some acres on one day. The farmer sees when machines are free and takes a time. The server checks it again and holds the machines at once. */
-export function TimePicker({ type, machines, field, onBooked }: TimePickerProps) {
+/** Some hours or some acres on one day. The farmer, or the office for them, sees when machines are free and takes a time. The server checks it again and holds the machines at once. */
+export function TimePicker({ type, machines, field, office, onBooked }: TimePickerProps) {
   const { t, label } = useStaff()
   const { date, clock, span } = useDates()
   const today = todayInIndia()
-  const [from, setFrom] = useState(today)
+  const [from, setFrom] = useState(office?.firstDay && office.firstDay > today ? office.firstDay : today)
   const [day, setDay] = useState<string>()
   const [start, setStart] = useState<string>()
   const [hours, setHours] = useState('2')
   const [typed, setTyped] = useState<string>() // until then the whole field, or what is left of it
   const acres = useSettled(typed ?? '')
-  const amount: Record<string, string> = type === 'hour' ? { hours } : Number(acres) > 0 ? { acres } : {}
-  const { data, error, reload } = useLoad<Times>(`/me/rentals/times?${new URLSearchParams({ type, field_id: String(field.id), service: machines.join(), from, ...amount })}`)
+  const amount: Record<string, string> = { ...(type === 'hour' ? { hours } : Number(acres) > 0 && { acres }), ...(office?.requestId && { request_id: String(office.requestId) }) }
+  const { data, error, reload } = useLoad<Times>(`${rentalsOf(office)}/times?${new URLSearchParams({ type, field_id: String(field.id), service: machines.join(), from, ...amount })}`)
   const { send, busy, failure } = useSend()
 
   const isTyping = typed !== undefined && typed !== acres
@@ -89,7 +90,7 @@ export function TimePicker({ type, machines, field, onBooked }: TimePickerProps)
     return (
       <>
         {howMuch()}
-        <Note>{t(`${data.acres} acres need more than one day. Choose fewer acres, book by days, or send us a request below.`, `${data.acres} एकड़ में एक दिन से ज़्यादा लगेगा। कम एकड़ चुनें, दिनों से बुक करें, या नीचे से अनुरोध भेजें।`)}</Note>
+        <Note>{office ? t(`${data.acres} acres need more than one day. Choose fewer acres, book by days, or add it to the queue.`, `${data.acres} एकड़ में एक दिन से ज़्यादा लगेगा। कम एकड़ चुनें, दिनों से बुक करें, या कतार में जोड़ें।`) : t(`${data.acres} acres need more than one day. Choose fewer acres, book by days, or send us a request below.`, `${data.acres} एकड़ में एक दिन से ज़्यादा लगेगा। कम एकड़ चुनें, दिनों से बुक करें, या नीचे से अनुरोध भेजें।`)}</Note>
       </>
     )
   }
@@ -125,7 +126,7 @@ export function TimePicker({ type, machines, field, onBooked }: TimePickerProps)
   }
 
   async function book(time: Time) {
-    const made = await send<{ items: Booking[] }>('/me/rentals/bookings', { type, field_id: field.id, services: machines, start_at: time.start_at, ...(type === 'hour' ? { hours: data!.hours } : { acres: data!.acres }) })
+    const made = await send<{ items: Booking[] }>(`${rentalsOf(office)}/bookings`, { ...office?.body, ...(office?.requestId && { request_id: office.requestId }), type, field_id: field.id, services: machines, start_at: time.start_at, ...(type === 'hour' ? { hours: data!.hours } : { acres: data!.acres }) })
     if (made) return onBooked(made.items)
     reload() // someone else may have taken it meanwhile
   }
@@ -178,7 +179,7 @@ export function TimePicker({ type, machines, field, onBooked }: TimePickerProps)
           {t('Choose a start time', 'शुरू का समय चुनें')}: {date(shown.date)}
         </PanelTitle>
         <p className="mb-4 text-sm">
-          {type === 'acre' ? t(`${data.acres} acres take about ${data.hours} hours.`, `${data.acres} एकड़ में लगभग ${data.hours} घंटे लगेंगे।`) : machines.length > 1 ? t(`The machines are yours for ${quantityText(data.hours, 'hour', label)} from the time you choose.`, `चुने समय से ${quantityText(data.hours, 'hour', label)} तक मशीनें आपकी हैं।`) : t(`The machine is yours for ${quantityText(data.hours, 'hour', label)} from the time you choose.`, `चुने समय से ${quantityText(data.hours, 'hour', label)} तक मशीन आपकी है।`)}
+          {type === 'acre' ? t(`${data.acres} acres take about ${data.hours} hours.`, `${data.acres} एकड़ में लगभग ${data.hours} घंटे लगेंगे।`) : office ? t(`The machines are held for ${quantityText(data.hours, 'hour', label)} from the time you choose.`, `चुने समय से ${quantityText(data.hours, 'hour', label)} तक मशीनें रोकी जाएँगी।`) : machines.length > 1 ? t(`The machines are yours for ${quantityText(data.hours, 'hour', label)} from the time you choose.`, `चुने समय से ${quantityText(data.hours, 'hour', label)} तक मशीनें आपकी हैं।`) : t(`The machine is yours for ${quantityText(data.hours, 'hour', label)} from the time you choose.`, `चुने समय से ${quantityText(data.hours, 'hour', label)} तक मशीन आपकी है।`)}
         </p>
         {shown.times.length === 0 && <p className="mb-4 text-sm">{t('It is too late for this day. Choose another day.', 'इस दिन के लिए देर हो चुकी है। दूसरा दिन चुनें।')}</p>}
         <div className="space-y-4">
@@ -212,7 +213,7 @@ export function TimePicker({ type, machines, field, onBooked }: TimePickerProps)
                 ['free', t('Free', 'खाली')],
                 ['few', t('Last one', 'आख़िरी')],
                 ['taken', t('Booked', 'बुक है')],
-                ['chosen', t('Your choice', 'आपका चुना')],
+                ['chosen', t('Chosen', 'चुना हुआ')],
               ] as const
             ).map(([look, name]) => (
               <li key={look} className="flex items-center gap-2">
@@ -224,7 +225,7 @@ export function TimePicker({ type, machines, field, onBooked }: TimePickerProps)
         )}
         {(isFull || hour !== undefined) && (
           <div className="mt-5">
-            <NextDates title={hour === undefined ? (machines.length > 1 ? t('These machines are not free together on this day.', 'ये सब मशीनें इस दिन साथ में खाली नहीं हैं।') : t('No machine is free on this day.', 'इस दिन कोई मशीन खाली नहीं है।')) : t(`${clock(picked!.start_at)} is not free on this day.`, `इस दिन ${clock(picked!.start_at)} खाली नहीं है।`)} dates={next} onPick={goTo} />
+            <NextDates title={hour === undefined ? (machines.length > 1 ? t('These machines are not free together on this day.', 'ये सब मशीनें इस दिन साथ में खाली नहीं हैं।') : t('No machine is free on this day.', 'इस दिन कोई मशीन खाली नहीं है।')) : t(`${clock(picked!.start_at)} is not free on this day.`, `इस दिन ${clock(picked!.start_at)} खाली नहीं है।`)} dates={next} isOffice={!!office} onPick={goTo} />
           </div>
         )}
       </Panel>

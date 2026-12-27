@@ -32,7 +32,8 @@ P1 mechanic actions apply only to assigned tickets and necessary supporting reco
 
 | Method and path | Who | Input | Result |
 |---|---|---|---|
-| POST /auth/register | Public, farmers only | name, email, password, phone? | Farmer account (201). Does not sign in. |
+| GET /places | Public | None | `items`: each state with its `districts` (id, name), 790 in all. For the sign-up form. |
+| POST /auth/register | Public, farmers only | name, email, password, phone, village, district_id | Farmer account and farmer record (201). Does not sign in. |
 | POST /auth/login | Public | email, password (strings) | user, csrf_token and 12-hour session cookie |
 | GET /auth/me | Signed in | None | user, csrf_token |
 | POST /auth/logout | Signed in | None | 204, current session ends |
@@ -50,13 +51,13 @@ The [demo accounts](../server/README.md) include `farmer@dharti.example`. There 
 Send `POST /auth/register` with:
 
 ```json
-{"name":"Demo Farmer Two","email":"farmer2@dharti.example","password":"demo-pass-123"}
+{"name":"Demo Farmer Two","email":"farmer2@dharti.example","password":"demo-pass-123","phone":"9000000002","village":"Sanwer","district_id":1}
 ```
 
-The server always saves the role as `farmer`. Any extra field, including `role`, returns 422, even when an owner is signed in. The response is **201 Created** with the account, no cookie and no `csrf_token`. The farmer then signs in through `/auth/login`. The ID is illustrative.
+The mobile number, village and district are compulsory. `district_id` comes from `GET /places`, which also gives the state. The farmer record is saved together with the account. If staff already saved a farmer with this number, only the account is made and staff connect the two, because a number alone does not prove who is asking. The server always saves the role as `farmer`. Any extra field, including `role`, returns 422, even when an owner is signed in. The response is **201 Created** with the account, no cookie and no `csrf_token`. The farmer then signs in through `/auth/login`. The ID is illustrative.
 
 ```json
-{"id":18,"name":"Demo Farmer Two","phone":null,"email":"farmer2@dharti.example","role":"farmer","active":true,"must_change_password":false}
+{"id":18,"name":"Demo Farmer Two","phone":"9000000002","email":"farmer2@dharti.example","role":"farmer","active":true,"must_change_password":false}
 ```
 
 ### Login
@@ -96,8 +97,8 @@ See [how authentication works](AUTH.md) for a request walkthrough, check order a
 | Method and path | Who | Input | Result |
 |---|---|---|---|
 | GET /bigha-sizes | Signed in | state?, bigha? | Researched sizes by state and area with acres_per_bigha, reliability and source_url. `bigha=12` adds `acres` for 12 bigha to each row. |
-| GET /districts | Signed in | None | `{"items":[]}` with state, acres_per_bigha and bigha_size_id |
-| POST /districts | Owner | state, name, and either bigha_size_id or acres_per_bigha | District (201) |
+| GET /districts | Signed in | None | `{"items":[]}` with state, acres_per_bigha and bigha_size_id. Only districts with a bigha size or with farmers. `acres_per_bigha` is null until the owner sets it. |
+| POST /districts | Owner | state, name, and either bigha_size_id or acres_per_bigha | District (201). For a known district without a size, this sets the size. |
 | PATCH /districts/{id} | Owner | Either bigha_size_id or acres_per_bigha | District. Saved fields do not change. |
 | GET /farmers | Owner, manager | search? (name, village or phone), cursor?, limit? | Farmers with field_count and total_acres |
 | POST /farmers | Owner, manager | name, phone, village, district_id | Farmer (201) |
@@ -120,6 +121,7 @@ Example: **POST /me/farmer/fields** with `{"crop":"Soybean","input_area":"4.8","
 
 | Code | Status | Meaning |
 |---|---|---|
+| BIGHA_NOT_SET | 422 | The field is in bigha, but the district has no bigha size yet. Use acres. |
 | PROFILE_MISSING | 404 | The farmer has an account but no farmer record yet |
 | PROFILE_EXISTS | 409 | The farmer already has a record |
 | PHONE_KNOWN | 409 | The phone belongs to an existing record. Staff must link the account. |
@@ -256,6 +258,9 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | GET /groups, POST /groups | name, contact_id, families, service, agreed_rate, request_id? | Groups with their bookings. A request passes on its time and becomes `converted`. |
 | POST /groups/{id}/bookings | requested_date, village, district_id, unit, crop, rows (up to 50) with phone, name?, size? | The group with `added` (201). Books many families at the agreed rate and saves new farmers and fields. A saved farmer needs only the phone. Saves all rows or none. |
 | POST /bookings | field_id, service, requested_date, crop?, request_id?, group_id?, follow_up_id? | Queued booking (201) with `queue_place`. The rate comes from the group or the standard rate, and `received_at` from the group or request. |
+| POST /bookings/together | As above, with `services` (1 to 5, the same one twice for two machines) in place of `service` | `items` (201), all queued or none. With a group, every machine must be the work of the group. |
+| GET /farmers/{id}/rentals/times, GET /farmers/{id}/rentals/hire | As the [farmer's own](#tools-pay-and-reports-built) `/me/rentals` routes, and request_id? | Free times and prices for this farmer, by the same rules. `request_id` gives the place in the queue of that call. |
+| POST /farmers/{id}/rentals/bookings | As `POST /me/rentals/bookings`, and crop?, request_id?, follow_up_id? | `items` (201): one scheduled booking for each machine, all or none. A request becomes `converted`. The limit of 10 booked machines is only for farmers who book online. |
 | GET /bookings/{id} | None | booking, queue_place, job, invoice (`id`, `paid`) and history `events` |
 | GET /bookings/{id}/options | start_at, end_at, travel_minutes? | Every resource the work needs, with `service_hours_left` (below 0 when late) and `reason` null when free, otherwise `booked`, `returning`, `maintenance`, `on_leave`, `in_repair`, `out_of_use` or `stopped`. `waiting_longer` counts people who asked earlier. |
 | POST /bookings/{id}/schedule | start_at, end_at, resource_ids, travel_minutes? (default the time of the village, or 30), early_reason? | Scheduled booking. Replaces an earlier schedule in one step, or changes nothing. For a hire only the days of start_at and end_at count, and `units` follows them. |
@@ -338,8 +343,8 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | POST /tools/loans/{id}/return | Owner, manager | condition, damage (`"0"` for none), method (`cash`, `upi`, `later`), reference (UPI only) | Settled loan with `invoice_id`. Cash and UPI make a paid bill. `later` adds the charge to the farmer's newest unpaid bill, or makes one. Damage sends the tool to repair. |
 | POST /tools/{id}/repaired | Owner, manager | Empty object | Tool back in store |
 | POST /breakdowns | Owner, manager, assigned operator | booking_id, issue, location?, phone? (the operator's own number when left out) | ticket_id, equipment and `waiting_bookings` (201). The manager is told, the machine cannot be booked, and no mechanic sees it until one is chosen. |
-| GET /follow-ups | Owner, manager | None | One row for each finished harvest with `status` (`open`, `callback`, `booked`, `declined`), and `waiting` |
-| POST /follow-ups/{id}/status | Owner, manager | status (`open`, `callback`, `declined`), note? | Follow-up. `POST /bookings` with `follow_up_id` books the straw reaper. |
+| GET /follow-ups | Owner, manager | None | One row for each harvest from the moment the operator finishes it, with `status` (`open`, `callback`, `booked`, `declined`), and `waiting`. `booking` is the straw reaper: id, status, start_at and `by_farmer` (true when the farmer booked it). |
+| POST /follow-ups/{id}/status | Owner, manager | status (`open`, `callback`, `declined`), note? | Follow-up. `POST /bookings` with `follow_up_id` books the straw reaper. Without it, a straw reaper for the same field is joined to its last harvest of the past 45 days. |
 | GET /pay | Owner, operator | None | wage, unpaid approved hours for each operator, and past payouts. Operators see only their own. |
 | POST /pay | Owner | operator_id, amount | Payout (201) for all unpaid approved work. `amount` must match the server's sum. |
 | GET /reports/money | Owner | from, to? | Income, diesel, repairs, wages, hours and busy share for each machine, with totals, bills and money received. `tool_income` is the charges for tools returned in the period. Money paid for them is already in `received_cash` and `received_upi`. |
@@ -355,7 +360,7 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | POST /loans/{id}/payments/undo | Owner | due_on (the last one), reason | Loan as before that payment |
 | GET /subsidies, POST /subsidies | Owner | equipment_id, price, percent? (default 40), applied_on | Claims with `claim`, `stage`, `next_stage` and steps |
 | POST /subsidies/{id}/steps | Owner | stage, done_on, note?, received? | Claim one step further, or `rejected`. `received` needs the amount. |
-| GET /me/rentals | Farmer | None | Own open requests, bookings with `queue_place` and the villages `ahead`, bills and tools. `online_payment` is false while online payment is off. |
+| GET /me/rentals | Farmer | None | Own open requests, bookings with `queue_place` and the villages `ahead`, bills and tools. `harvests` are finished harvests of the past 45 days without a straw reaper: id, field, harvested_at, acres, and the price for these acres (rate, estimate). It leaves out a field with an open straw reaper request. `online_payment` is false while online payment is off. |
 | GET /me/rentals/machines | Farmer | None | Each machine for hire with `available`, `status` (`available`, `booked`, `working`, `returning`, `maintenance`, `breakdown`, `in_repair`) now, and `free_from` when known. No names or faults. The website does not show this at present. |
 | GET /me/rentals/times | Farmer | type (`hour` with hours 1 to 12, or `acre` with acres?, default the whole field), field_id, service (one, or up to 5 wanted together such as `rotavator,rotavator,harvester`), from? (default today, up to 90 days ahead) | Seven days of start times. Each has `start_at`, `end_at`, `free` (how often everything asked for is there), `status` (`free`, `kept`, `full`) and `taken` machines with a reason. Also `hours`, `rate`, `full_rate`, `discount_percent`, `estimate` for everything, `lines` with the count and price of each kind of machine, `machines`, and `free_days`: each day with a free start in the 35 days from `from`, with the `hours` it can start, so a full day can offer the next ones. The website shows neither `machines` nor `taken`. Names of other farmers are never sent. No times when `hours` is above `max_hours`. |
 | GET /me/rentals/hire | Farmer | field_id, service (as above), unit (`week`, `month`), from (tomorrow or later), to | `units`, price, `status`, `free`, `buffers` with `return_until` and `ready_at` for each kind of machine, `ready_at` when the last one can go out again, `machines` with `reason` and `busy_until`, and `next_from`, the first later day with the same number of days free (up to 60 days on). `next_dates` has the first four of them. The website does not show `machines` or `buffers`. |
@@ -363,6 +368,7 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | POST /me/rentals/bookings/{id}/cancel | Farmer | Empty object | Own booking cancelled, until work starts |
 | POST /me/payments | Farmer | invoice_id, amount (1 or more, up to the balance) | Order (201) with `order_id`, `amount` and `razorpay_key`, which is null when our own test page is used. Nothing is paid yet. |
 | POST /me/payments/{order_id}/confirm | Farmer | With Razorpay: payment_id, signature. Otherwise an empty object. | The bill with the payment (`method` is `online`). Safe to repeat. |
+| POST /me/rentals/harvests/{id}/decline | Farmer | Empty object | `{"id":1,"status":"declined"}`. No straw reaper wanted. 409 `WRONG_STATUS` when one is booked. |
 | POST /me/rentals/requests | Farmer | field_id, machine, wanted_date, note? | Request (201) in the office inbox. At most 10 open. |
 | POST /me/rentals/requests/{id}/cancel | Farmer | Empty object | Cancelled request, while nobody has answered it |
 
@@ -455,3 +461,26 @@ GET /api/v1/alerts/weather is for every signed-in role and returns weather for o
 GET /api/v1/alerts/readiness is manager-only (401 signed out, 403 other roles). It returns e.g. {"items":[{"season":"Rabi","task":"sow"}]}. Each matching season (Rabi or Kharif) appears once with task sow, grow or harvest. An empty list hides the reminder. No farmer details or writes.
 
 For a farmer with fields, GET /api/v1/alerts includes services, a list of eligible equipment codes from seed_drill, harvester and water_pump. This list describes the business fleet. It does not reserve equipment or promise date availability. A pump request uses machine tool and an editable note.
+
+## Government schemes (implemented)
+
+GET /api/v1/me/schemes is for farmers only (401 signed out, 403 other roles, 404 PROFILE_MISSING before the farmer saved their details). It takes no parameters and writes nothing.
+
+```json
+{
+  "state": "Madhya Pradesh",
+  "checked_on": "2026-12-27",
+  "items": [
+    {
+      "key": "pm_kisan",
+      "level": "central",
+      "open_until": "2031-03-31",
+      "site": "https://pmkisan.gov.in/",
+      "page": "https://schemes.vikaspedia.in/viewcontent/schemesall/schemes-for-farmers/pradhan-mantri-kisan-samman-nidhi?lgn=en",
+      "details": { "title": "Pradhan Mantri Kisan Samman Nidhi", "updated_on": "2026-05-12", "sections": [{ "title": "Eligibility", "lines": ["…"] }] }
+    }
+  ]
+}
+```
+
+level is central or state. page is null when the government portal has no page for the scheme, and details is null then or when the portal does not answer. The text in details is plain English from the portal.

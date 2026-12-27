@@ -1,11 +1,13 @@
 import { CalendarDays, ChevronDown, Menu, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
+import { Brand } from '../components/Brand'
 import { LanguagePicker } from '../components/LanguagePicker'
 import { SignOutButton } from '../components/SignOutButton'
 import { useSession } from '../session'
 import type { Role } from '../signInForm'
 import { useDocumentLanguage } from '../useDocumentLanguage'
+import { SavedFarmerOnly } from './farmer/SavedFarmerOnly'
 import { FarmerSearch } from './FarmerSearch'
 import { menuIcons } from './icons'
 import { todayInIndia, useDates } from './live'
@@ -30,14 +32,13 @@ export function StaffLayout({ role, children }: { role: Role; children: ReactNod
   return (
     <div data-role={role} className="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] print:block">
       <header className="z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/25 bg-cream px-4 py-2.5 sm:px-6 lg:sticky lg:top-0 lg:col-span-2 print:hidden">
-        <Link to={home} className="flex min-h-11 items-center gap-2 text-xl font-semibold tracking-tight">
-          <img src="/favicon.svg" alt="" className="size-8" />
-          Dharti
-          <span className="rounded-full border border-ink/20 bg-sky px-2.5 py-0.5 text-xs tracking-normal max-sm:hidden">{label(role[0].toUpperCase() + role.slice(1))}</span>
+        <Link to={home} className="flex min-h-11 items-center gap-2">
+          <Brand />
+          <span className="rounded-full border border-ink/20 bg-sky px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap max-md:hidden">{label(role[0].toUpperCase() + role.slice(1))}</span>
         </Link>
-        <div className="max-lg:order-last max-lg:w-full lg:ms-8 lg:w-96">{isOffice && <FarmerSearch />}</div>
+        <div className="max-lg:order-last max-lg:w-full lg:ms-4 lg:w-64 xl:ms-8 xl:w-96">{isOffice && <FarmerSearch />}</div>
         <div className="ms-auto flex items-center gap-2 sm:gap-3">
-          <span className="flex items-center gap-2 pe-1 text-sm font-medium whitespace-nowrap text-muted max-md:hidden">
+          <span className="flex items-center gap-2 pe-1 text-sm font-medium whitespace-nowrap text-muted max-xl:hidden">
             <CalendarDays aria-hidden className="size-4" />
             {date(todayInIndia())}
           </span>
@@ -85,11 +86,11 @@ export function StaffLayout({ role, children }: { role: Role; children: ReactNod
         className={`${menuOpen ? 'block' : 'hidden'} border-b border-ink/25 bg-sand/60 p-3 lg:block lg:border-e lg:border-b-0 print:hidden`}
       >
         {/* On a low screen the menu and the weather scroll together, so neither covers the other. */}
-        <div className="lg:sticky lg:top-19 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]">
+        <div className="lg:sticky lg:top-19 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto">
           <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
             {menus[role].map(({ path, name }) => {
               const Icon = menuIcons[role][path]
-              return (
+              const item = (
                 <li key={path}>
                   <NavLink
                     end={path === ''}
@@ -102,6 +103,7 @@ export function StaffLayout({ role, children }: { role: Role; children: ReactNod
                   </NavLink>
                 </li>
               )
+              return role === 'farmer' && path === 'schemes' ? <SavedFarmerOnly key={path}>{item}</SavedFarmerOnly> : item
             })}
           </ul>
           <Weather role={role} onLeave={() => setMenuOpen(false)} />

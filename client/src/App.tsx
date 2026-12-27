@@ -39,7 +39,7 @@ function PublicLayout({ language, setLanguage }: PublicLayoutProps) {
 
   return (
     <div className="relative">
-      <div aria-hidden className="clouds absolute inset-x-0 top-0 h-[460px]" />
+      <div aria-hidden className="clouds absolute inset-x-0 top-0 h-[460px] mask-b-from-50%" />
       <Header text={text} language={language} setLanguage={setLanguage} />
       <main className="relative">
         <Outlet />

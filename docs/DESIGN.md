@@ -60,7 +60,7 @@ Forms use the same idea: the card, then each field, then the button. Errors and 
 - A small tractor marks out a box around the first word of the hero headline. It is the same field box as in the portals.
 - The headline pictures move: the tractor's wheels turn, the clock in the sun ticks once a second, and the wheat waves and drops leaves.
 - The farmer hops slowly in the hero and jumps up from behind the card on the sign-in page.
-- The amber tab on the sign-in page slides between Staff and Farmer.
+- The amber tab on the sign-in page slides between Sign in and New farmer.
 - The photo ring opens from the centre, then drifts by 1.6 degrees a second. It pauses when off screen.
 - The request demo types, moves a cursor and presses send once. "Play again" repeats it.
 - The feature cards rise as a stack, then fan out. Below 1280px they are a plain list.
@@ -83,6 +83,8 @@ Forms use the same idea: the card, then each field, then the button. Errors and 
 
 - Rates shown on the page come from [rates.ts](../client/src/rates.ts). A rate that Dharti has not confirmed must say so on its card.
 - Show the sample phone number as text only. Turn it into a call and WhatsApp link when Dharti provides the real number.
+- Write the full name, "Dharti Agri Rentals", with [Brand.tsx](../client/src/components/Brand.tsx) for the logo. Never translate it. Browser translation is off, because the site has its own languages.
+- The header stays on one line in every language. [Header.tsx](../client/src/sections/Header.tsx) measures the links and shows a menu button where they do not fit.
 
 **Section order** — Hero, machines and rates, request demo, today and with Dharti, four steps, features, example bill, fairness, FAQ, contact. The first two, the four steps and contact follow wireframe P1.
 
@@ -122,12 +124,15 @@ The Manager portal follows wireframes M1 to M18, the Owner portal O1 to O11, the
 - **Payments:** every form that takes a farmer's money uses [PaymentFields.tsx](../client/src/portal/PaymentFields.tsx): minus and plus move to the next full ₹100, Half and Full fill the amount, and the line below shows what is left. The amount can still be typed.
 - **Dates:** `Input type="date"` and the public request form open the calendar in [DatePicker.tsx](../client/src/components/DatePicker.tsx), built on react-day-picker. It unfolds under the field, its weeks drop in one after another, and the chosen date rolls. Months and years are pickers, Today and Tomorrow are one press, and days outside `min` and `max` cannot be chosen. Do not use the browser's own date field. Times still use it.
 - **Tabs:** the amber fill slides to the chosen tab with a light bounce.
+- **Scroll bars:** hidden everywhere ([index.css](../client/src/index.css)). Pages, menus and wide tables still scroll by wheel, touch and keys.
 - **Phones:** the menu opens from a button. Only the schedule scrolls sideways.
 - **Messages to farmers:** show the full Hindi text before sharing. WhatsApp opens the chat of that farmer's number, and staff press send. Demo numbers are not real.
 
 ## Pictures
 
 The farmer in [Farmer.tsx](../client/src/components/Farmer.tsx) is a placeholder illustration. A transparent 3D render can replace it without changing the layout.
+
+Government schemes use our own drawings ([schemeArt.tsx](../client/src/portal/farmer/schemeArt.tsx)), never photos or official logos.
 
 The straw reaper uses our own drawing of the machine, because no free photo was found. Do not show a baler in its place. Replace the pictures with Dharti's own photos when available.
 

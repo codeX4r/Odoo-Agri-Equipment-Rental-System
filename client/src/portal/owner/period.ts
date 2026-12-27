@@ -5,10 +5,8 @@ export type Period = 'today' | 'week' | 'season'
 /** The farming season of a day. Kharif runs from June to October, Rabi from November to May. */
 export function seasonOf(day: string): { from: string; name: Words } {
   const [year, month] = day.split('-').map(Number)
-  if (month >= 6 && month <= 10) return { from: `${year}-06-01`, name: [`Kharif ${year}`, `ख़रीफ़ ${year}`] }
-  const start = month > 10 ? year : year - 1
-  const years = `${start}-${String(start + 1).slice(2)}`
-  return { from: `${start}-11-01`, name: [`Rabi ${years}`, `रबी ${years}`] }
+  if (month >= 6 && month <= 10) return { from: `${year}-06-01`, name: ['Kharif season (from June)', 'ख़रीफ़ का मौसम (जून से)'] }
+  return { from: `${month > 10 ? year : year - 1}-11-01`, name: ['Rabi season (from November)', 'रबी का मौसम (नवंबर से)'] }
 }
 
 /** The first day of the period that holds `today`. Weeks start on Monday. */

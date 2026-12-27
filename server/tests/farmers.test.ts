@@ -92,6 +92,19 @@ describe("office", () => {
     }
     expect((await o.call("POST", "/api/v1/districts", { state: "Madhya Pradesh", name: "Ujjain", acres_per_bigha: "0.55" })).status).toBe(201);
     expect((await o.call("POST", "/api/v1/districts", { state: "Madhya Pradesh", name: "Ujjain", acres_per_bigha: "0.6" })).status).toBe(409);
+    // A district of India without a size: open to every sign-up, hidden from staff, and measured in acres until the owner sets it.
+    const pune = await db.district.create({ data: { state: "Maharashtra", name: "Pune" } });
+    const places = (await new Client().call("GET", "/api/v1/places")).body.items;
+    expect(places.map((p: { state: string }) => p.state)).toEqual(["Madhya Pradesh", "Maharashtra"]);
+    expect(places[1].districts).toEqual([{ id: pune.id, name: "Pune" }]);
+    const names = async () => (await o.call("GET", "/api/v1/districts")).body.items.map((d: { name: string }) => d.name);
+    expect(await names()).not.toContain("Pune");
+    const far = await signedIn("FARMER", "far@x.example");
+    expect((await far.call("POST", "/api/v1/me/farmer", { phone: "9000000777", village: "V", district_id: pune.id })).status).toBe(201);
+    expect(await names()).toContain("Pune");
+    expect((await far.call("POST", "/api/v1/me/farmer/fields", { crop: "Wheat", input_area: "2", unit: "bigha" })).code).toBe("BIGHA_NOT_SET");
+    expect((await far.call("POST", "/api/v1/me/farmer/fields", { crop: "Wheat", input_area: "2", unit: "acre" })).status).toBe(201);
+    expect((await o.call("POST", "/api/v1/districts", { state: "maharashtra", name: "pune", acres_per_bigha: "0.6" })).body).toMatchObject({ id: pune.id, name: "Pune", acres_per_bigha: "0.6" });
     expect((await o.call("PATCH", `/api/v1/districts/${indore}`, { acres_per_bigha: "0" })).status).toBe(422);
     expect((await o.call("PATCH", "/api/v1/districts/9999", { acres_per_bigha: "1" })).status).toBe(404);
   });

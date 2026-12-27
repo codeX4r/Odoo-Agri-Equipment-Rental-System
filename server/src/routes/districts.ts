@@ -8,7 +8,17 @@ import { text } from "../lib/identity.js";
 import { decimal, id } from "../lib/input.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 
-/** Bigha sizes. Every role can read them. Only the owner can change them. */
+/** Every state with its districts, for the sign-up form. Public. */
+export const placesRouter = Router();
+placesRouter.get("/", async (_req, res) => {
+  const places = new Map<string, { id: number; name: string }[]>();
+  for (const { state, ...district } of await db.district.findMany({ select: { id: true, name: true, state: true }, orderBy: [{ state: "asc" }, { name: "asc" }] })) {
+    places.set(state, [...(places.get(state) ?? []), district]);
+  }
+  res.set("Cache-Control", "public, max-age=3600").json({ items: Array.from(places, ([state, districts]) => ({ state, districts })) });
+});
+
+/** The districts we work with and their bigha sizes. Every role can read them. Only the owner can change them. */
 export const districtsRouter = Router();
 const factor = decimal(2, 6);
 /** Pick a researched size, or type a factor confirmed locally. Exactly one of them. */
@@ -25,7 +35,10 @@ async function factorFor(body: Size) {
 }
 
 districtsRouter.get("/", requireRole("OWNER", "MANAGER", "OPERATOR", "MECHANIC", "FARMER"), async (_req, res) => {
-  const districts = await db.district.findMany({ orderBy: [{ state: "asc" }, { name: "asc" }] });
+  const districts = await db.district.findMany({
+    where: { OR: [{ acresPerBigha: { not: null } }, { farmers: { some: {} } }] },
+    orderBy: [{ state: "asc" }, { name: "asc" }],
+  });
   res.json({ items: districts.map(publicDistrict) });
 });
 
@@ -33,7 +46,12 @@ districtsRouter.post("/", requireRole("OWNER"), async (req, res) => {
   const body = z.strictObject({ state: text(100), name: text(100), ...size }).refine(onlyOne, onlyOneMessage).parse(req.body);
   const factorData = await factorFor(body);
   const district = await db.$transaction(async (tx) => {
-    const made = await tx.district.create({ data: { state: body.state, name: body.name, ...factorData } });
+    // India's districts are already saved without a size. Adding one of them sets it.
+    const same = (value: string) => ({ equals: value, mode: "insensitive" as const });
+    const unset = await tx.district.findFirst({ where: { state: same(body.state), name: same(body.name), acresPerBigha: null } });
+    const made = unset
+      ? await tx.district.update({ where: { id: unset.id }, data: factorData })
+      : await tx.district.create({ data: { state: body.state, name: body.name, ...factorData } });
     await logActivity(tx, currentAuth(req).user.id, "districts/add", made.id, `${made.name}: 1 bigha = ${factorData.acresPerBigha} acre`);
     return made;
   });
@@ -47,7 +65,7 @@ districtsRouter.patch("/:id", requireRole("OWNER"), async (req, res) => {
   if (!old) throw new ApiError(404, "NOT_FOUND", "District not found.");
   const data = await factorFor(body);
   const saved = await db.$transaction(async (tx) => {
-    await logActivity(tx, currentAuth(req).user.id, "districts/change", old.id, `${old.name}: 1 bigha = ${old.acresPerBigha} to ${data.acresPerBigha} acre`);
+    await logActivity(tx, currentAuth(req).user.id, "districts/change", old.id, `${old.name}: 1 bigha = ${old.acresPerBigha ?? "not set"} to ${data.acresPerBigha} acre`);
     return tx.district.update({ where, data });
   });
   res.json(publicDistrict(saved));

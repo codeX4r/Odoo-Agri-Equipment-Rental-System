@@ -8,11 +8,12 @@ test('sign-in needs an email and a password of any length', () => {
   for (const email of ['manager', 'manager@dharti', '90000 00100']) assert.deepEqual(validateAccount({ email, password: 'x' }), { email: 'email' }, email)
 })
 
-test('a new farmer account needs a name and a long password, and the phone is optional', () => {
-  const form = { name: 'Demo Farmer', email: 'new@dharti.example', phone: '', password: '1234567890' }
+test('a new farmer account needs a name, mobile number, place and long password', () => {
+  const form = { name: 'Demo Farmer', email: 'new@dharti.example', phone: '9000000101', state: 'Madhya Pradesh', district: '1', village: 'Sanwer', password: '1234567890' }
   assert.deepEqual(validateAccount(form, true), {})
   assert.deepEqual(validateAccount({ ...form, phone: '९०००० ००१०१' }, true), {})
   assert.deepEqual(validateAccount({ ...form, name: ' ', phone: '123', password: '123456789' }, true), { name: 'required', phone: 'phone', password: 'short' })
+  assert.deepEqual(validateAccount({ ...form, phone: ' ', state: '', district: '', village: ' ' }, true), { phone: 'required', state: 'required', district: 'required', village: 'required' })
 })
 
 test('a changed password must be long and different', () => {

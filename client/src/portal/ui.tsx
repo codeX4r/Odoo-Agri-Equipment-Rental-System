@@ -64,7 +64,7 @@ export function Button({ children, onClick, look = 'main', disabled }: ButtonPro
 /** A link that looks like a button. */
 export function ButtonLink({ to, children, look = 'main' }: { to: string; children: ReactNode; look?: 'main' | 'plain' }) {
   return (
-    <Link to={to} className={`${buttonStyle} whitespace-nowrap ${buttonColors[look]}`}>
+    <Link to={to} className={`${buttonStyle} max-w-full shrink-0 ${buttonColors[look]}`}>
       {children}
       <ArrowUpRight aria-hidden className="size-4" />
     </Link>

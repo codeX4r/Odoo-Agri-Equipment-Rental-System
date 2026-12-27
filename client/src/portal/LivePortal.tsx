@@ -7,6 +7,7 @@ import { FarmerProfilePage } from './farmer/FarmerProfilePage'
 import { FarmerBillsPage } from './farmer/FarmerBillsPage'
 import { FarmerBookingsPage } from './farmer/FarmerBookingsPage'
 import { FarmerRequestPage } from './farmer/FarmerRequestPage'
+import { FarmerSchemesPage } from './farmer/FarmerSchemesPage'
 import { BreakdownAlert } from './mechanic/BreakdownAlert'
 import { MechanicHomePage } from './mechanic/MechanicHomePage'
 import { MachineHistoryPage } from './mechanic/MachineHistoryPage'
@@ -62,6 +63,7 @@ export default function LivePortal({ role, language, setLanguage }: Props) {
               <Route path="bookings" element={<FarmerBookingsPage />} />
               <Route path="bills" element={<FarmerBillsPage />} />
               <Route path="fields" element={<FarmerFieldsPage />} />
+              <Route path="schemes" element={<FarmerSchemesPage />} />
               <Route path="profile" element={<FarmerProfilePage />} />
             </>
           )}

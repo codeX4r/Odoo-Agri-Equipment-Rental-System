@@ -2,7 +2,7 @@ import { api } from '../../api'
 import { isCode, useLoad } from '../live'
 import type { Page } from '../operator/work'
 
-export type District = { id: number; state: string; name: string; acres_per_bigha: string; bigha_size_id: number | null }
+export type District = { id: number; state: string; name: string; acres_per_bigha: string | null; bigha_size_id: number | null }
 export type FarmerField = { id: number; name: string | null; crop: string; input_area: string; unit: 'bigha' | 'acre'; acres_per_unit: string; area_acres: string }
 export type FarmerSummary = { id: number; name: string; phone: string; village: string; district: District; has_account: boolean; field_count: number; total_acres: string }
 export type FarmerProfile = FarmerSummary & { fields: FarmerField[] }

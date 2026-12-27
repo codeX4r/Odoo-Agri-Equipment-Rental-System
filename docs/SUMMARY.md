@@ -18,7 +18,7 @@ Operators can use the operator portal and [field work API](API_CONTRACT.md#opera
 2. **Schedule** — Show a fair queue, reserve machines, attachments and operators together, and allow for travel, rain and breakdowns.
 3. **Verify work** — Save readings, acres, downtime, photos and farmer approval on the operator phone even offline, then automatically upload when connected. Manager resolves and approves downtime disputes. Add diesel logging in P1.
 4. **Collect payment** — Bill verified work, record cash or UPI, and follow up on credit balances.
-5. **Manage the fleet** — Track tool returns, deposits, repairs, spare parts and straw reaper follow-ups.
+5. **Manage the fleet** — Track tool returns, deposits, repairs, spare parts and straw reaper follow-ups. Farmers are asked to book a straw reaper as soon as their harvest is finished.
 6. **Review performance** — Report utilization, costs, income, wages, loans, subsidies and dues.
 
 **First demo** — A manager books a tractor, seed drill and operator. The farmer confirms 3 acres at ₹900 per acre. A ₹2,700 bill and ₹1,000 UPI payment leave ₹1,700 due.
@@ -44,3 +44,7 @@ The owner records loan EMIs and follows the 40% subsidy claim step by step. A jo
 The manager and owner dashboards show machines, planned jobs, income, costs and payments as pie and bar charts.
 
 Everyone sees the weather now and for the next 7 days in a small card below the menu. It also gives a suggestion: farmers with a crop in season see possible crop effects, and staff a tip for the week. The farmer's advice suggests relevant services from the business when rain is less likely. Managers see a seasonal equipment and servicing reminder on their dashboard. Optional city forecasts and explanations are available while the site is open. There is no delivery or alert history.
+
+## Government schemes
+
+Farmers see the government help they can apply for now: central schemes and those of their own state. Each card says what it gives, who can get it and how to apply, with the official website. The details are read live from [Vikaspedia](https://schemes.vikaspedia.in/), the central government's public portal. Only schemes that someone checked as open are shown, and so far Madhya Pradesh is the only state with checked schemes.

@@ -48,7 +48,7 @@ export function FarmerRequestPage() {
   const isPump = params.get('machine') === 'water_pump' // suggested with the weather, and asked for like any tool
   const [machines, setMachines] = useState([isPump ? 'tool' : (params.get('machine') ?? 'tractor')])
   const [fieldId, setFieldId] = useState(params.get('field'))
-  const [type, setType] = useState<'hour' | 'hire' | 'acre'>('hour')
+  const [type, setType] = useState<'hour' | 'hire' | 'acre'>(params.get('type') === 'acre' ? 'acre' : 'hour')
   const [asking, setAsking] = useState(false)
   const [sent, setSent] = useState<number | null>(null)
   const [booked, setBooked] = useState<Booking[] | null>(null)

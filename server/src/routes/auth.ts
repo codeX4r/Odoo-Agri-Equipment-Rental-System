@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { loginLimits, registerLimits } from "../lib/attempts.js";
 import { ApiError } from "../lib/errors.js";
+import { checkDistrict, districtId, village } from "../lib/farmers.js";
 import { email, personName, phone } from "../lib/identity.js";
 import { checkPassword, hashPassword, newPassword } from "../lib/password.js";
 import { currentAuth, endSession, publicUser, requireSession, startSession } from "../lib/session.js";
@@ -12,15 +13,23 @@ export const authRouter = Router();
 const registrationBody = z.strictObject({
   name: personName,
   email,
-  phone: phone.optional(),
+  phone,
+  village,
+  district_id: districtId,
   password: newPassword,
 });
 const loginBody = z.object({ email, password: z.string().min(1).max(128) });
 
 authRouter.post("/register", ...registerLimits, async (req, res) => {
-  const { name, email, phone, password } = registrationBody.parse(req.body);
+  const { name, email, phone, village, district_id, password } = registrationBody.parse(req.body);
+  await checkDistrict(district_id);
+  // Staff may already have a record with this number. Phones are not verified, so only staff can connect it to the account.
+  const known = await db.farmer.findUnique({ where: { phone }, select: { id: true } });
   const user = await db.user.create({
-    data: { name, email, phone, role: "FARMER", passwordHash: await hashPassword(password), mustChangePassword: false },
+    data: {
+      name, email, phone, role: "FARMER", passwordHash: await hashPassword(password), mustChangePassword: false,
+      ...(!known && { farmer: { create: { name, phone, village, districtId: district_id } } }),
+    },
   });
   res.status(201).json(publicUser(user));
 });

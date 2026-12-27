@@ -47,7 +47,7 @@ export function DistrictsPanel() {
               type="number"
               label={place ? t(`Acres in 1 bigha, ${place.name}`, `1 बीघा में एकड़, ${place.name}`) : t('Acres in 1 bigha', '1 बीघा में एकड़')}
               hint={t('Use the size confirmed locally.', 'वही नाप लिखें जो वहाँ पक्का किया गया हो।')}
-              defaultValue={place?.acres_per_bigha}
+              defaultValue={place?.acres_per_bigha ?? undefined}
               min={0.000001}
               max={99}
               step={0.000001}
@@ -62,10 +62,10 @@ export function DistrictsPanel() {
         columns={[
           { label: t('District', 'ज़िला'), value: (item) => item.name },
           { label: t('State', 'राज्य'), value: (item) => item.state },
-          { label: t('1 bigha is', '1 बीघा'), value: (item) => `${Number(item.acres_per_bigha)} ${label('acre')}`, right: true },
-          { label: t('12 bigha becomes', '12 बीघा'), value: (item) => `${(12 * Number(item.acres_per_bigha)).toFixed(2)} ${label('acre')}`, right: true },
+          { label: t('1 bigha is', '1 बीघा'), value: (item) => (item.acres_per_bigha ? `${Number(item.acres_per_bigha)} ${label('acre')}` : '-'), right: true },
+          { label: t('12 bigha becomes', '12 बीघा'), value: (item) => (item.acres_per_bigha ? `${(12 * Number(item.acres_per_bigha)).toFixed(2)} ${label('acre')}` : '-'), right: true },
           // A researched size still needs a local check. A typed one was confirmed by the owner.
-          { label: t('Status', 'स्थिति'), value: (item) => (item.bigha_size_id ? 'To confirm' : 'OK'), look: 'status' },
+          { label: t('Status', 'स्थिति'), value: (item) => (item.bigha_size_id || !item.acres_per_bigha ? 'To confirm' : 'OK'), look: 'status' },
         ]}
         actions={(item) => <TextButton onClick={() => setOpen(item)}>{t('Change', 'बदलें')}</TextButton>}
       />

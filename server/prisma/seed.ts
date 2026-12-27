@@ -50,7 +50,11 @@ await db.district.createMany({
   data: sample.districts.map((d) => ({ state: malwa.state, name: d.name, acresPerBigha: malwa.acresPerBigha, bighaSizeId: malwa.id })),
   skipDuplicates: true,
 });
-const districts = new Map((await db.district.findMany({ where: { state: malwa.state } })).map((d) => [d.name, d]));
+await db.district.updateMany({
+  where: { state: malwa.state, name: { in: sample.districts.map((d) => d.name) }, acresPerBigha: null },
+  data: { acresPerBigha: malwa.acresPerBigha, bighaSizeId: malwa.id },
+});
+const districts = new Map((await db.district.findMany({ where: { state: malwa.state } })).map((d) => [d.name, { id: d.id, acresPerBigha: d.acresPerBigha ?? malwa.acresPerBigha }]));
 const demoAccount = await db.user.findUnique({ where: { email: "farmer@dharti.example" }, include: { farmer: true } });
 let added = 0;
 for (const f of sample.farmers) {

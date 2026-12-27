@@ -104,12 +104,12 @@ model BighaSize {
   @@map("bigha_sizes")
 }
 
-/// A bigha has a different size in each district. The owner sets the factor.
+/// Every district of India. A bigha has a different size in each one, so the owner sets the factor of those we serve.
 model District {
   id            Int        @id @default(autoincrement())
   state         String
   name          String
-  acresPerBigha Decimal    @map("acres_per_bigha") @db.Decimal(10, 6)
+  acresPerBigha Decimal?   @map("acres_per_bigha") @db.Decimal(10, 6) // empty until the owner sets it: then only acres can be used
   bighaSizeId   Int?       @map("bigha_size_id") // empty when the owner typed their own factor
   bighaSize     BighaSize? @relation(fields: [bighaSizeId], references: [id], onDelete: Restrict)
   farmers       Farmer[]

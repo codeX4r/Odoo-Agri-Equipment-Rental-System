@@ -21,7 +21,7 @@ export const pageArt: Record<Role, Record<string, Picture>> = {
   },
   mechanic: { tickets: [PartsArt, peach], service: [MeterArt, amber], parts: [BoxArt, sky], history: [ClockArt, sky] },
   operator: { '': [BlueTractorArt, amber], jobs: [TractorArt, peach], diesel: [FuelArt, sky], hours: [ClockArt, sky], leave: [LeaveArt, sky] },
-  farmer: { '': [FieldArt, sky], request: [TractorArt, peach], bookings: [CalendarArt, amber], bills: [BillArt, amber], fields: [FieldArt, sky], profile: [BadgeArt, amber] },
+  farmer: { '': [FieldArt, sky], request: [TractorArt, peach], bookings: [CalendarArt, amber], bills: [BillArt, amber], fields: [FieldArt, sky], schemes: [BankArt, peach], profile: [BadgeArt, amber] },
 }
 
 /** `/portal/owner/profit` gives the drawing of Machine profit. */

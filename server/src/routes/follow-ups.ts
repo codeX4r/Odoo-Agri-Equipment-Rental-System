@@ -9,13 +9,18 @@ import { id as recordId } from "../lib/input.js";
 import { requireRole } from "../lib/session.js";
 import { OFFICE } from "../lib/work.js";
 
-/** One row for each finished harvest, until the farmer books a straw reaper or says no. */
+/** One row for each finished harvest, also before the farmer approves the work, until the farmer books a straw reaper or says no. */
 export const followUpsRouter = Router();
 followUpsRouter.use(requireRole(...OFFICE));
 
 const parts = {
   harvest: { include: { field: { include: { farmer: true } }, job: { select: { actualAcres: true, finishedAt: true } } } },
-  reaper: { select: { id: true, status: true, startAt: true } },
+  reaper: {
+    select: {
+      id: true, status: true, startAt: true,
+      events: { where: { action: { in: ["queued", "scheduled"] }, user: { role: "FARMER" } }, select: { id: true }, take: 1 }, // the farmer booked it, not the office
+    },
+  },
 } satisfies Prisma.FollowUpInclude;
 const view = (f: Prisma.FollowUpGetPayload<{ include: typeof parts }>) => {
   const { farmer, ...field } = f.harvest.field;
@@ -27,7 +32,7 @@ const view = (f: Prisma.FollowUpGetPayload<{ include: typeof parts }>) => {
     acres: (f.harvest.job?.actualAcres ?? field.areaAcres).toFixed(2),
     farmer: { id: farmer.id, name: farmer.name, phone: farmer.phone, village: farmer.village },
     field_id: field.id,
-    booking: f.reaper && { id: f.reaper.id, status: f.reaper.status.toLowerCase(), start_at: f.reaper.startAt?.toISOString() ?? null },
+    booking: f.reaper && { id: f.reaper.id, status: f.reaper.status.toLowerCase(), start_at: f.reaper.startAt?.toISOString() ?? null, by_farmer: f.reaper.events.length > 0 },
   };
 };
 

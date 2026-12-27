@@ -29,7 +29,7 @@ People sign in on the website with a real account, and each person can open only
 
 The [API](AUTH.md) accepts email and password for the owner, manager, operator, mechanic and demo farmer. All five can view their own account, change their password and sign out. Only the owner can list and edit staff. The staff list excludes farmers.
 
-A farmer can create their own account on the website. No other role can be created this way. The owner, as admin, adds and controls staff accounts. New staff get a temporary password and must set their own.
+The sign-in page has no demo accounts or role list. The server opens the right portal for each account. A farmer can create their own account on the website. No other role can be created this way. The owner, as admin, adds and controls staff accounts. New staff get a temporary password and must set their own.
 
 A rental will still be possible without a farmer account. SMS codes remain planned.
 
@@ -55,7 +55,9 @@ A tool goes out with its condition and deposit noted, and staff see who has it a
 
 An operator reports a breakdown from the job page. The manager sees it within 20 seconds and chooses a mechanic on the Workshop page. Only that mechanic then sees the problem, the machine, the village and district where it was working, and the operator's name and mobile number. The manager can move the repair to another mechanic until it is fixed. The machine can no longer be booked, and the manager moves the waiting farmers and shares a Hindi message with each. Staff share messages by hand.
 
-Every approved harvest appears under “Harvest follow-up” until a straw reaper is booked or the farmer says no.
+When the operator finishes a harvest, the farmer sees a suggestion on Home and My bookings to book a straw reaper before the stubble is burnt, with the field, acres and price. The farmer books a time, asks us to arrange one, or says it is not needed. The harvest appears at the same moment under the manager's “Harvest follow-up”, which refreshes every 20 seconds and shows whether a straw reaper is booked, when it comes, and whether the farmer or the office booked it. The manager calls those who have not booked. Cancelling the straw reaper brings back the suggestion and the call. The suggestion ends after 45 days.
+
+Farmers sign up with their mobile number, state, district and village. All districts of India can be chosen. Government schemes are shown only after the state and district are saved. In a district without a bigha size, fields are entered in acres until the owner sets it.
 
 The owner sees income, running cost, use and money received for today, this week and the season, dues by village, and can print or export them. Operators are paid once for each approved hour on the meter.
 
@@ -65,7 +67,7 @@ In their own portal, farmers choose a machine, a saved field and one of three wa
 - **By days** — a first and last day, up to 92 days, paid by whole weeks or months. 8 days are 2 weeks, and one day more than a month is 2 months. After the last day each machine stays unavailable while it returns and is maintained: 1 + 1 days for a tractor, seed drill or straw reaper, and 1 + 3 days for a harvester, which has the most to clean and check. The operator is free again when the hire ends.
 - **By the acre** — all or part of the field from a start time. From 3 acres in one booking the rate is 5% lower. The bill follows the acres done.
 
-The owner can change each price, the discount and, for each kind of machine, the days after a hire. The prices the brief does not give, the 5% and these days are sample values to confirm. Bookings made by the office keep the usual rate of the brief, without the discount.
+The owner can change each price, the discount and, for each kind of machine, the days after a hire. The prices the brief does not give, the 5% and these days are sample values to confirm. The office books for a farmer on the phone in the same way under “New booking”: up to 5 machines, by the hour, by days or by the acre, with the same free times, prices and discount. A new farmer or field is saved first. “Queue, no time yet” adds the work to the queue at the usual rate, without the discount, or at the rate of a group.
 
  A farmer can take up to 5 machines at the same time, the same or different, such as two rotavators and a harvester. Only times when all of them are free are offered, and they are booked together or not at all. Two machines of one kind share the acres. A tractor with its operator can also be booked for the farmer's own tool; its price (₹700 an hour or acre) is a sample value to confirm. Booking works like buying a cinema ticket: pick the machines from photos, a day, then a start time marked free, last one or booked, and see the price before booking. A booked farmer gets a ticket with the booking number. When a time, a day or the days of a hire are taken, the page shows the next free dates and one tap chooses them. Farmers never see the status of single machines or the names of other farmers. The time is booked at once with a machine and an operator. Times that farmers who asked earlier still need that day are kept for them, so nobody jumps the queue online. Choosing a time for work already in the queue keeps its place, and its price when that is lower for the same way of booking. For tools, acres that need more than 12 hours, or when no time suits, farmers send a request and staff call back. They can cancel a booking until the work starts.
 
@@ -156,3 +158,14 @@ The farmer card may suggest a seed drill, water pump or harvester when the busin
 The manager's dashboard has a pie chart of what the machines are doing now and a bar chart of the jobs starting in the next 7 days. The owner's dashboard has bars of income and running cost for the 8 machines that earned the most, a pie chart of the running cost (diesel, repairs, wages) and one of the money received (cash, UPI, online), for the chosen period.
 
 Managers see one seasonal reminder on their dashboard when saved crops suggest work this month or next. It lists possible equipment needs and links to the workshop to check servicing. It never creates a booking, sends a message or claims a farmer requested equipment.
+
+## Government schemes (implemented)
+
+The farmer portal has a page of government schemes in two groups: the farmer's own state, taken from their district, and the central government.
+
+- A scheme is shown only after someone checked that it is open. It leaves the page by itself after its last known date, until it is checked again. The page shows the date of the last check.
+- A card says in the farmer's language what the scheme gives, who can get it and how to apply, and links to the official website. A drawing shows what the scheme is about. Full details, when the government portal has them, open over the page in English.
+- When the portal does not answer, the cards still show without the full details.
+- A state without checked schemes says so. Only Madhya Pradesh has been checked.
+
+Applying happens on the government's side. The app does not send applications or farmer details.

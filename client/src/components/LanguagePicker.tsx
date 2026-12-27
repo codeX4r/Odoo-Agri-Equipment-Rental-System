@@ -27,7 +27,7 @@ export function LanguagePicker({ language, onChoose }: Props) {
         value={language}
         disabled={state === 'loading'}
         onChange={(event) => choose(event.target.value as Language)}
-        className="languages min-h-11 max-w-36 rounded-full border border-ink/60 bg-white pe-3 ps-9 text-sm font-semibold transition-colors hover:border-ink sm:max-w-44"
+        className="languages overflow-hidden whitespace-nowrap min-h-11 max-w-30 rounded-full border border-ink/60 bg-white pe-3 ps-9 text-sm font-semibold transition-colors hover:border-ink sm:max-w-44"
       >
         {languageCodes.map((code) => (
           <option key={code} value={code} lang={code} data-english={code === 'en' ? undefined : languages[code].english}>

@@ -1,6 +1,6 @@
 import { formatMoney } from '../../rates'
 import { useSession } from '../../session'
-import { useDates } from '../live'
+import { useDates, useRefresh } from '../live'
 import { Waiting } from '../liveUi'
 import { sum } from '../rules'
 import { useStaff } from '../staff'
@@ -8,12 +8,14 @@ import { ButtonLink, Facts, Figures, Note, PageHead, Panel, PanelTitle, TextLink
 import { useMyFarmer } from './farmer'
 import { NewProfile } from './NewProfile'
 import { useRentals } from './rentals'
+import { StrawOffers } from './StrawOffers'
 
 /** What needs the farmer today: work to approve, the next visit and money left to pay. */
 function Now() {
   const { t, label } = useStaff()
   const { when } = useDates()
   const { data, error, reload } = useRentals()
+  useRefresh(reload) // a harvest may finish while the page is open
   if (!data) return <Waiting error={error} reload={reload} />
 
   const toApprove = data.bookings.filter(({ job }) => job?.status === 'awaiting_approval').length
@@ -29,6 +31,7 @@ function Now() {
           {t('Finished work is waiting for your answer.', 'पूरा हुआ काम आपकी हाँ का इंतज़ार कर रहा है।')} <TextLink to={place}>{t('Check it', 'देखें')}</TextLink>
         </Note>
       )}
+      <StrawOffers harvests={data.harvests} onChanged={reload} />
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <ButtonLink to="/portal/farmer/request">{t('Book a machine', 'मशीन बुक करें')}</ButtonLink>
       </div>
@@ -53,7 +56,7 @@ export function FarmerHomePage() {
 
   return (
     <>
-      <PageHead title={t(`Hello, ${farmer?.name ?? user?.name}`, `नमस्ते, ${farmer?.name ?? user?.name} जी`)} body={t('Your details and fields with Dharti', 'धरती में आपकी जानकारी और खेत')} />
+      <PageHead title={t(`Hello, ${farmer?.name ?? user?.name}`, `नमस्ते, ${farmer?.name ?? user?.name} जी`)} body={t('Your details and fields with Dharti Agri Rentals', 'धरती एग्री रेंटल्स में आपकी जानकारी और खेत')} />
       {isNew ? (
         <NewProfile onSaved={reload} />
       ) : !farmer ? (

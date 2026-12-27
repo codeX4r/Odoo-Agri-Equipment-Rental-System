@@ -58,3 +58,9 @@ Optional [Gemini](https://ai.google.dev/gemini-api/docs/pricing) generateContent
 The weather card in the menu uses [Open-Meteo](https://open-meteo.com/en/docs), because it gives 7 days without a key. Only the fixed position of the city is sent. An answer is kept for 15 minutes per city and an outage for 2. The free service is for non-commercial use, up to 10,000 calls a day, so a real business needs its paid plan.
 
 The manager's dashboard reads a separate seasonal summary when it opens. It uses the same district and crop calendar without weather or AI calls. Only season and work categories reach the page.
+
+## Government schemes (implemented)
+
+There is no open government API for schemes without an approval. [myScheme](https://www.myscheme.gov.in/) refuses requests without its own key, and [API Setu](https://docs.apisetu.gov.in/document-central/explore-apisetu/Overview.html) gives access after registration and the publisher's approval. So the server reads the public pages of [Vikaspedia](https://schemes.vikaspedia.in/), which need no key and carry their record as JSON ([vikaspedia.ts](../server/src/schemes/vikaspedia.ts)). This is page data, not a documented API, so its shape can change. A page we cannot read counts as unavailable.
+
+Vikaspedia does not mark finished schemes, so [checked.ts](../server/src/schemes/checked.ts) lists the ones that were checked as open. Answers are kept for 12 hours per server process. After a failure the last answer stays and the next try is 5 minutes later, with an 8 second timeout. Only the address of the scheme page is sent, nothing about the farmer. To use API Setu later, replace `schemePage`.

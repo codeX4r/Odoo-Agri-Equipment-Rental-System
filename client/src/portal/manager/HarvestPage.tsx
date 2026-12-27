@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { strawMessage } from '../farmerMessages'
-import { dayInIndia, named, todayInIndia, useDates, useLoad, useSend } from '../live'
+import { dayInIndia, named, todayInIndia, useDates, useLoad, useRefresh, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
 import { managerPath, useStaff } from '../staff'
 import { Button, ButtonLink, DataTable, FarmerMessage, Figures, PageHead, Panel, PanelTitle, TextButton, TextLink } from '../ui'
@@ -13,14 +13,15 @@ type FollowUp = {
   acres: string
   farmer: { id: number; name: string; phone: string; village: string }
   field_id: number
-  booking: { id: number; status: string; start_at: string | null } | null
+  booking: { id: number; status: string; start_at: string | null; by_farmer: boolean } | null
 }
 const isWaiting = ({ status }: FollowUp) => status === 'open' || status === 'callback'
 
 export function HarvestPage() {
   const { t } = useStaff()
-  const { date } = useDates()
+  const { date, when } = useDates()
   const list = useLoad<{ items: FollowUp[]; waiting: number }>('/follow-ups')
+  useRefresh(list.reload) // farmers book from their own page
   const rates = useLoad<{ items: Rate[] }>('/rates')
   const { send, busy, failure } = useSend()
   const [chosen, setChosen] = useState<number | null>(null)
@@ -29,6 +30,7 @@ export function HarvestPage() {
   const { items, waiting } = list.data
   const selected = items.find((item) => item.id === chosen && isWaiting(item)) ?? items.findLast(isWaiting)
   const count = (status: string) => items.filter((item) => item.status === status).length
+  const byFarmer = items.filter(({ booking }) => booking?.by_farmer).length
   const daysSince = (time: string) => Math.round((Date.parse(todayInIndia()) - Date.parse(dayInIndia(time))) / 86_400_000)
 
   async function answer(status: string) {
@@ -38,11 +40,11 @@ export function HarvestPage() {
 
   return (
     <>
-      <PageHead title={t('Harvest follow-up', 'कटाई के बाद संपर्क')} body={t('Every finished harvest appears here by itself. Offer a straw reaper before the stubble is burnt.', 'हर पूरी कटाई यहाँ अपने आप आती है। पराली जलने से पहले स्ट्रॉ रीपर का प्रस्ताव दें।')} />
+      <PageHead title={t('Harvest follow-up', 'कटाई के बाद संपर्क')} body={t('Every finished harvest appears here by itself, and the farmer is asked to book a straw reaper. Call those who have not booked yet, before the stubble is burnt.', 'हर पूरी कटाई यहाँ अपने आप आती है और किसान को स्ट्रॉ रीपर बुक करने का सुझाव मिलता है। जिन्होंने अभी बुक नहीं किया, उन्हें पराली जलने से पहले फ़ोन करें।')} />
       <Figures
         items={[
           { label: t('Still to call', 'कॉल बाकी'), value: waiting, note: t('stubble at risk', 'पराली जलने का ख़तरा'), color: waiting ? 'bg-peach' : undefined },
-          { label: t('Straw reaper booked', 'स्ट्रॉ रीपर बुक'), value: count('booked') },
+          { label: t('Straw reaper booked', 'स्ट्रॉ रीपर बुक'), value: count('booked'), note: t(`${byFarmer} by farmers themselves`, `${byFarmer} किसानों ने ख़ुद किए`) },
           { label: t('Declined', 'मना किया'), value: count('declined') },
         ]}
       />
@@ -62,6 +64,8 @@ export function HarvestPage() {
               { label: t('Days since', 'कितने दिन'), value: (item) => daysSince(item.harvested_at), right: true },
               { label: t('Acres', 'एकड़'), value: (item) => item.acres, right: true },
               { label: t('Straw reaper', 'स्ट्रॉ रीपर'), value: (item) => named(item.status), look: 'status' },
+              { label: t('Straw reaper comes', 'स्ट्रॉ रीपर कब'), value: ({ booking }) => (!booking ? '-' : booking.status === 'completed' ? t('Work done', 'काम पूरा') : booking.start_at ? when(booking.start_at) : t('In the queue', 'कतार में')) },
+              { label: t('Booked by', 'किसने बुक किया'), value: ({ booking }) => (!booking ? '-' : booking.by_farmer ? t('Farmer', 'किसान') : t('Office', 'कार्यालय')) },
             ]}
             actions={(item) => (item.booking ? <TextLink to={managerPath(`bookings/${item.booking.id}`)}>BK-{item.booking.id}</TextLink> : isWaiting(item) && <TextButton onClick={() => setChosen(item.id)}>{t('Contact', 'संपर्क')}</TextButton>)}
           />

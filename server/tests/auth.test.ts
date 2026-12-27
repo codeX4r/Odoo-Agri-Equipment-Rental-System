@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { db } from "../src/db.js";
 import { normalizePhone } from "../src/lib/identity.js";
 import { hashPassword } from "../src/lib/password.js";
@@ -9,7 +9,10 @@ startServer();
 
 describe("farmer registration", () => {
   const path = "/api/v1/auth/register";
-  const form = { name: "Demo Farmer", email: "new@x.example", password: PASSWORD };
+  const form = { name: "Demo Farmer", email: "new@x.example", phone: "9000000200", village: "Sanwer", district_id: 0, password: PASSWORD };
+  beforeEach(async () => {
+    form.district_id = (await db.district.create({ data: { state: "Kerala", name: "Test district" } })).id;
+  });
 
   test("anyone can register a farmer, then sign in without a temporary password", async () => {
     const c = new Client();
@@ -17,12 +20,29 @@ describe("farmer registration", () => {
     expect(created.status).toBe(201);
     expect(created.setCookie).toBeNull();
     expect(created.body).toEqual({
-      id: expect.any(Number), name: form.name, email: form.email, phone: null,
+      id: expect.any(Number), name: form.name, email: form.email, phone: form.phone,
       role: "farmer", active: true, must_change_password: false,
     });
     expect((await c.call("GET", "/api/v1/auth/me")).status).toBe(401);
     expect((await c.login(form.email)).body.user).toEqual(created.body);
     expect((await c.call("GET", "/api/v1/users")).code).toBe("NOT_ALLOWED");
+    expect((await c.call("GET", "/api/v1/me/farmer")).body).toMatchObject({
+      name: form.name, phone: form.phone, village: "Sanwer", district: { state: "Kerala", name: "Test district", acres_per_bigha: null },
+    });
+  });
+
+  test("needs a mobile number, village and known district, and never opens a record staff already have", async () => {
+    const c = new Client();
+    for (const missing of ["phone", "village", "district_id"]) {
+      expect((await c.call("POST", path, { ...form, [missing]: undefined })).code).toBe("INVALID_INPUT");
+    }
+    expect((await c.call("POST", path, { ...form, district_id: 999999 })).code).toBe("UNKNOWN_DISTRICT");
+    expect(await db.user.count()).toBe(0);
+    await db.farmer.create({ data: { name: "Known", phone: form.phone, village: "V", districtId: form.district_id } });
+    expect((await c.call("POST", path, form)).status).toBe(201);
+    await c.login(form.email);
+    expect((await c.call("GET", "/api/v1/me/farmer")).code).toBe("PROFILE_MISSING");
+    expect((await c.call("GET", "/api/v1/me/schemes")).code).toBe("PROFILE_MISSING");
   });
 
   test("registration rejects role selection and account controls, even for an owner", async () => {

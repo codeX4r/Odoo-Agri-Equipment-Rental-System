@@ -15,7 +15,7 @@ export const menuIcons: Record<Role, Record<string, LucideIcon>> = {
   },
   mechanic: { '': LayoutGrid, tickets: Wrench, service: Clock, parts: Package, history: History },
   operator: { '': ClipboardList, diesel: Fuel, hours: Clock, leave: Palmtree },
-  farmer: { '': House, request: Tractor, bookings: CalendarDays, bills: FileText, fields: Sprout, profile: UserRound },
+  farmer: { '': House, request: Tractor, bookings: CalendarDays, bills: FileText, fields: Sprout, schemes: Landmark, profile: UserRound },
 }
 
 /** Icons for the kinds of work and machines. */

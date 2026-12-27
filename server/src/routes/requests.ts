@@ -123,6 +123,16 @@ export async function lockRequest(tx: Prisma.TransactionClient, id: number): Pro
   return row;
 }
 
+/** A request gives an early place in the queue once. The person who asked may book more with it, nobody else. */
+export async function usableRequest(tx: Prisma.TransactionClient, id: number, farmerId: number) {
+  const request = await lockRequest(tx, id);
+  if (request.status === "CLOSED") throw new ApiError(409, "WRONG_STATUS", "This request is closed.");
+  if (request.status === "CONVERTED" && (await tx.farmer.findUnique({ where: { id: farmerId } }))?.phone !== request.phone) {
+    throw new ApiError(409, "REQUEST_USED", `RQ-${request.id} is already booked for someone else.`);
+  }
+  return request;
+}
+
 requestsRouter.post("/:id/callback", requireRole(...OFFICE), async (req, res) => {
   const id = recordId.parse(req.params.id);
   const reply = await writeOnce(req, `requests/${id}/callback`, {}, 200, (tx) => change(tx, id, { status: "CALLBACK" }));

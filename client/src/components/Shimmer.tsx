@@ -1,3 +1,5 @@
+import { Brand } from './Brand'
+
 /** The shape of a page while its records load. Inside a card only the lines show. */
 export function ContentShimmer() {
   return (
@@ -22,8 +24,7 @@ export function PortalShimmer() {
   return (
     <div role="status" aria-label="Loading / लोड हो रहा है" className="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
       <div className="flex min-h-16 items-center gap-3 border-b border-ink/25 px-4 sm:px-6 lg:col-span-2">
-        <img src="/favicon.svg" alt="" className="size-8" />
-        <span className="text-xl font-semibold tracking-tight">Dharti</span>
+        <Brand />
         <span className="shimmer ms-auto h-10 w-32 rounded-full" />
         <span className="shimmer size-10 rounded-full" />
       </div>

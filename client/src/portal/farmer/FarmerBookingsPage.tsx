@@ -10,6 +10,7 @@ import { ApproveWork } from './ApproveWork'
 import { fieldText } from './farmer'
 import { NewProfile } from './NewProfile'
 import { useRentals, type Rental } from './rentals'
+import { StrawOffers } from './StrawOffers'
 
 /** Asks once more, because the time goes to someone else. */
 function CancelBooking({ id, onChanged }: { id: number; onChanged: () => void }) {
@@ -129,6 +130,7 @@ export function FarmerBookingsPage() {
           onApproved={(invoiceId) => navigate(invoiceId ? `/portal/farmer/bills?pay=${invoiceId}` : '/portal/farmer/bills')}
         />
       ))}
+      <StrawOffers harvests={data.harvests} onChanged={reload} />
       {data.requests.length > 0 && (
         <Panel index={1}>
           <PanelTitle>{t('Waiting for our call', 'हमारे फ़ोन का इंतज़ार')}</PanelTitle>

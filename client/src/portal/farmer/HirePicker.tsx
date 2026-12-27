@@ -7,8 +7,8 @@ import type { Service } from '../manager/office'
 import { quantityText, type Booking } from '../operator/work'
 import { useStaff } from '../staff'
 import { Facts, Input, Note, Panel, PanelTitle, Tabs } from '../ui'
-import { BookBar, NextDates, Rates, type Quote } from './booking'
-import { useMachineNames } from './machineNames'
+import { BookBar, NextDates, Rates, type OfficeBooking, type Quote } from './booking'
+import { rentalsOf, useMachineNames } from './machineNames'
 import { fieldText, type FarmerField } from './farmer'
 
 type Hire = Quote & {
@@ -23,7 +23,7 @@ const firstLength = { week: 7, month: 30 }
 const MAX_DAYS = 92
 
 /** Whole days, paid by the week or month. The server also keeps the machines for the days to return and maintenance. */
-export function HirePicker({ machines, field, onBooked }: { machines: Service[]; field: FarmerField; onBooked: (bookings: Booking[]) => void }) {
+export function HirePicker({ machines, field, office, onBooked }: { machines: Service[]; field: FarmerField; office?: OfficeBooking; onBooked: (bookings: Booking[]) => void }) {
   const { t, label } = useStaff()
   const { date, span } = useDates()
   const tomorrow = addDays(todayInIndia(), 1)
@@ -35,8 +35,8 @@ export function HirePicker({ machines, field, onBooked }: { machines: Service[];
 
   const days = (count: number) => t(`${count} ${count === 1 ? 'day' : 'days'}`, `${count} दिन`)
   const isValid = from >= tomorrow && to >= from
-  const choice = { field_id: String(field.id), service: machines.join(), unit, from, to }
-  const { data, error, reload } = useLoad<Hire | null>(`hire ${Object.values(choice).join()}`, async () => (isValid ? api<Hire>('GET', `/me/rentals/hire?${new URLSearchParams(choice)}`) : null))
+  const choice = { field_id: String(field.id), service: machines.join(), unit, from, to, ...(office?.requestId && { request_id: String(office.requestId) }) }
+  const { data, error, reload } = useLoad<Hire | null>(`hire ${Object.values(choice).join()}`, async () => (isValid ? api<Hire>('GET', `${rentalsOf(office)}/hire?${new URLSearchParams(choice)}`) : null))
 
   /** Keeps the number of days when the first day moves. */
   function start(day: string) {
@@ -46,7 +46,7 @@ export function HirePicker({ machines, field, onBooked }: { machines: Service[];
     setTo(addDays(day, Math.max(0, days)))
   }
   async function book() {
-    const made = await send<{ items: Booking[] }>('/me/rentals/bookings', { type: 'hire', field_id: field.id, services: machines, unit, from, to })
+    const made = await send<{ items: Booking[] }>(`${rentalsOf(office)}/bookings`, { ...office?.body, ...(office?.requestId && { request_id: office.requestId }), type: 'hire', field_id: field.id, services: machines, unit, from, to })
     if (made) return onBooked(made.items)
     reload() // someone else may have taken the machine meanwhile
   }
@@ -54,7 +54,7 @@ export function HirePicker({ machines, field, onBooked }: { machines: Service[];
   return (
     <>
       <Panel index={1}>
-        <PanelTitle>{t('Choose your days', 'अपने दिन चुनें')}</PanelTitle>
+        <PanelTitle>{t('Choose the days', 'दिन चुनें')}</PanelTitle>
         <Tabs
           value={unit}
           onChange={(value) => {
@@ -85,13 +85,13 @@ export function HirePicker({ machines, field, onBooked }: { machines: Service[];
         <Panel index={2} key={`${unit} ${from} ${to}`}>
           <PanelTitle>{t('Not free for these days', 'इन दिनों मशीन खाली नहीं है')}</PanelTitle>
           <div className="mb-4">
-            <NextDates title={data.status === 'kept' ? t('The free machines are kept for farmers who asked before you.', 'खाली मशीनें उन किसानों के लिए हैं जिन्होंने आपसे पहले माँगा।') : machines.length > 1 ? t('These machines are not all free on these days.', 'ये सब मशीनें इन दिनों साथ में खाली नहीं हैं।') : t('No machine is free for all these days.', 'इन सब दिनों के लिए कोई मशीन खाली नहीं है।')} dates={data.next_dates} onPick={start} />
+            <NextDates title={data.status === 'kept' ? office ? t('The free machines are kept for farmers who asked earlier.', 'खाली मशीनें पहले माँगने वाले किसानों के लिए हैं।') : t('The free machines are kept for farmers who asked before you.', 'खाली मशीनें उन किसानों के लिए हैं जिन्होंने आपसे पहले माँगा।') : machines.length > 1 ? t('These machines are not all free on these days.', 'ये सब मशीनें इन दिनों साथ में खाली नहीं हैं।') : t('No machine is free for all these days.', 'इन सब दिनों के लिए कोई मशीन खाली नहीं है।')} dates={data.next_dates} isOffice={!!office} onPick={start} />
           </div>
           <Facts
             items={[
               [t('Machines', 'मशीनें'), names],
-              [t('Your days', 'आपके दिन'), `${from === to ? date(from) : span(data.start_at, data.end_at)} (${days(data.days)})`],
-              [t('You pay for', 'किराया लगेगा'), quantityText(data.units, data.basis, label)],
+              [t('Days', 'दिन'), `${from === to ? date(from) : span(data.start_at, data.end_at)} (${days(data.days)})`],
+              [t('Paid for', 'किराया लगेगा'), quantityText(data.units, data.basis, label)],
               [t('Rate', 'दर'), <span key="rate"><Rates quote={data} /></span>],
               [t('Total', 'कुल'), <strong key="total" className="text-lg">{formatMoney(data.estimate)}</strong>],
             ]}
@@ -101,7 +101,7 @@ export function HirePicker({ machines, field, onBooked }: { machines: Service[];
       <Problem error={failure} />
       {data?.status === 'free' && (
         <BookBar
-          title={t('Free for your days', 'आपके दिनों में मशीन खाली है')}
+          title={t('Free for these days', 'इन दिनों मशीन खाली है')}
           when={`${from === to ? date(from) : span(data.start_at, data.end_at)} (${days(data.days)})`}
           place={fieldText(field, label)}
           quantity={quantityText(data.units, data.basis, label)}

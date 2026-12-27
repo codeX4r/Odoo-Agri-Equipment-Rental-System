@@ -1,6 +1,7 @@
 /** Rules shared by requests, groups, bookings and dispatch. */
 import { z } from "zod";
 import { Prisma, type Basis, type Booking, type ResourceKind, type Service } from "../generated/prisma/client.js";
+import { linkReapers } from "./follow-ups.js";
 import { lastReady, type Holds } from "./hire.js";
 import { toDate, today } from "./input.js";
 import { notify, notifyAll } from "./notices.js";
@@ -58,8 +59,9 @@ export async function queueBooking(tx: Tx, userId: number, { field, requestedDat
 export async function queueBookings(tx: Tx, userId: number, bookings: NewBooking[]) {
   const farmerOf = new Map(bookings.map((b) => [b.field.id, b.field.farmerId]));
   const saved = await tx.booking.createManyAndReturn({
-    data: bookings.map(({ field, requestedDate, ...rest }) => ({ ...rest, fieldId: field.id, requestedDate: toDate(requestedDate) })), select: { id: true, fieldId: true },
+    data: bookings.map(({ field, requestedDate, ...rest }) => ({ ...rest, fieldId: field.id, requestedDate: toDate(requestedDate) })), select: { id: true, fieldId: true, service: true },
   });
+  await linkReapers(tx, saved);
   await tx.bookingEvent.createMany({ data: saved.map((b) => ({ bookingId: b.id, userId, action: "queued" })) });
   await notifyAll(tx, saved.map((b) => ({ kind: "QUEUED", farmerId: farmerOf.get(b.fieldId)!, bookingId: b.id })));
 }

@@ -5,6 +5,7 @@ import { Prisma, type JobStatus, type PauseReason, type User } from "../generate
 import { makeBill, takePayment } from "../lib/billing.js";
 import { continueBooking, logBooking } from "../lib/bookings.js";
 import { ApiError } from "../lib/errors.js";
+import { followHarvest } from "../lib/follow-ups.js";
 import { isHire } from "../lib/hire.js";
 import { once } from "../lib/idempotency.js";
 import { quantity, pageQuery, paged, id as recordId, text } from "../lib/input.js";
@@ -115,6 +116,7 @@ jobsRouter.post("/:id/finish", requireRole(...FIELD_WORK), jobAction("finish", f
   await endPause(tx, job, user.id);
   await saveMeter(tx, job.equipmentId, meterEnd);
   await releaseBooking(tx, booking, job.startedAt);
+  await followHarvest(tx, booking); // the stubble can burn before the farmer approves the work
   return {
     status: "AWAITING_APPROVAL", meterEnd, idleHours: body.idle_hours, idleReason: body.idle_reason,
     actualAcres: body.actual_acres, photoId: body.photo_id, note: body.note, finishedAt: new Date(), finishedById: user.id,
@@ -189,9 +191,8 @@ jobsRouter.post("/:id/correct-meter", requireRole(...OFFICE), jobAction("correct
 }));
 
 async function complete(tx: Prisma.TransactionClient, job: JobRow) {
-  const { service } = await tx.booking.update({ where: { id: job.bookingId }, data: { status: "COMPLETED" } });
-  // Every harvest is followed by a straw reaper offer.
-  if (service === "HARVESTER") await tx.followUp.create({ data: { harvestId: job.bookingId } });
+  const booking = await tx.booking.update({ where: { id: job.bookingId }, data: { status: "COMPLETED" } });
+  await followHarvest(tx, booking); // for harvests finished before this was done at the finish
 }
 
 const approveBody = z.strictObject({ farmer_confirmed: z.literal(true) });

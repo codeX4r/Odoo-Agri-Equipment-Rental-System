@@ -33,6 +33,15 @@ html {
   scroll-behavior: smooth;
 }
 
+/* No scroll bars anywhere. Everything still scrolls by wheel, touch and keys. */
+*,
+::picker(select) {
+  scrollbar-width: none;
+}
+::-webkit-scrollbar {
+  display: none;
+}
+
 body {
   overflow-x: clip;
   background: var(--color-cream);
@@ -104,7 +113,6 @@ body {
       background: #fff;
       color: var(--color-ink);
       box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--color-ink) 45%, transparent);
-      scrollbar-width: thin;
     }
     option {
       display: flex;

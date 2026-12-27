@@ -17,6 +17,8 @@ export const labels: Record<string, Words> = {
   call: ['Call', 'कॉल'],
   website: ['Website', 'वेबसाइट'],
 
+  'Madhya Pradesh': ['Madhya Pradesh', 'मध्य प्रदेश'],
+
   hour: ['hour', 'घंटा'],
   acre: ['acre', 'एकड़'],
   day: ['day', 'दिन'],

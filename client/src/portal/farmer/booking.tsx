@@ -9,6 +9,9 @@ import { useStaff } from '../staff'
 import { Button } from '../ui'
 import { MAX_TOGETHER } from './machineNames'
 
+/** The office books for a farmer on the phone. `body` goes with the booking, and the request keeps its place in the queue. */
+export type OfficeBooking = { farmerId: number; requestId?: number; firstDay?: string; body: { crop: string; follow_up_id?: number } }
+
 /** What the server says a booking costs. `rate` already has the discount. */
 type Price = { basis: Basis; rate: string; full_rate: string; discount_percent: number; estimate: string }
 /** The price of each kind of machine, and of all together. */
@@ -49,7 +52,7 @@ const stepper = 'grid size-9 cursor-pointer place-items-center rounded-full bord
  * The machines as posters. A tap adds or removes one, and a chosen one shows how many. Tools are asked for alone.
  * On a phone the posters are swiped sideways.
  */
-export function Posters({ value, onChange }: { value: string[]; onChange: (machines: string[]) => void }) {
+export function Posters({ value, onChange, withTool = true }: { value: string[]; onChange: (machines: string[]) => void; withTool?: boolean }) {
   const { t, label } = useStaff()
 
   function toggle(machine: string) {
@@ -64,8 +67,8 @@ export function Posters({ value, onChange }: { value: string[]; onChange: (machi
   }
 
   return (
-    <div role="group" aria-label={t('What do you need?', 'क्या चाहिए?')} className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-2 sm:mx-0 sm:grid sm:scroll-px-0 sm:grid-cols-3 sm:px-0 xl:grid-cols-6">
-      {[...services, 'tool'].map((machine) => {
+    <div role="group" aria-label={t('What do you need?', 'क्या चाहिए?')} className={`-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-2 sm:mx-0 sm:grid sm:scroll-px-0 sm:grid-cols-3 sm:px-0 ${withTool ? 'xl:grid-cols-6' : 'xl:grid-cols-5'}`}>
+      {[...services, ...(withTool ? ['tool'] : [])].map((machine) => {
         const count = value.filter((other) => other === machine).length
         return (
           <div key={machine} className={`group w-36 shrink-0 snap-start overflow-hidden rounded-card border transition sm:w-auto ${count ? 'border-ink bg-amber shadow-hard' : 'border-ink/25 bg-white hover:border-ink'}`}>
@@ -96,7 +99,7 @@ export function Posters({ value, onChange }: { value: string[]; onChange: (machi
 }
 
 /** The next days on which it is free. One tap goes there. */
-export function NextDates({ title, dates, onPick }: { title: string; dates: string[]; onPick: (date: string) => void }) {
+export function NextDates({ title, dates, isOffice, onPick }: { title: string; dates: string[]; isOffice: boolean; onPick: (date: string) => void }) {
   const { t } = useStaff()
   const { date } = useDates()
   return (
@@ -114,7 +117,7 @@ export function NextDates({ title, dates, onPick }: { title: string; dates: stri
           </div>
         </>
       ) : (
-        <p className="mt-1 text-sm">{t('No free date was found soon. Send a request below and we will call you.', 'जल्दी कोई खाली तारीख नहीं मिली। नीचे से अनुरोध भेजें, हम फ़ोन करेंगे।')}</p>
+        <p className="mt-1 text-sm">{isOffice ? t('No free date was found soon. Add the work to the queue instead.', 'जल्दी कोई खाली तारीख नहीं मिली। काम को कतार में जोड़ें।') : t('No free date was found soon. Send a request below and we will call you.', 'जल्दी कोई खाली तारीख नहीं मिली। नीचे से अनुरोध भेजें, हम फ़ोन करेंगे।')}</p>
       )}
     </div>
   )
@@ -176,7 +179,7 @@ export function Ticket({ booking }: { booking: Booking }) {
   const { units, basis, rate } = booking
   const facts: [string, ReactNode][] = units
     ? [
-        [t('Your days', 'आपके दिन'), span(booking.start_at!, booking.end_at!)],
+        [t('Days', 'दिन'), span(booking.start_at!, booking.end_at!)],
         [t('Total', 'कुल'), `${quantityText(units, basis, label)}, ${formatMoney(String(units * Number(rate)))}`],
       ]
     : [

@@ -59,6 +59,7 @@ const problems: Record<string, Words> = {
   GROUP_FULL: ['All families of this group are booked.', 'इस समूह के सभी परिवार बुक हो चुके हैं।'],
   SAME_VILLAGE: ['Choose two different villages.', 'दो अलग गाँव चुनें।'],
   BAD_VOICE: ['This file is not a voice note.', 'यह फ़ाइल आवाज़ का संदेश नहीं है।'],
+  BIGHA_NOT_SET: ['The bigha size of this district is not set yet. Use acres.', 'इस ज़िले के बीघा का नाप अभी तय नहीं है। एकड़ में लिखें।'],
   INVALID_INPUT: ['Please check what you typed.', 'कृपया लिखी हुई जानकारी जाँचें।'],
 }
 

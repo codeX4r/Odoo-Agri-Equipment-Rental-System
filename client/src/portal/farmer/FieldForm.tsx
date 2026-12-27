@@ -12,6 +12,8 @@ export function FieldForm({ path, district, field, onSaved, onCancel }: Props) {
   const { send, busy, failure } = useSend()
   const factor = Number(district.acres_per_bigha)
 
+  const noBigha = t('The bigha size of your district is not set yet, so give the size in acres.', 'आपके ज़िले के बीघा का नाप अभी तय नहीं है, इसलिए एकड़ में लिखें।')
+
   async function save({ name, crop, input_area, unit }: Record<string, string>) {
     // Unchanged sizes are left out, so the saved bigha size of an old field stays.
     const size = field && Number(field.input_area) === Number(input_area) && field.unit === unit ? {} : { input_area, unit }
@@ -29,9 +31,9 @@ export function FieldForm({ path, district, field, onSaved, onCancel }: Props) {
         <Input
           name="unit"
           label={t('Unit', 'इकाई')}
-          defaultValue={field?.unit ?? 'bigha'}
-          options={(['bigha', 'acre'] as const).map((value) => ({ value, label: label(value) }))}
-          hint={t(`In ${district.name}, 1 bigha is counted as ${factor} acre.`, `${district.name} में 1 बीघा ${factor} एकड़ गिना जाता है।`)}
+          defaultValue={field?.unit ?? (factor ? 'bigha' : 'acre')}
+          options={(['bigha', 'acre'] as const).filter((value) => value === 'acre' || factor || field?.unit === 'bigha').map((value) => ({ value, label: label(value) }))}
+          hint={factor ? t(`In ${district.name}, 1 bigha is counted as ${factor} acre.`, `${district.name} में 1 बीघा ${factor} एकड़ गिना जाता है।`) : noBigha}
         />
       </StaffForm>
       <div className="mt-4">

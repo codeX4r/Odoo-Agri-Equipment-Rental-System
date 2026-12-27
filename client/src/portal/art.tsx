@@ -43,7 +43,7 @@ function Smoke({ x, y }: { x: number; y: number }) {
   )
 }
 
-function Coin({ x, y, className = '' }: { x: number; y: number; className?: string }) {
+export function Coin({ x, y, className = '' }: { x: number; y: number; className?: string }) {
   return (
     <g className={className}>
       <circle cx={x} cy={y} r="9" fill={amber} />
@@ -57,20 +57,28 @@ export function TractorArt({ paint = amber }: { paint?: string }) {
     <Drawing>
       <Ground />
       <g className="art-drive">
-        <Smoke x={58} y={24} />
-        <g className="art-bob">
-          <path d="M96 66 103 24h40l9 46" fill={cream} />
-          <path d="M121 24v44" />
-          <path d="M94 16h58v8H94z" fill={ink} />
-          <path d="M56 62V34h5v28" fill={ink} />
-          <path d="M24 70c0-5 3-8 8-8h66l18 8h38v36H24z" fill={paint} />
-          <path d="M34 72v26M41 72v26M48 72v26M62 74h28" />
-        </g>
-        <path d="M16 106h100" strokeWidth="5" />
-        <Wheel x={132} y={100} r={38} />
-        <Wheel x={42} y={116} r={22} />
+        <Tractor paint={paint} />
       </g>
     </Drawing>
+  )
+}
+
+export function Tractor({ paint }: { paint: string }) {
+  return (
+    <>
+      <Smoke x={58} y={24} />
+      <g className="art-bob">
+        <path d="M96 66 103 24h40l9 46" fill={cream} />
+        <path d="M121 24v44" />
+        <path d="M94 16h58v8H94z" fill={ink} />
+        <path d="M56 62V34h5v28" fill={ink} />
+        <path d="M24 70c0-5 3-8 8-8h66l18 8h38v36H24z" fill={paint} />
+        <path d="M34 72v26M41 72v26M48 72v26M62 74h28" />
+      </g>
+      <path d="M16 106h100" strokeWidth="5" />
+      <Wheel x={132} y={100} r={38} />
+      <Wheel x={42} y={116} r={22} />
+    </>
   )
 }
 
