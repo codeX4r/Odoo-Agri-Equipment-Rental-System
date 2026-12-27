@@ -641,7 +641,6 @@
  "{0} acres of a {1} acre field": "{1} একৰ ফাৰ্মৰ {0} একৰ",
  "Machine and operator": "যন্ত্ৰ আৰু অপাৰেটৰ",
  "Settle the dispute": "বিবাদৰ সমাধান কৰক",
- "Work the operators recorded. Only approved work can be billed.": "অপাৰেটৰসকলে ৰেকৰ্ড কৰা কাম। কেৱল অনুমোদিত কামৰ বাবেহে এখন বিল প্ৰস্তুত কৰিব পাৰি।",
  "Ready to bill": "বিলখন বনোৱাৰ বাবে সাজু",
  "Nothing here now.": "এতিয়া ইয়াত একো নাই।",
  "Planned": "পৰিকল্পিত সময়",
@@ -1683,5 +1682,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "কৃষকজনক প্ৰয়োজন হোৱা প্ৰতিটো যন্ত্ৰত একেলগে {0} খনলৈকে টেপ কৰক।",
  "How to book?": "কেনেকৈ বুকিং কৰিব?",
  "Queue, no time yet": "শাৰী, এতিয়াও সময় নাই",
- "Fill in the farmer and field first. Then you see the free times and prices.": "প্ৰথমে কৃষক আৰু খেতি পথাৰখন পূৰণ কৰক। তাৰ পিছত আপুনি মুক্ত সময় আৰু মূল্যসমূহ চাব।"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "প্ৰথমে কৃষক আৰু খেতি পথাৰখন পূৰণ কৰক। তাৰ পিছত আপুনি মুক্ত সময় আৰু মূল্যসমূহ চাব।",
+ "Pay online": "অনলাইন পৰিশোধ কৰক",
+ "How much does the farmer pay online?": "কৃষকে অনলাইনত কিমান পৰিশোধ কৰে?",
+ "This farmer has no account, so no approval is needed.": "এই কৃষকজনৰ কোনো একাউণ্ট নাই, সেয়েহে কোনো অনুমোদনৰ প্ৰয়োজন নাই।",
+ "Make bill": "বিল বনাওক",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "অপাৰেটৰসকলে ৰেকৰ্ড কৰা কাম কৰক। যেতিয়া কৃষকে ইয়াক অনুমোদন কৰে, বা লগে লগে যেতিয়া কৃষকৰ কোনো একাউণ্ট নাথাকে তেতিয়া ইয়াৰ বিল দিয়া হয়।",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "এই কৃষকজনৰ কোনো একাউণ্ট নাই। কাম সম্পূৰ্ণ হোৱাৰ পিছত অনুমোদন অবিহনে বিল পৰিশোধ কৰা হয় আৰু তেওঁলোকে আপোনাৰ সহায়ত নগদ বা অনলাইনত পৰিশোধ কৰে।",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "এই কৃষকজনৰ কোনো একাউণ্ট নাই, সেয়েহে কোনো অনুমোদনৰ প্ৰয়োজন নাই। তেওঁলোকক নম্বৰবোৰ দেখুৱাওক, কিয়নো বিলটো তৎক্ষণাত তৈয়াৰ কৰা হয়।",
+ "Finish and make the bill": "বিলখন শেষ কৰক আৰু প্ৰস্তুত কৰক",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "যি পৰিশোধ কৰা হোৱা নাই সেয়া এতিয়া কৃষকৰ বিলত থাকে, আৰু কাৰ্যালয়ে হোৱাট্ছআপত এটা ৰিমাইণ্ডাৰ প্ৰেৰণ কৰে।",
+ "This job is finished and billed.": "এই কামটো সম্পূৰ্ণ কৰা হয় আৰু বিল দিয়া হয়।",
+ "Billed without an account": "একাউণ্ট অবিহনে বিল কৰা হৈছে",
+ "Took an online payment": "অনলাইন পৰিশোধ কৰিছিল"
 }

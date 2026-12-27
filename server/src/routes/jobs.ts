@@ -48,7 +48,7 @@ jobsRouter.get("/", requireRole(...OFFICE), async (req, res) => {
 
 type Change<B> = (tx: Prisma.TransactionClient, job: JobRow, body: B, user: User) => Promise<Prisma.JobUncheckedUpdateInput>;
 
-/** One change to a job: access, then retry, then version, then the change itself. */
+/** One change to a job: access, then retry, then version, then the change itself. Work that ends up approved without an account is billed at once. */
 const jobAction = <S extends z.ZodType>(name: string, schema: S, change: Change<z.output<S>>): RequestHandler =>
   async (req, res) => {
     const id = recordId.parse(req.params.id);
@@ -59,11 +59,20 @@ const jobAction = <S extends z.ZodType>(name: string, schema: S, change: Change<
       return once(tx, req, `jobs/${id}/${name}`, body, 200, async () => {
         checkVersion(req, job);
         const data = await change(tx, job, body, user);
-        return jobView(await tx.job.update({ where: { id }, data: { ...data, version: { increment: 1 } }, include: jobParts }));
+        const saved = await tx.job.update({ where: { id }, data: { ...data, version: { increment: 1 } }, include: jobParts });
+        if (data.approvalBasis !== "NO_ACCOUNT") return jobView(saved);
+        await complete(tx, job);
+        const invoice = await makeBill(tx, [id]);
+        return { ...jobView(await tx.job.findUniqueOrThrow({ where: { id }, include: jobParts })), invoice_id: invoice.id };
       });
     });
     res.status(reply.status).json(reply.body);
   };
+
+/** Nobody can approve in the farmer portal without an account, so the work counts as recorded. Never stored as the farmer's consent. */
+const hasAccount = (job: JobRow) => job.booking.field.farmer.userId !== null;
+const withoutAccount = (idleHours: Prisma.Decimal | string, user: User) =>
+  ({ status: "APPROVED", approvalBasis: "NO_ACCOUNT", farmerConfirmed: false, approvedIdleHours: idleHours, approvedAt: new Date(), approvedById: user.id }) as const;
 
 function checkIdle(idle: string, job: JobRow, meterEnd: Prisma.Decimal) {
   if (meterEnd.minus(job.meterStart).plus(job.earlierHours).lt(idle)) {
@@ -120,6 +129,7 @@ jobsRouter.post("/:id/finish", requireRole(...FIELD_WORK), jobAction("finish", f
   return {
     status: "AWAITING_APPROVAL", meterEnd, idleHours: body.idle_hours, idleReason: body.idle_reason,
     actualAcres: body.actual_acres, photoId: body.photo_id, note: body.note, finishedAt: new Date(), finishedById: user.id,
+    ...(!hasAccount(job) && withoutAccount(body.idle_hours, user)),
   };
 }));
 
@@ -221,6 +231,13 @@ jobsRouter.post("/:id/approve", requireRole("FARMER"), async (req, res) => {
   });
   res.status(reply.status).json(reply.body);
 });
+
+/** Work that was already waiting when the farmer turned out to have no account. New work is billed at the finish. */
+jobsRouter.post("/:id/bill", requireRole(...OFFICE), jobAction("bill", z.strictObject({}), async (_tx, job, _body, user) => {
+  checkStatus(job, "AWAITING_APPROVAL");
+  if (hasAccount(job)) throw new ApiError(409, "HAS_ACCOUNT", "This farmer has an account and approves the work there.");
+  return withoutAccount(job.idleHours!, user);
+}));
 
 jobsRouter.post("/:id/dispute", requireRole("FARMER"), jobAction("dispute", z.strictObject({ reason: text }), async (_tx, job, body, user) => {
   checkStatus(job, "AWAITING_APPROVAL");

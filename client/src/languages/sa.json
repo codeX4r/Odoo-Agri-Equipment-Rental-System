@@ -640,7 +640,6 @@
  "{0} acres of a {1} acre field": "{1} एकर् कृषिक्षेत्रस्य {0} एकर् भूमिः",
  "Machine and operator": "यन्त्रं तथा प्रचालकं",
  "Settle the dispute": "विवादस्य निराकरणम्",
- "Work the operators recorded. Only approved work can be billed.": "निर्वाहकैः अभिलेखितं कार्यम्। केवलं अनुमोदितं कार्यार्थम् एव मुद्रापत्रं निर्मातुं शक्यते।",
  "Ready to bill": "बिल् निर्मातुं सज्जः",
  "Nothing here now.": "इदानीं तत्र किमपि नास्ति।",
  "Planned": "नियोजितः समयः",
@@ -1682,5 +1681,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "कृषकाणां आवश्यकं प्रत्येकं यन्त्रं मिलित्वा {0} यावत् ट्याप् करोतु।",
  "How to book?": "कथं आरक्षणं कर्तव्यम्?",
  "Queue, no time yet": "पङ्क्तिः, इदानीमपि समयः नास्ति",
- "Fill in the farmer and field first. Then you see the free times and prices.": "प्रथमं कृषकं कृषिक्षेत्रं च पूरयतु। ततः भवान् रिक्तसमयः मूल्यानि च पश्यति।"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "प्रथमं कृषकं कृषिक्षेत्रं च पूरयतु। ततः भवान् रिक्तसमयः मूल्यानि च पश्यति।",
+ "Pay online": "अन्तर्जालद्वारा शोधनं कुरु",
+ "How much does the farmer pay online?": "कृषकः आन्लैन्-माध्यमेन कियत् शोधयति?",
+ "This farmer has no account, so no approval is needed.": "अस्य कृषकाणां कृते अकौण्ट् नास्ति, अतः अनुमोदनस्य आवश्यकता नास्ति।",
+ "Make bill": "पत्रं करोतु",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "निर्वाहकाः कार्यस्य अभिलेखनं कुर्वन्तु। यदा कृषकः तस्य अनुमोदनं करोति, अथ वा यदा कृषकाणां लेखा नास्ति तदा तत्क्षणमेव शुल्कं दत्तं भवति।",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "अस्य कृषकाणां कृते अकौण्ट् नास्ति। यदा कार्यं समाप्तं भवति तदा बिल् निर्मीयते, अनुमोदनं विना, ते भवतः साहाय्येन नगदेन वा अन्तर्जालद्वारा वा शोधनं कुर्वन्ति।",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "अस्य कृषकाणां कृते अकौण्ट् नास्ति, अतः अनुमोदनस्य आवश्यकता नास्ति। तेभ्यः सङ्ख्याः दर्शयतु, यतः बिल् तत्क्षणमेव निर्मीयते।",
+ "Finish and make the bill": "समाप्तं कृत्वा पत्रं निर्मातु",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "इदानीं यत् न दत्तं तत् कृषकाणां देयपत्रे एव तिष्ठति, तथा च कार्यालयः वाट्सप् इत्यत्र स्मारकं प्रेषयति।",
+ "This job is finished and billed.": "एतत् कार्यं समाप्तं, शुल्कं च दत्तं भवति।",
+ "Billed without an account": "अकौण्ट् विना बिल् कृतम्",
+ "Took an online payment": "आन्लैन्-शोधनं स्वीकृतम्"
 }

@@ -73,7 +73,8 @@ export type InvoiceLine = { job_id: number; booking_id: number; service: Service
 export type ToolCharge = { loan_id: number; code: string; kind: string; returned_at: string | null; days: number; day_rate: string; hire: string; late_days: number; late_rate: string; late_charge: string; extra_damage: string; amount: string }
 export type Invoice = {
   id: number
-  farmer: { id: number; name: string; phone: string; village: string }
+  farmer: { id: number; name: string; phone: string; village: string; has_account: boolean }
+  online_payment?: boolean // staff can open the payment page, because the farmer has no account
   created_at: string
   total: string
   paid: string

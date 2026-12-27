@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
+import { env } from "../env.js";
 import { Prisma, type PaymentMethod } from "../generated/prisma/client.js";
 import { logActivity } from "../lib/activity.js";
 import { billTool, lockInvoice, makeBill, takePayment } from "../lib/billing.js";
@@ -74,7 +75,7 @@ invoicesRouter.get("/summary", async (_req, res) => {
 invoicesRouter.get("/:id", async (req, res) => {
   const row = await db.invoice.findUnique({ where: { id: recordId.parse(req.params.id) }, include: invoiceParts });
   if (!row) throw new ApiError(404, "NOT_FOUND", "Bill not found.");
-  res.json(invoiceView(row));
+  res.json({ ...invoiceView(row), online_payment: env.TEST_PAYMENTS && !row.farmer.userId });
 });
 
 /** One bill for one farmer, with a line for each approved job. */

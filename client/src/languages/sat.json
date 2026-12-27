@@ -637,7 +637,6 @@
  "{0} acres of a {1} acre field": "ᱢᱤᱫᱴᱟᱝ {1} ᱮᱠᱚᱨ ᱯᱷᱟᱢ ᱨᱮᱭᱟᱜ {0} ᱮᱠᱚᱨ",
  "Machine and operator": "ᱢᱮᱥᱤᱱ ᱟᱨ ᱮᱥᱮᱨᱤᱭᱟᱹ",
  "Settle the dispute": "ᱞᱟᱹᱞᱤᱥ ᱠᱚ ᱢᱩᱪᱟᱹᱫ ᱢᱮ",
- "Work the operators recorded. Only approved work can be billed.": "ᱪᱟᱪᱟᱞᱟᱣᱤᱭᱟᱹ ᱠᱚ ᱫᱟᱨᱟᱭ ᱛᱮ ᱚᱞ ᱟᱠᱟᱱ ᱠᱟᱹᱢᱤ ᱾ ᱢᱤᱫᱴᱟᱝ ᱵᱤᱞ ᱥᱩᱢᱩᱝ ᱵᱟᱛᱟᱣᱟᱜ ᱠᱟᱹᱢᱤ ᱞᱟᱹᱜᱤᱫ ᱜᱮ ᱵᱮᱱᱟᱣ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ ᱾",
  "Ready to bill": "ᱵᱤᱞ ᱵᱮᱱᱟᱣ ᱞᱟᱹᱜᱤᱫ ᱵᱮᱱᱟᱣ ᱢᱮ",
  "Nothing here now.": "ᱱᱤᱛ ᱪᱮᱫ ᱦᱚᱸ ᱵᱟᱝ ᱠᱟᱱᱟ ᱾",
  "Planned": "ᱩᱭᱦᱟᱹᱨ ᱟᱱ ᱚᱠᱛᱚ",
@@ -1668,5 +1667,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "ᱪᱟᱥᱤᱭᱟᱹ ᱠᱚᱣᱟᱜ ᱞᱟᱹᱠᱛᱤ ᱥᱟᱱᱟᱢ ᱢᱮᱥᱤᱱ ᱨᱮ ᱢᱤᱫ ᱥᱟᱶᱛᱮ {0} ᱜᱚᱴᱟᱝ ᱫᱷᱟᱹᱵᱤᱡ ᱴᱮᱯ ᱢᱮ ᱾",
  "How to book?": "ᱪᱮᱫ ᱞᱮᱠᱟᱛᱮ ᱵᱚᱠᱤᱱ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ?",
  "Queue, no time yet": "ᱠᱤᱭᱤᱭᱩ, ᱱᱤᱛᱦᱚᱸ ᱚᱠᱛᱚ ᱵᱟᱝ",
- "Fill in the farmer and field first. Then you see the free times and prices.": "ᱯᱳᱭᱞᱳ ᱨᱮ ᱵᱤᱨᱤᱭᱟᱹ ᱟᱨ ᱯᱷᱟᱢ ᱯᱮᱨᱮᱪ ᱢᱮ ᱾ ᱚᱱᱟ ᱛᱟᱭᱚᱢ ᱟᱢ ᱪᱷᱟᱹᱲ ᱨᱮᱭᱟᱜ ᱚᱠᱛᱚ ᱟᱨ ᱜᱚᱱᱚᱝ ᱧᱮᱞ ᱢᱮ ᱾"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "ᱯᱳᱭᱞᱳ ᱨᱮ ᱵᱤᱨᱤᱭᱟᱹ ᱟᱨ ᱯᱷᱟᱢ ᱯᱮᱨᱮᱪ ᱢᱮ ᱾ ᱚᱱᱟ ᱛᱟᱭᱚᱢ ᱟᱢ ᱪᱷᱟᱹᱲ ᱨᱮᱭᱟᱜ ᱚᱠᱛᱚ ᱟᱨ ᱜᱚᱱᱚᱝ ᱧᱮᱞ ᱢᱮ ᱾",
+ "Pay online": "ᱚᱱᱞᱟᱭᱤᱱ ᱛᱮ ᱠᱟᱹᱣᱰᱤ ᱮᱢᱚᱜ ᱢᱮ",
+ "How much does the farmer pay online?": "ᱵᱤᱨᱤᱭᱟᱹ ᱠᱚ ᱚᱱᱞᱟᱭᱤᱱ ᱨᱮ ᱛᱤᱱᱟᱹᱜ ᱠᱟᱹᱣᱰᱤ ᱠᱚ ᱮᱢᱚᱜ ᱠᱟᱱᱟ?",
+ "This farmer has no account, so no approval is needed.": "ᱱᱚᱶᱟ ᱵᱤᱨᱤᱭᱟᱹᱭᱟᱜ ᱡᱟᱦᱟᱱ ᱮᱠᱟᱩᱱᱴ ᱵᱟᱝ ᱢᱮᱱᱟᱜ ᱟ, ᱚᱱᱟᱛᱮ ᱡᱟᱦᱟᱱ ᱪᱷᱟᱹᱲ ᱨᱮᱭᱟᱜ ᱞᱟᱹᱠᱛᱤ ᱵᱟᱝ ᱛᱟᱦᱮᱸᱱᱟ ᱾",
+ "Make bill": "ᱵᱤᱞ ᱵᱮᱱᱟᱣ ᱢᱮ",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "ᱠᱟᱹᱢᱤ ᱪᱟᱞᱟᱣᱟᱱ ᱠᱚ ᱚᱞ ᱫᱚᱦᱚ ᱞᱮᱫᱟ ᱠᱚ ᱾ ᱱᱚᱶᱟ ᱵᱤᱞ ᱮᱢ ᱦᱳᱭᱳᱜᱼᱟ ᱡᱚᱠᱷᱚᱱ ᱪᱟᱥᱤᱭᱟᱹ ᱚᱱᱟ ᱠᱚ ᱥᱤᱜᱤᱞ ᱞᱮᱫ ᱠᱚᱣᱟ, ᱥᱮ ᱢᱤᱫ ᱚᱠᱛᱮ ᱨᱮ ᱡᱚᱠᱷᱚᱱ ᱪᱟᱥᱤᱭᱟᱹ ᱠᱚᱣᱟᱜ ᱮᱠᱟᱣᱩᱱᱴ ᱵᱟᱝ ᱛᱟᱦᱮᱸᱱᱟ ᱾",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "ᱱᱚᱶᱟ ᱵᱤᱨᱤᱭᱟᱹ ᱠᱚᱣᱟᱜ ᱡᱟᱦᱟᱱ ᱮᱠᱟᱣᱱᱴ ᱵᱟᱝ ᱢᱮᱱᱟᱜᱼᱟ ᱾ ᱠᱟᱹᱢᱤ ᱢᱩᱪᱟᱹᱫ ᱛᱟᱭᱚᱢ ᱵᱤᱞ ᱮᱢ ᱠᱚᱨᱟᱣ ᱦᱳᱭᱳᱜᱼᱟ, ᱵᱟᱝ ᱥᱤᱜᱤᱞ ᱠᱟᱛᱮ, ᱟᱨ ᱩᱱᱠᱩ ᱟᱢᱟᱜ ᱜᱚᱲᱚ ᱛᱮ ᱞᱚᱜᱚᱫ ᱥᱮ ᱚᱱᱞᱟᱭᱤᱱ ᱛᱮ ᱠᱟᱹᱣᱰᱤ ᱠᱚ ᱮᱢᱼᱟ ᱾",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "ᱱᱚᱶᱟ ᱵᱤᱨᱤᱭᱟᱹᱭᱟᱜ ᱮᱠᱟᱣᱱᱴ ᱵᱟᱝ ᱢᱮᱱᱟᱜ ᱟ, ᱚᱱᱟᱛᱮ ᱡᱟᱦᱟᱱ ᱪᱷᱟᱹᱲ ᱨᱮᱭᱟᱜ ᱞᱟᱹᱠᱛᱤ ᱵᱟᱝ ᱛᱟᱦᱮᱸᱱᱟ ᱾ ᱩᱱᱠᱩ ᱫᱚ ᱮᱞ ᱠᱚ ᱩᱫᱩᱜᱟ, ᱪᱮᱫᱟᱜ ᱥᱮ ᱵᱤᱞ ᱫᱚ ᱢᱤᱫ ᱚᱠᱛᱮ ᱨᱮ ᱵᱮᱱᱟᱣ ᱟᱠᱟᱱᱟ ᱾",
+ "Finish and make the bill": "ᱢᱩᱪᱟᱹᱫ ᱢᱮ ᱟᱨ ᱵᱤᱞ ᱵᱮᱱᱟᱣ ᱢᱮ",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "ᱱᱤᱛ ᱡᱟᱦᱟᱸ ᱮᱢ ᱵᱟᱝ ᱮᱢ ᱦᱳᱭᱳᱜᱼᱟ, ᱚᱱᱟ ᱫᱚ ᱪᱟᱥᱤᱭᱟᱹ ᱠᱚᱣᱟᱜ ᱵᱤᱞ ᱨᱮ ᱛᱟᱦᱮᱸᱱᱟ ᱟᱨ ᱚᱯᱷᱤᱥ ᱫᱚ ᱳᱭᱟᱴᱥ ᱮᱯ ᱨᱮ ᱢᱤᱫᱴᱟᱝ ᱩᱭᱦᱟᱹᱨ ᱮᱢᱚᱜ ᱠᱚ ᱮᱢᱼᱟ ᱾",
+ "This job is finished and billed.": "ᱱᱚᱶᱟ ᱠᱟᱹᱢᱤ ᱢᱩᱪᱟᱹᱫ ᱟᱠᱟᱱᱟ ᱟᱨ ᱵᱤᱞ ᱮᱢ ᱦᱩᱭ ᱟᱠᱟᱱᱟ ᱾",
+ "Billed without an account": "ᱮᱠᱟᱣᱱᱴ ᱵᱟᱝ ᱫᱚᱦᱚ ᱠᱟᱛᱮ ᱵᱤᱞ ᱠᱚᱨᱟᱣ ᱦᱩᱭ ᱟᱠᱟᱱᱟ",
+ "Took an online payment": "ᱢᱤᱫᱴᱟᱝ ᱚᱱᱞᱟᱭᱤᱱ ᱯᱮᱢᱮᱱᱴ ᱦᱟᱛᱟᱣ ᱞᱮᱫᱟ"
 }

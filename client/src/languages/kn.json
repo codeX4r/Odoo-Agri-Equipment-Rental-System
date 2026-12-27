@@ -641,7 +641,6 @@
  "{0} acres of a {1} acre field": "{1} ಎಕರೆ ಜಮೀನಿನ {0} ಎಕರೆ",
  "Machine and operator": "ಯಂತ್ರ ಮತ್ತು ನಿರ್ವಾಹಕ",
  "Settle the dispute": "ವಿವಾದವನ್ನು ಪರಿಹರಿಸಿ",
- "Work the operators recorded. Only approved work can be billed.": "ನಿರ್ವಾಹಕರು ದಾಖಲಿಸಿದ ಕೆಲಸ. ಅನುಮೋದಿತ ಕೆಲಸಕ್ಕೆ ಮಾತ್ರ ಬಿಲ್ ಮಾಡಬಹುದು.",
  "Ready to bill": "ಬಿಲ್ ತಯಾರಿಸಲು ಸಿದ್ಧ",
  "Nothing here now.": "ಈಗ ಇಲ್ಲಿ ಏನೂ ಇಲ್ಲ.",
  "Planned": "ಯೋಜಿತ ಸಮಯ",
@@ -1683,5 +1682,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "ರೈತನಿಗೆ ಅಗತ್ಯವಿರುವ ಪ್ರತಿಯೊಂದು ಯಂತ್ರವನ್ನು ಒಟ್ಟಿಗೆ {0} ವರೆಗೆ ಟ್ಯಾಪ್ ಮಾಡಿ.",
  "How to book?": "ಬುಕ್ ಮಾಡುವುದು ಹೇಗೆ?",
  "Queue, no time yet": "ಸರತಿ ಸಾಲು, ಇನ್ನೂ ಸಮಯವಿಲ್ಲ",
- "Fill in the farmer and field first. Then you see the free times and prices.": "ಮೊದಲು ರೈತ ಮತ್ತು ಕೃಷಿ ಭೂಮಿಯನ್ನು ಭರ್ತಿ ಮಾಡಿ. ನಂತರ ನೀವು ಬಿಡುವಿನ ಸಮಯ ಮತ್ತು ಬೆಲೆಗಳನ್ನು ನೋಡುತ್ತೀರಿ."
+ "Fill in the farmer and field first. Then you see the free times and prices.": "ಮೊದಲು ರೈತ ಮತ್ತು ಕೃಷಿ ಭೂಮಿಯನ್ನು ಭರ್ತಿ ಮಾಡಿ. ನಂತರ ನೀವು ಬಿಡುವಿನ ಸಮಯ ಮತ್ತು ಬೆಲೆಗಳನ್ನು ನೋಡುತ್ತೀರಿ.",
+ "Pay online": "ಆನ್ಲೈನ್ನಲ್ಲಿ ಪಾವತಿಸಿ",
+ "How much does the farmer pay online?": "ರೈತರು ಆನ್ಲೈನ್ನಲ್ಲಿ ಎಷ್ಟು ಪಾವತಿಸುತ್ತಾರೆ?",
+ "This farmer has no account, so no approval is needed.": "ಈ ರೈತನಿಗೆ ಖಾತೆಯಿಲ್ಲ, ಆದ್ದರಿಂದ ಯಾವುದೇ ಅನುಮೋದನೆಯ ಅಗತ್ಯವಿಲ್ಲ.",
+ "Make bill": "ಬಿಲ್ ಮಾಡಿ",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "ನಿರ್ವಾಹಕರು ದಾಖಲಿಸಿದ ಕೆಲಸವನ್ನು ಮಾಡಿ. ರೈತನು ಅದನ್ನು ಅನುಮೋದಿಸಿದಾಗ ಅಥವಾ ರೈತನಿಗೆ ಖಾತೆ ಇಲ್ಲದಿದ್ದಾಗ ಅದಕ್ಕೆ ಬಿಲ್ ನೀಡಲಾಗುತ್ತದೆ.",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "ಈ ರೈತನಿಗೆ ಯಾವುದೇ ಖಾತೆ ಇಲ್ಲ. ಕೆಲಸ ಮುಗಿದ ನಂತರ, ಅನುಮೋದನೆಯಿಲ್ಲದೆ ಬಿಲ್ ಅನ್ನು ಮಾಡಲಾಗುತ್ತದೆ, ಮತ್ತು ಅವರು ನಿಮ್ಮ ಸಹಾಯದಿಂದ ನಗದು ಅಥವಾ ಆನ್ಲೈನ್ನಲ್ಲಿ ಪಾವತಿಸುತ್ತಾರೆ.",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "ಈ ರೈತನಿಗೆ ಖಾತೆಯಿಲ್ಲ, ಆದ್ದರಿಂದ ಯಾವುದೇ ಅನುಮೋದನೆಯ ಅಗತ್ಯವಿಲ್ಲ. ಅವರಿಗೆ ಸಂಖ್ಯೆಗಳನ್ನು ತೋರಿಸಿ, ಏಕೆಂದರೆ ಬಿಲ್ ಅನ್ನು ತಕ್ಷಣವೇ ಮಾಡಲಾಗುತ್ತದೆ.",
+ "Finish and make the bill": "ಪೂರ್ಣಗೊಳಿಸಿ ಮತ್ತು ಬಿಲ್ ಮಾಡಿ",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "ಈಗ ಏನು ಪಾವತಿಸಲಾಗಿಲ್ಲವೋ ಅದು ರೈತರ ಬಿಲ್ನಲ್ಲಿಯೇ ಉಳಿಯುತ್ತದೆ ಮತ್ತು ಕಚೇರಿಯು ವಾಟ್ಸಾಪ್ನಲ್ಲಿ ಜ್ಞಾಪನೆಯನ್ನು ಕಳುಹಿಸುತ್ತದೆ.",
+ "This job is finished and billed.": "ಈ ಕಾರ್ಯವನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಬಿಲ್ ಮಾಡಲಾಗುತ್ತದೆ.",
+ "Billed without an account": "ಖಾತೆಯಿಲ್ಲದೆ ಬಿಲ್ ಮಾಡಲಾಗಿದೆ",
+ "Took an online payment": "ಆನ್ಲೈನ್ ಪಾವತಿಯನ್ನು ತೆಗೆದುಕೊಂಡರು"
 }

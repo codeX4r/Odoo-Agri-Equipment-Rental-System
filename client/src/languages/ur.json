@@ -640,7 +640,6 @@
  "{0} acres of a {1} acre field": "{1} ایکڑ کے کھیت کا {0} ایکڑ",
  "Machine and operator": "مشین اور آپریٹر",
  "Settle the dispute": "تنازعہ حل کریں",
- "Work the operators recorded. Only approved work can be billed.": "آپریٹرز کے ذریعے ریکارڈ کیا گیا کام۔ بل صرف منظور شدہ کام کے لیے بنایا جا سکتا ہے۔",
  "Ready to bill": "بل بنانے کے لیے تیار",
  "Nothing here now.": "اب یہاں کچھ نہیں۔",
  "Planned": "منصوبہ بند وقت",
@@ -1677,5 +1676,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "کسان کو درکار ہر مشین کو ایک ساتھ {0} تک ٹیپ کریں۔",
  "How to book?": "کیسے بک کریں؟",
  "Queue, no time yet": "قطار، ابھی وقت نہیں ہے",
- "Fill in the farmer and field first. Then you see the free times and prices.": "پہلے کسان اور کھیت کو پر کریں۔ پھر آپ کو مفت وقت اور قیمتیں نظر آئیں گی۔"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "پہلے کسان اور کھیت کو پر کریں۔ پھر آپ کو مفت وقت اور قیمتیں نظر آئیں گی۔",
+ "Pay online": "آن لائن ادائیگی کریں",
+ "How much does the farmer pay online?": "کسان آن لائن کتنی رقم ادا کرتا ہے؟",
+ "This farmer has no account, so no approval is needed.": "اس کسان کا کوئی کھاتہ نہیں ہے، اس لیے کسی منظوری کی ضرورت نہیں ہے۔",
+ "Make bill": "بل بنائیں",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "آپریٹرز کا کام ریکارڈ کریں۔ اس کا بل اس وقت لگایا جاتا ہے جب کسان اس کی منظوری دیتا ہے، یا فورا جب کسان کے پاس کوئی اکاؤنٹ نہ ہو۔",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "اس کسان کے پاس کوئی کھاتہ نہیں ہے۔ بل اس وقت بنایا جاتا ہے جب کام مکمل ہو جائے، بغیر منظوری کے، اور وہ آپ کی مدد سے نقد یا آن لائن ادائیگی کرتے ہیں۔",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "اس کسان کے پاس کوئی اکاؤنٹ نہیں ہے، اس لیے اسے منظوری کی ضرورت نہیں ہے۔ انہیں نمبر دکھائیں، کیونکہ بل فورا بنا لیا جاتا ہے۔",
+ "Finish and make the bill": "ختم کریں اور بل بنائیں",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "جو اب ادا نہیں کیا جاتا ہے وہ کسان کے بل پر رہتا ہے، اور دفتر وٹس ایپ پر یاد دہانی بھیجتا ہے۔",
+ "This job is finished and billed.": "یہ کام مکمل اور بل کیا جاتا ہے۔",
+ "Billed without an account": "بغیر اکاؤنٹ کے بل کیا گیا",
+ "Took an online payment": "آن لائن ادائیگی کی"
 }

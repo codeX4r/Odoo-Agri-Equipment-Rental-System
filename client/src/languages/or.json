@@ -641,7 +641,6 @@
  "{0} acres of a {1} acre field": "{1} ଏକର ଜମିର {0} ଏକର",
  "Machine and operator": "ମେସିନ୍ ଏବଂ ଅପରେଟର",
  "Settle the dispute": "ବିବାଦର ସମାଧାନ କରନ୍ତୁ",
- "Work the operators recorded. Only approved work can be billed.": "ପରିଚାଳକମାନଙ୍କ ଦ୍ୱାରା ରେକର୍ଡ କରାଯାଇଥିବା କାର୍ଯ୍ଯ଼। କେବଳ ଅନୁମୋଦିତ କାର୍ଯ୍ଯ଼ ପାଇଁ ବିଲ୍ ପ୍ରସ୍ତୁତ କରାଯାଇପାରିବ।",
  "Ready to bill": "ବିଲ୍ ପ୍ରସ୍ତୁତ କରିବା ପାଇଁ ପ୍ରସ୍ତୁତ",
  "Nothing here now.": "ଏବେ ଏଠାରେ କିଛି ନାହିଁ।",
  "Planned": "ଯୋଜନାବଦ୍ଧ ସମଯ଼",
@@ -1683,5 +1682,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "କୃଷକ ଆବଶ୍ଯ଼କ କରୁଥିବା ପ୍ରତ୍ଯ଼େକ ମେସିନକୁ ଟ୍ଯ଼ାପ୍ କରନ୍ତୁ, ଏକାଠି {0} ପର୍ଯ୍ଯ଼ନ୍ତ।",
  "How to book?": "କିପରି ବୁକ୍ କରିବେ?",
  "Queue, no time yet": "ଧାଡ଼ି, ଏବେ ସମଯ଼ ନାହିଁ",
- "Fill in the farmer and field first. Then you see the free times and prices.": "ପ୍ରଥମେ କୃଷକ ଏବଂ ଚାଷ ଜମି ପୂରଣ କରନ୍ତୁ। ତା 'ପରେ ଆପଣ ଖାଲି ସମଯ଼ ଏବଂ ମୂଲ୍ଯ଼ ଦେଖିବେ।"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "ପ୍ରଥମେ କୃଷକ ଏବଂ ଚାଷ ଜମି ପୂରଣ କରନ୍ତୁ। ତା 'ପରେ ଆପଣ ଖାଲି ସମଯ଼ ଏବଂ ମୂଲ୍ଯ଼ ଦେଖିବେ।",
+ "Pay online": "ଅନ୍ଲାଇନ୍ରେ ପଇଠ କରନ୍ତୁ",
+ "How much does the farmer pay online?": "କୃଷକ ଜଣକ ଅନ୍ଲାଇନ୍ରେ କେତେ ଦେଯ଼ ଦେଉଛନ୍ତି?",
+ "This farmer has no account, so no approval is needed.": "ଏହି କୃଷକଙ୍କର କୌଣସି ଆକାଉଣ୍ଟ ନାହିଁ, ତେଣୁ କୌଣସି ଅନୁମୋଦନ ଆବଶ୍ଯ଼କ ନାହିଁ।",
+ "Make bill": "ବିଲ୍ ତିଆରି କରନ୍ତୁ",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "ଅପରେଟରମାନେ ରେକର୍ଡ କରିଥିବା କାର୍ଯ୍ଯ଼ କରନ୍ତୁ। ଯେତେବେଳେ କୃଷକ ଏହାକୁ ଅନୁମୋଦନ କରନ୍ତି, କିମ୍ବା ତୁରନ୍ତ ଯେତେବେଳେ କୃଷକଙ୍କର କୌଣସି ଆକାଉଣ୍ଟ ନଥାଏ, ସେତେବେଳେ ଏହା ବିଲ୍ ହୋଇଥାଏ।",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "ଏହି କୃଷକଙ୍କର କୌଣସି ଆକାଉଣ୍ଟ ନାହିଁ। କାମ ଶେଷ ହେବା ପରେ, ବିନା ଅନୁମତିରେ ବିଲ୍ ପ୍ରସ୍ତୁତ କରାଯାଇଥାଏ, ଏବଂ ସେମାନେ ଆପଣଙ୍କ ସହାଯ଼ତାରେ ନଗଦ କିମ୍ବା ଅନଲାଇନରେ ପଇଠ କରିଥାନ୍ତି।",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "ଏହି କୃଷକଙ୍କର କୌଣସି ଆକାଉଣ୍ଟ ନାହିଁ, ତେଣୁ କୌଣସି ଅନୁମୋଦନର ଆବଶ୍ଯ଼କତା ନାହିଁ। ସେମାନଙ୍କୁ ସଂଖ୍ଯ଼ା ଦେଖାନ୍ତୁ, କାରଣ ବିଲ୍ ତୁରନ୍ତ ପ୍ରସ୍ତୁତ ହୋଇଯାଏ।",
+ "Finish and make the bill": "ଶେଷ କରନ୍ତୁ ଏବଂ ବିଲ୍ ପ୍ରସ୍ତୁତ କରନ୍ତୁ",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "ଯାହା ବର୍ତ୍ତମାନ ପ୍ରଦାନ କରାଯାଇ ନାହିଁ ତାହା କୃଷକଙ୍କ ବିଲରେ ରହିଥାଏ, ଏବଂ କାର୍ଯ୍ଯ଼ାଳଯ଼ ହ୍ୱାଟସ୍ ଆପ୍ ରେ ଏକ ରିମାଇଣ୍ଡର୍ ପଠାଏ|",
+ "This job is finished and billed.": "ଏହି କାର୍ଯ୍ଯ଼ ସମାପ୍ତ ହୋଇଛି ଏବଂ ବିଲ୍ କରାଯାଇଛି।",
+ "Billed without an account": "ବିନା ଆକାଉଣ୍ଟରେ ବିଲ୍ ହୋଇଛି",
+ "Took an online payment": "ଅନ୍ଲାଇନ ପେମେଣ୍ଟ ନେଲେ"
 }

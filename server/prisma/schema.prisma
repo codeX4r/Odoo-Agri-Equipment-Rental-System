@@ -310,6 +310,7 @@ enum JobStatus {
 enum ApprovalBasis {
   FARMER
   DISPUTE_RESOLUTION
+  NO_ACCOUNT // the farmer has no login, so the work is billed as the operator recorded it
 }
 
 enum LeaveStatus {

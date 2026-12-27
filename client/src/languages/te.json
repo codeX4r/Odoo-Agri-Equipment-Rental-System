@@ -641,7 +641,6 @@
  "{0} acres of a {1} acre field": "{1} ఎకరాల పొలంలో {0} ఎకరాలు",
  "Machine and operator": "యంత్రం మరియు ఆపరేటర్",
  "Settle the dispute": "వివాదాన్ని పరిష్కరించుకోండి",
- "Work the operators recorded. Only approved work can be billed.": "నిర్వాహకులు నమోదు చేసిన పని. ఆమోదించబడిన పని కోసం మాత్రమే బిల్లు తయారు చేయవచ్చు.",
  "Ready to bill": "బిల్లు చేయడానికి సిద్ధంగా ఉండండి",
  "Nothing here now.": "ఇప్పుడు ఇక్కడ ఏమీ లేదు.",
  "Planned": "ప్రణాళికాబద్ధమైన సమయం",
@@ -1683,5 +1682,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "రైతుకు అవసరమైన ప్రతి యంత్రాన్ని కలిపి {0} వరకు నొక్కండి.",
  "How to book?": "ఎలా బుక్ చేయాలి?",
  "Queue, no time yet": "క్యూ, ఇంకా సమయం లేదు",
- "Fill in the farmer and field first. Then you see the free times and prices.": "మొదట రైతు మరియు పొలాన్ని పూరించండి. అప్పుడు మీరు ఖాళీ సమయాలు మరియు ధరలను చూస్తారు."
+ "Fill in the farmer and field first. Then you see the free times and prices.": "మొదట రైతు మరియు పొలాన్ని పూరించండి. అప్పుడు మీరు ఖాళీ సమయాలు మరియు ధరలను చూస్తారు.",
+ "Pay online": "ఆన్లైన్లో చెల్లించండి",
+ "How much does the farmer pay online?": "రైతు ఆన్లైన్లో ఎంత చెల్లిస్తాడు?",
+ "This farmer has no account, so no approval is needed.": "ఈ రైతుకు ఖాతా లేదు, కాబట్టి అనుమతి అవసరం లేదు.",
+ "Make bill": "బిల్లు చేయండి",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "ఆపరేటర్లు పనిని రికార్డ్ చేస్తారు. రైతు దానిని ఆమోదించినప్పుడు లేదా రైతుకు ఖాతా లేనప్పుడు వెంటనే బిల్లు చేయబడుతుంది.",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "ఈ రైతుకు ఖాతా లేదు. పని పూర్తయినప్పుడు, అనుమతి లేకుండా బిల్లు తయారు చేయబడుతుంది, మరియు వారు మీ సహాయంతో నగదు లేదా ఆన్లైన్లో చెల్లిస్తారు.",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "ఈ రైతుకు ఖాతా లేదు, కాబట్టి ఆమోదం అవసరం లేదు. వారికి సంఖ్యలను చూపించండి, ఎందుకంటే బిల్లు ఒకేసారి తయారు చేయబడింది.",
+ "Finish and make the bill": "బిల్లును పూర్తి చేసి తయారు చేయండి",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "ఇప్పుడు చెల్లించనిది రైతు బిల్లులో ఉంటుంది, మరియు కార్యాలయం వాట్సాప్లో రిమైండర్ను పంపుతుంది.",
+ "This job is finished and billed.": "ఈ పని పూర్తయింది మరియు బిల్లు చేయబడుతుంది.",
+ "Billed without an account": "ఖాతా లేకుండా బిల్లు",
+ "Took an online payment": "ఆన్లైన్ చెల్లింపు తీసుకున్నాడు"
 }

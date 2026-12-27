@@ -23,7 +23,7 @@ export const bookingParts = {
   },
 } satisfies Prisma.BookingInclude;
 export const jobParts = {
-  booking: { select: { basis: true, rate: true, units: true } },
+  booking: { select: { basis: true, rate: true, units: true, field: { select: { farmer: { select: { userId: true } } } } } },
   photos: { select: { id: true, filename: true, contentType: true, uploadedAt: true }, orderBy: { id: "asc" } }, // never the image itself
   pauses: { orderBy: { id: "asc" } },
 } satisfies Prisma.JobInclude;
@@ -139,7 +139,7 @@ export function bookingView(b: BookingRow) {
     discount_percent: b.discountPercent, // already taken off the rate
     return_until: iso(lastBack?.returnUntil ?? null),
     ready_at: iso(lastBack?.readyAt ?? null), // when all machines of a hire can go out again
-    farmer: { id: farmer.id, name: farmer.name, phone: farmer.phone, village: farmer.village },
+    farmer: { id: farmer.id, name: farmer.name, phone: farmer.phone, village: farmer.village, has_account: farmer.userId !== null },
     field: { id: b.field.id, name: b.field.name, crop: b.crop ?? b.field.crop, area_acres: amount(b.acres ?? b.field.areaAcres) },
     group: b.group,
     request_id: b.requestId,

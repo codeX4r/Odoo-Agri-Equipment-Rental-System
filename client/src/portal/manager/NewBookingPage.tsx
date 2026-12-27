@@ -213,6 +213,9 @@ function BookingForm({ rates, districts, groups, request, farmer: startFarmer, s
             </StaffForm>
           </div>
         )}
+        {digits && lookup.data !== undefined && !farmer?.has_account && (
+          <p className="mt-4 text-sm text-muted">{t('This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.', 'इस किसान का खाता नहीं है। काम पूरा होते ही बिना मंज़ूरी के बिल बनेगा, और वे नकद या आपकी मदद से ऑनलाइन भुगतान करेंगे।')}</p>
+        )}
         <div className="mt-4 empty:hidden">
           <Problem error={failure ?? lookup.error} />
         </div>

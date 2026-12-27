@@ -3,7 +3,7 @@ import { fromDate } from "./input.js";
 import { returnDay, settle } from "./tools.js";
 
 export const invoiceParts = {
-  farmer: { select: { id: true, name: true, phone: true, village: true } },
+  farmer: { select: { id: true, name: true, phone: true, village: true, userId: true } },
   lines: { orderBy: { jobId: "asc" }, include: { job: { select: { bookingId: true, meterStart: true, meterEnd: true, earlierHours: true, approvedIdleHours: true, actualAcres: true, finishedAt: true } } } },
   tools: { orderBy: { id: "asc" }, include: { loan: { include: { tool: true } } } },
   payments: { where: { cancelledAt: null }, orderBy: { id: "asc" }, include: { receivedBy: { select: { name: true } } } },
@@ -13,7 +13,7 @@ export const money = (d: Prisma.Decimal | null | undefined) => (d ?? new Prisma.
 
 export const invoiceView = (i: Row) => ({
   id: i.id,
-  farmer: i.farmer,
+  farmer: { id: i.farmer.id, name: i.farmer.name, phone: i.farmer.phone, village: i.farmer.village, has_account: i.farmer.userId !== null },
   created_at: i.createdAt.toISOString(),
   total: money(i.total),
   paid: money(i.paid),

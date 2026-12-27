@@ -29,6 +29,8 @@ The whole rental works from the first request to the last payment. Requests arri
 
 Tools go out against a deposit and come back with late days and damage settled on the farmer's bill. Operators pause work for rain and go on by themselves after reporting the lost hours. They report breakdowns from the field, the manager gives each one to a mechanic, and the schedule and the waiting farmers follow. Owners see what each machine earned and cost, what is owed by village, and pay operators for their hours. Farmers book by the hour, by the acre with a discount for many acres, or for days paid by the week or month. They see which machines are free, or ask for a call, follow the queue, approve finished work in their own portal, enter how much to pay (full or partial), and get printable receipts while the remaining balance appears for both the farmer and the manager.
 
+A farmer without an account who books through the manager needs no approval: the bill is made when the work is finished, they pay in cash or on the test payment page with the help of staff, and what is left stays on their bill for the WhatsApp reminders.
+
 Mistakes are cancelled with a reason instead of deleted, and the owner can read who changed what. The old khata comes in from a spreadsheet. Each farmer's next Hindi message waits in one list until staff send it on WhatsApp.
 
 The owner records loan EMIs and follows the 40% subsidy claim step by step. A job can move to another machine after a breakdown, and cash an operator receives is followed until it reaches the office. Every page works with real records, in English and the 22 official languages of India.

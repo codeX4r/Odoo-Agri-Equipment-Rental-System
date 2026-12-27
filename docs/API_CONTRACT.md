@@ -166,15 +166,16 @@ Owners and managers can use all of these for every record. Operators can use the
 | Method and path | Operator | Input | Result |
 |---|---|---|---|
 | GET /bookings | Yes | date?, from?, to?, status?, search?, newest?, late?, operator_id?, equipment_id?, cursor?, limit? | Bookings in order of original receipt, with farmer, field and resources. `date` matches the start day in India, or the requested date while unscheduled. `from` and `to` are the first and last planned day. `search` matches farmer, village or booking number. `newest=true` reverses the order. `late=true` finds scheduled work whose time is over and that nobody started. An operator's filters only narrow their own list. |
-| GET /bookings/{id}/work | Yes | None | `{"booking":{...},"broken":false,"job":null,"bill":null}`, where `broken` is true while the machine has an open breakdown, or the job with its version and photo list and the bill's id, total, paid and balance |
+| GET /bookings/{id}/work | Yes | None | `{"booking":{...},"broken":false,"job":null,"bill":null,"online_payment":false}`, where `online_payment` is true when staff can open the test payment page because the farmer has no account, `broken` is true while the machine has an open breakdown, or the job with its version and photo list and the bill's id, total, paid and balance |
 | POST /bookings/{id}/jobs | Yes | meter_start, checked? | Running job, version 1. `checked` accepts a reading more than 24 hours above the last one. The booking becomes `in_progress`. |
 | POST /jobs/{id}/photos | Yes | filename, content_base64 | Photo ID and new job version. JPEG or PNG up to 5 MB, 10 per job, only while running. |
 | GET /jobs/{id}/photos/{photo_id} | Yes | None | The image. Load it with `fetch` and credentials. |
-| POST /jobs/{id}/finish | Yes | meter_end, idle_hours, actual_acres, photo_id, idle_reason?, note?, rest_later?, checked? | Job awaiting approval, and its machines are free. `idle_reason` is required when `idle_hours` is above 0. `rest_later` books the acres left at the same place in the queue. `checked` accepts more than 1.1 times the field. |
+| POST /jobs/{id}/finish | Yes | meter_end, idle_hours, actual_acres, photo_id, idle_reason?, note?, rest_later?, checked? | Job awaiting approval, and its machines are free. When the farmer has no account the job is billed at once instead: `status` is `invoiced`, `approval_basis` is `no_account`, `farmer_confirmed` stays false, `invoice_id` names the bill and the version goes up by 2. `idle_reason` is required when `idle_hours` is above 0. `rest_later` books the acres left at the same place in the queue. `checked` accepts more than 1.1 times the field. |
 | POST /jobs/{id}/pause | Yes | reason (`rain`, `wet_field`, `fuel`, `waiting` or `other`), note? | Running job with an open entry in `pauses`. `note` is required for `other`. A long problem goes to `POST /breakdowns`, which pauses the job with the reason `breakdown`. |
 | POST /jobs/{id}/resume | Yes | hours | Running job with the pause ended and its lost hours saved. Nobody has to allow it. Refused while the machine has an open breakdown. |
 | POST /jobs/{id}/stop | Yes | meter_end, reason | Stopped job, when nothing could be done. The farmer pays nothing, a new booking keeps the place in the queue, and the hours are paid. |
 | POST /jobs/{id}/approve | Farmer only | farmer_confirmed (true) | Approved and invoiced job (`status: "invoiced"`, with `invoice_id`). Marks the booking `completed` and creates its bill in the same transaction. Operators, managers and owners get 403. |
+| POST /jobs/{id}/bill | No | None | Bills work that is still awaiting approval although the farmer has no account, with `invoice_id`. 409 `HAS_ACCOUNT` when they have one. |
 | POST /jobs/{id}/dispute | Farmer only | reason | Disputed job, blocked from billing. Operators, managers and owners get 403. |
 | POST /jobs/{id}/resolve-dispute | No | idle_hours, actual_acres?, reason | Approved job with `approval_basis` `dispute_resolution`. `farmer_confirmed` stays false. |
 | GET /leave | Yes | status?, operator_id?, cursor?, limit? | Leave requests, newest first, with `operator_id` and the `operator` name. Operators see only their own. |
@@ -189,7 +190,7 @@ Owners and managers can use all of these for every record. Operators can use the
 | POST /fuel/{id}/cancel | No | reason | Fill left out of lists and totals |
 | GET /hours | Yes | from?, to?, operator_id? | Meter hours and lost hours of finished jobs, with totals. Defaults to the month so far, up to 92 days. Owners and managers must send `operator_id`. Pay is under `GET /pay`. |
 
-Every POST needs `X-CSRF-Token` and `Idempotency-Key`. Photo upload, pause, resume, finish, approve, dispute, resolve-dispute and correct also need `If-Match` with the job's latest `version`, for example `If-Match: "2"`. Each of them raises the version by 1, and the response carries the new one. Checks run in this order: current access, repeated key, version, job status and values. A retry of a successful request therefore works after the version has moved on, but not after the work is reassigned. A failed request does not use up its key.
+Every POST needs `X-CSRF-Token` and `Idempotency-Key`. Photo upload, pause, resume, finish, approve, bill, dispute, resolve-dispute and correct also need `If-Match` with the job's latest `version`, for example `If-Match: "2"`. Each of them raises the version by 1, and the response carries the new one. Checks run in this order: current access, repeated key, version, job status and values. A retry of a successful request therefore works after the version has moved on, but not after the work is reassigned. A failed request does not use up its key.
 
 Readings, hours, acres and money are strings with at most 2 decimals. Built endpoints return timestamps in UTC. `leave_at` is the time to leave the yard. `pauses` lists every time the work stood still, with `reason`, `note`, `started_at`, `ended_at` and `hours`; the last two are null while it is paused. Finishing or stopping a paused job ends the pause by the clock. `billing` is null until the job is finished, a proposal while it awaits approval or is disputed, and final once approved.
 
@@ -276,7 +277,7 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | GET /schedule | date? | All machines and operators for one day, and that day's bookings |
 | GET /jobs | status?, cursor?, limit? | Jobs with booking, `invoice_id`, `invoice_total`, `invoice_balance` and diesel litres, and `counts` by status |
 | POST /invoices | job_ids | One bill (201) with a line for each approved job of one farmer |
-| GET /invoices, GET /invoices/{id} | status? (`open`, `paid`, `cancelled`), search?, farmer_id?, cursor?, limit? | Bills with `lines` for jobs, `tools` for returned tools, payments, balance and `status` (`unpaid`, `partial`, `paid`, `cancelled`). `old_due` marks a balance from the paper khata, which has no lines. |
+| GET /invoices, GET /invoices/{id} | status? (`open`, `paid`, `cancelled`), search?, farmer_id?, cursor?, limit? | Bills with `lines` for jobs, `tools` for returned tools, payments, balance and `status` (`unpaid`, `partial`, `paid`, `cancelled`). `farmer.has_account` tells whether they have a login, and a single bill has `online_payment`, true when staff can take a test payment for it. `old_due` marks a balance from the paper khata, which has no lines. |
 | GET /invoices/summary | None | Billed today and in 7 days, received today, and money owed in total and by village. `late_tools` and `late_tools_owed` count tools not returned in time and their cost so far, which is not in `owed` yet. |
 | POST /invoices/{id}/payments | amount, method (`cash`, `upi`), reference? | Updated bill (201). UPI needs a reference that was never used. Cash has none. |
 | POST /invoices/{id}/payments/{payment_id}/cancel | reason | Bill with the higher balance. The UPI reference can be used again. |
@@ -321,6 +322,7 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | TOO_LITTLE | 422 | An online payment is below ₹1 |
 | NOT_PAID | 422 | The payment gateway did not sign this payment |
 | GATEWAY_FAILED | 502 | The payment gateway did not make an order |
+| HAS_ACCOUNT | 409 | The farmer has an account, so they approve and pay online there |
 | PAYMENTS_OFF | 503 | `TEST_PAYMENTS` is off |
 | TOO_MUCH | 422 | The payment is more than `balance` |
 | ROWS_TO_CORRECT | 422 | Nothing was saved. `problems` lists each `row`, counted from 1, with a `message`. |
@@ -367,6 +369,7 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | POST /me/rentals/bookings | Farmer | field_id, services (1 to 5, the same one twice for two machines), and `type`: `hour` with start_at and hours, `acre` with start_at and acres, or `hire` with unit, from and to | `items` (201): one scheduled booking for each machine, with its operator. All are booked or nothing is saved. Machines of the same kind share the acres. Uses the farmer's queued booking or open request for the same field and work. A field can have several bookings at one time. At most 10 booked machines. |
 | POST /me/rentals/bookings/{id}/cancel | Farmer | Empty object | Own booking cancelled, until work starts |
 | POST /me/payments | Farmer | invoice_id, amount (1 or more, up to the balance) | Order (201) with `order_id`, `amount` and `razorpay_key`, which is null when our own test page is used. Nothing is paid yet. |
+| POST /online-payments, POST /online-payments/{order_id}/confirm | Owner, manager, operator | As `/me/payments` | The same test payment, taken by staff for a farmer without an account (409 `HAS_ACCOUNT` otherwise). Operators reach only bills of their own jobs, and the confirmation gives them the bill's id, total, paid and balance. The money is not cash they carry. |
 | POST /me/payments/{order_id}/confirm | Farmer | With Razorpay: payment_id, signature. Otherwise an empty object. | The bill with the payment (`method` is `online`). Safe to repeat. |
 | POST /me/rentals/harvests/{id}/decline | Farmer | Empty object | `{"id":1,"status":"declined"}`. No straw reaper wanted. 409 `WRONG_STATUS` when one is booked. |
 | POST /me/rentals/requests | Farmer | field_id, machine, wanted_date, note? | Request (201) in the office inbox. At most 10 open. |

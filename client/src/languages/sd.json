@@ -638,7 +638,6 @@
  "{0} acres of a {1} acre field": "{1} एकड़ फ़ार्म जो {0} एकड़",
  "Machine and operator": "मशीन ऐं ऑपरेटर",
  "Settle the dispute": "विवाद खे हल कर्यो",
- "Work the operators recorded. Only approved work can be billed.": "कारकुनि पारां रिकार्ड कयल कम। हिकु बिल सिर्फ़ मंजूर कयल कम लाइ करे सघे थो।",
  "Ready to bill": "बिल बणाइण लाइ तैयार था",
  "Nothing here now.": "हिते कुझु न आहे।",
  "Planned": "योजनाबध्द वक़्त",
@@ -1680,5 +1679,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "हर हिकु मशीन खे टैप कर्यो जंहिं जी किरिदारु खे ज़रूरत आहे, {0} ताईं गॾु",
  "How to book?": "बुक कीअं करणु आहे?",
  "Queue, no time yet": "क़तारो, हाणे बि वक्त कोन आहे",
- "Fill in the farmer and field first. Then you see the free times and prices.": "पहिरीं किसान ऐं फ़ार्म भरियो। पोइ तव्हां खे ख़ाली वक़्त ऐं क़ीमतूं नज़र आयूं"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "पहिरीं किसान ऐं फ़ार्म भरियो। पोइ तव्हां खे ख़ाली वक़्त ऐं क़ीमतूं नज़र आयूं",
+ "Pay online": "आन लाइअन अदा कर्यो",
+ "How much does the farmer pay online?": "किरिदारु आन लाइअन अदा करे थो?",
+ "This farmer has no account, so no approval is needed.": "इन्हीअ किसानु वटि खातो कोन आहे, इनकरे मंजूरी जी ज़रूरत कोन आहे।",
+ "Make bill": "बिल बणायो",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "कम करण वारनि खे रिकार्ड कयो वेंदो आहे। इन जो बिल तईं कयो वेंदो आहे, जॾहिं किसान इन खे मंजूर करे थो, या तफ्सीलु तौर ते, जिते किसान वटि को ख़ाता न हूंदो आहे।",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "इन्हीअ किसानु वटि को खातो न आहे। बिल कम पूरो हुअणु ते कयो वेंदो आहे, बिना मंजूरी जे, ऐं हू तव्हां जी मदद सां नगदी या आन लाइअन अदा कनि था।",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "हुन किसानु वटि खातो कोन आहे, इन करे मंजूरी जी ज़रूरत न पवे। उन्हनि खे नम्बरु दिखाइयो, छो त बिल हिक ही पल में कयो वेंदो आहे।",
+ "Finish and make the bill": "ख़तम कर्यो ऐं बिल बणायो",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "जेको अदा न कयो वेंदो आहे, उहो हिननि जे बिल ते रहंदो आहे, ऐं दफ़्तरु व्हटसऐप ते हिक रिमांइडर मोकलींदो आहे",
+ "This job is finished and billed.": "इहो कम पूरो थी वियो आहे ऐं बिल कयो वियो आहे।",
+ "Billed without an account": "खातु बिना बिलु कयो व्यो",
+ "Took an online payment": "आन लाइअन पेमंट कढियो"
 }

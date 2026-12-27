@@ -67,8 +67,8 @@ const tractor = (meterHours = "3105.0") =>
   db.resource.create({ data: { kind: "TRACTOR", equipment: { create: { code: `T-${++count}`, meterHours } } } });
 
 /** What dispatch creates: a scheduled booking with its resources reserved. */
-async function booking(operatorId: number, options: { service?: "SEED_DRILL" | "ROTAVATOR"; day?: string; machineId?: number } = {}) {
-  const { service = "SEED_DRILL", day = "2027-06-15" } = options;
+async function booking(operatorId: number, options: { service?: "SEED_DRILL" | "ROTAVATOR"; day?: string; machineId?: number; account?: boolean } = {}) {
+  const { service = "SEED_DRILL", day = "2027-06-15", account = true } = options;
   // A later booking for the same operator and day starts 4 hours after the one before, because slots cannot overlap.
   const start = new Date(`${day}T05:30:00+05:30`);
   const earlier = await db.slot.count({ where: { active: true, resource: { operatorId }, busyFrom: { gte: start, lt: new Date(start.getTime() + 18 * 3_600_000) } } });
@@ -83,6 +83,7 @@ async function booking(operatorId: number, options: { service?: "SEED_DRILL" | "
         create: {
           crop: "Soybean", inputArea: 4.8, unit: "BIGHA", acresPerUnit: 0.625, areaAcres: 3,
           farmer: { create: { name: "Demo Farmer", phone: String(9000000000 + ++count), village: "Sanwer",
+            ...(account && { user: { create: { name: "Demo Farmer", role: "FARMER", email: `farmer${count}@x.example`, passwordHash: "unused" } } }),
             district: { connectOrCreate: {
               where: { state_name: { state: "Madhya Pradesh", name: "Indore" } },
               create: { state: "Madhya Pradesh", name: "Indore", acresPerBigha: 0.625 },
@@ -271,6 +272,57 @@ describe("doing the work", () => {
     expect(await upload()).toMatchObject({ status: 503, code: "STORAGE_UNAVAILABLE" });
     expect(await db.jobPhoto.count()).toBe(0);
     expect(await upload()).toMatchObject({ status: 201, body: { version: 2 } });
+  });
+});
+
+describe("a farmer without an account", () => {
+  test("no approval is needed: the finish makes the bill, and cash and the test page pay it in parts", async () => {
+    const [op, other, manager] = [await signedIn("OPERATOR"), await signedIn("OPERATOR"), await signedIn("MANAGER")];
+    const b = await booking(op.id, { account: false });
+    const job = await started(op, b.id);
+    const finish = () => op.post(`${job.path}/finish`, done(job.photo_id), 2, { "Idempotency-Key": "no-account" });
+    const answer = await finish();
+    expect(answer.body).toMatchObject({ status: "invoiced", approval_basis: "no_account", farmer_confirmed: false, approved_by: op.id, invoice_id: expect.any(Number) });
+    expect((await finish()).body).toEqual(answer.body); // a lost answer makes no second bill
+    expect(await db.invoice.count()).toBe(1);
+    const work = async () => (await op.get(`/bookings/${b.id}/work`)).body;
+    expect(await work()).toMatchObject({ booking: { status: "completed", farmer: { has_account: false } }, bill: { total: "2700.00", balance: "2700.00" }, online_payment: true });
+
+    expect((await op.post(`${job.path}/collect`, { amount: "1000", method: "cash" })).body.balance).toBe("1700.00");
+    const invoice_id = answer.body.invoice_id;
+    expect((await other.post("/online-payments", { invoice_id, amount: "500" })).status).toBe(404);
+    expect((await op.post("/online-payments", { invoice_id, amount: "1700.01" })).code).toBe("TOO_MUCH");
+    const order = (await op.post("/online-payments", { invoice_id, amount: "500" })).body;
+    expect((await other.post(`/online-payments/${order.order_id}/confirm`, {})).status).toBe(404);
+    const paid = await Promise.all([1, 2].map(() => op.post(`/online-payments/${order.order_id}/confirm`, {})));
+    for (const p of paid) expect(p.body).toEqual({ id: invoice_id, total: "2700.00", paid: "1500.00", balance: "1200.00" }); // counted once
+    expect((await op.get("/cash")).body.items[0].amount).toBe("1000.00"); // money paid online is not carried
+
+    // What is left stays on the farmer, and the reminder names it.
+    const bill = await manager.get(`/invoices/${invoice_id}`);
+    expect(bill.body).toMatchObject({ status: "partial", balance: "1200.00", online_payment: true, farmer: { has_account: false } });
+    await db.notice.updateMany({ data: { sentAt: new Date() } }); // the bill was shared
+    expect((await manager.post("/messages/reminders", {})).body.created).toBe(1);
+    expect((await manager.get("/messages")).body.items[0]).toMatchObject({ kind: "reminder", text: expect.stringContaining("₹1,200") });
+    const rest = (await manager.post("/online-payments", { invoice_id, amount: "1200" })).body;
+    expect((await manager.post(`/online-payments/${rest.order_id}/confirm`, {})).body.status).toBe("paid");
+    expect((await manager.get("/messages")).body.waiting).toBe(0); // a paid bill needs no reminder
+  });
+
+  test("the office bills work that was already waiting, but never skips a farmer with an account", async () => {
+    const [op, manager] = [await signedIn("OPERATOR"), await signedIn("MANAGER")];
+    const b = await booking(op.id);
+    const job = await finished(op, b.id);
+    expect((await manager.post(`${job.path}/bill`, {}, 3)).code).toBe("HAS_ACCOUNT");
+    await db.farmer.updateMany({ data: { userId: null } });
+    expect((await op.post(`${job.path}/bill`, {}, 3)).code).toBe("NOT_ALLOWED");
+    expect((await manager.post(`${job.path}/bill`, {}, 3)).body).toMatchObject({ status: "invoiced", approval_basis: "no_account", approved_by: manager.id });
+    // Later the farmer gets an account and pays there.
+    const farmer = await farmerOf(b.id);
+    const { id } = await db.invoice.findFirstOrThrow();
+    expect((await manager.post("/online-payments", { invoice_id: id, amount: "100" })).code).toBe("HAS_ACCOUNT");
+    expect((await farmer.post("/me/payments", { invoice_id: id, amount: "100" })).status).toBe(201);
+    expect((await farmer.post("/online-payments", { invoice_id: id, amount: "100" })).code).toBe("NOT_ALLOWED");
   });
 });
 

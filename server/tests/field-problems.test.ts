@@ -48,6 +48,8 @@ async function setup() {
   /** Work that is running, with a photo saved. */
   const running = async (extra = {}, meter_start = "100") => {
     const f = await farmer("Ramesh");
+    const account = await db.user.create({ data: { name: "Ramesh", role: "FARMER", email: `${randomUUID()}@x.example`, passwordHash: "unused" } });
+    await db.farmer.update({ where: { id: f.id }, data: { userId: account.id } }); // so the work waits for approval
     const b = await book(f.field_id, extra);
     expect((await plan(b.id, "06:00", "09:00", 1, ["T-01", "OPERATOR", ...("service" in extra ? [] : ["SD-1"])])).status).toBe(200);
     const job = (await post(operator, `/bookings/${b.id}/jobs`, { meter_start })).body;

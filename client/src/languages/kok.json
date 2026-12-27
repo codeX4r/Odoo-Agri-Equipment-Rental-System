@@ -640,7 +640,6 @@
  "{0} acres of a {1} acre field": "{1} एकर शेतांतली {0} एकर जमीन",
  "Machine and operator": "मशिन आनी ऑपरेटर",
  "Settle the dispute": "वाद सोडोवचो",
- "Work the operators recorded. Only approved work can be billed.": "संचालकांनी नोंद केल्लें काम. फकत मान्यताय दिल्ल्या कामा खातीरच बिल काडपाक मेळटा.",
  "Ready to bill": "बिल तयार कर",
  "Nothing here now.": "आतां हांगा कांयच ना.",
  "Planned": "नियोजीत वेळ",
@@ -1682,5 +1681,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "शेतकाराक जाय आशिल्लीं सगळीं यंत्रां टॅप करात, {0} मेरेन एकठांय.",
  "How to book?": "बुकींग कशें करचें?",
  "Queue, no time yet": "रांक, अजून वेळ ना",
- "Fill in the farmer and field first. Then you see the free times and prices.": "पयलीं शेतकार आनी शेत भरात. मागीर तुमकां मोकळी वेळ आनी दर दिसतात."
+ "Fill in the farmer and field first. Then you see the free times and prices.": "पयलीं शेतकार आनी शेत भरात. मागीर तुमकां मोकळी वेळ आनी दर दिसतात.",
+ "Pay online": "ऑनलायन फारीक करात",
+ "How much does the farmer pay online?": "शेतकार ऑनलायन कितलें फारीक करता?",
+ "This farmer has no account, so no approval is needed.": "ह्या शेतकाराक खातें ना, देखून मान्यतायेची गरज ना.",
+ "Make bill": "बिल तयार कर",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "ऑपरेटर कामाची नोंद करतात. शेतकारान मान्यताय दिल्या उपरांत वा शेतकाराक खातें नाशिल्ल्यान रोखडेंच ताचें बिल भरतात.",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "ह्या शेतकाराक खातें ना. काम सोंपतकच, मान्यताय नासतना बिल काडटात आनी ते तुज्या आदारान रोख वा ऑनलायन फारीक करतात.",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "ह्या शेतकाराक खातें ना, देखून मान्यतायेची गरज ना. तांकां आंकडो दाखय, कारण बिल एकाच वेळार तयार केलां.",
+ "Finish and make the bill": "काम सोंप आनी बिल तयार कर",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "आतां जें फारीक करूंक ना तें शेतकाराच्या बिलाचेर उरता, आनी कार्यालय व्हॉटसॅपचेर याद करून दिता.",
+ "This job is finished and billed.": "हें काम सोंपता आनी बिल काडटात.",
+ "Billed without an account": "खातें नासतना बिल काडिल्लें",
+ "Took an online payment": "ऑनलायन फारीकणी घेतली"
 }

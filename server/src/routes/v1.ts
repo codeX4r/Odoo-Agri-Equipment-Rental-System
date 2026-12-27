@@ -1,6 +1,7 @@
 import { alertsRouter } from "./alerts.js";
 import express, { Router } from "express";
 import { db } from "../db.js";
+import { FIELD_WORK } from "../lib/work.js";
 import { redis } from "../redis.js";
 import { activityRouter } from "./activity.js";
 import { authRouter } from "./auth.js";
@@ -25,9 +26,9 @@ import { loansRouter, subsidiesRouter } from "./loans.js";
 import { mechanicRouter } from "./mechanic.js";
 import { messagesRouter } from "./messages.js";
 import { myFarmerRouter } from "./my-farmer.js";
-import { myPaymentsRouter } from "./my-payments.js";
 import { mySchemesRouter } from "./my-schemes.js";
 import { myRentalsRouter } from "./my-rentals.js";
+import { onlinePayments } from "./online-payments.js";
 import { payRouter } from "./pay.js";
 import { photosRouter } from "./photos.js";
 import { ratesRouter } from "./rates.js";
@@ -75,7 +76,8 @@ v1.use("/farmers/:farmerId/rentals", farmerRentalsRouter);
 v1.use("/farmers", farmersRouter);
 v1.use("/me/farmer", myFarmerRouter);
 v1.use("/me/rentals", myRentalsRouter);
-v1.use("/me/payments", myPaymentsRouter);
+v1.use("/me/payments", onlinePayments("me/payments", "FARMER"));
+v1.use("/online-payments", onlinePayments("online-payments", ...FIELD_WORK));
 v1.use("/me/schemes", mySchemesRouter);
 v1.use("/mechanic", mechanicRouter);
 v1.use("/public/requests", publicRequestsRouter); // the only business route without sign-in

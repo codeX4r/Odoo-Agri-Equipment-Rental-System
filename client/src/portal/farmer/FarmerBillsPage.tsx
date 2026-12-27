@@ -83,10 +83,12 @@ export function FarmerBillsPage() {
           <InvoiceSheet invoice={invoice} index={index} />
           {data.online_payment && (
             <PayOnline
-              invoice={invoice}
+              bill={invoice}
+              isOpen={invoice.status === 'unpaid' || invoice.status === 'partial'}
               defaultOpen={payId === invoice.id}
-              onPaid={(updated, paymentId) => {
-                setReceipt({ invoice: updated, paymentId })
+              onPaid={(updated) => {
+                const added = updated.payments.find(({ id }) => !invoice.payments.some((before) => before.id === id)) ?? updated.payments.at(-1)
+                if (added) setReceipt({ invoice: updated, paymentId: added.id })
                 if (payId) setParams({}, { replace: true })
                 reload()
                 window.scrollTo({ top: 0, behavior: 'smooth' })

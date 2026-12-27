@@ -641,7 +641,6 @@
  "{0} acres of a {1} acre field": "{1} એકરના ખેતરની {0} એકર જમીન",
  "Machine and operator": "મશીન અને ઓપરેટર",
  "Settle the dispute": "વિવાદનો ઉકેલ લાવો",
- "Work the operators recorded. Only approved work can be billed.": "ઓપરેટરો દ્વારા નોંધાયેલ કાર્ય. બિલ માત્ર માન્ય કાર્ય માટે જ બનાવી શકાય છે.",
  "Ready to bill": "બિલ બનાવવા માટે તૈયાર",
  "Nothing here now.": "હવે અહીં કંઈ નથી.",
  "Planned": "આયોજિત સમય",
@@ -1683,5 +1682,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "ખેડૂતને જરૂરી દરેક મશીનને એકસાથે {0} સુધી ટેપ કરો.",
  "How to book?": "કેવી રીતે બુક કરવી?",
  "Queue, no time yet": "કતાર, હજુ સમય નથી",
- "Fill in the farmer and field first. Then you see the free times and prices.": "પહેલા ખેડૂત અને ખેતર ભરો. પછી તમે ખાલી સમય અને કિંમતો જુઓ."
+ "Fill in the farmer and field first. Then you see the free times and prices.": "પહેલા ખેડૂત અને ખેતર ભરો. પછી તમે ખાલી સમય અને કિંમતો જુઓ.",
+ "Pay online": "ઓનલાઈન ચૂકવણી કરો",
+ "How much does the farmer pay online?": "ખેડૂત ઓનલાઈન કેટલી ચૂકવણી કરે છે?",
+ "This farmer has no account, so no approval is needed.": "આ ખેડૂત પાસે કોઈ ખાતું નથી, તેથી કોઈ મંજૂરીની જરૂર નથી.",
+ "Make bill": "બિલ બનાવો",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "ઓપરેટરો કામ રેકોર્ડ કરે છે. જ્યારે ખેડૂત તેને મંજૂરી આપે છે, અથવા જ્યારે ખેડૂત પાસે કોઈ ખાતું ન હોય ત્યારે તરત જ તેનું બિલ આપવામાં આવે છે.",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "આ ખેડૂત પાસે ખાતું નથી. જ્યારે કામ પૂરું થાય ત્યારે બિલ મંજૂરી વિના કરવામાં આવે છે, અને તેઓ તમારી મદદથી રોકડ અથવા ઓનલાઇન ચૂકવણી કરે છે.",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "આ ખેડૂત પાસે ખાતું નથી, તેથી મંજૂરીની જરૂર નથી. તેમને નંબર બતાવો, કારણ કે બિલ તરત જ તૈયાર થઈ જાય છે.",
+ "Finish and make the bill": "પૂર્ણ કરો અને બિલ બનાવો",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "જે ચૂકવવામાં આવતું નથી તે હવે ખેડૂતના બિલ પર રહે છે, અને ઓફિસ વોટ્સઅપ પર રીમાઇન્ડર મોકલે છે.",
+ "This job is finished and billed.": "આ કાર્ય પૂર્ણ થાય છે અને બિલ આપવામાં આવે છે.",
+ "Billed without an account": "ખાતું વિના બિલિંગ",
+ "Took an online payment": "ઓનલાઈન ચુકવણી કરી"
 }

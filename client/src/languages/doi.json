@@ -640,7 +640,6 @@
  "{0} acres of a {1} acre field": "{1} एकड़ खेत दी {0} एकड़ जमीन",
  "Machine and operator": "मशीन ते संचालक",
  "Settle the dispute": "विवाद दा समाधान करो",
- "Work the operators recorded. Only approved work can be billed.": "संचालकें आसेआ दर्ज कीता गेआ कम्म। इक बिल छड़ा मंजूर कीते गेदे कम्म आस्तै गै बनाया जाई सकदा ऐ।",
  "Ready to bill": "बिल बनाने आस्तै त्यार होवो",
  "Nothing here now.": "हून एथे किश नेईं ऐ।",
  "Planned": "योजनाबद्ध समां",
@@ -1681,5 +1680,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "किसान गी लोड़ दी हर इक मशीन गी इक कन्नै {0} तक्कर टैप करो।",
  "How to book?": "बुक किʼयां करना ऐ?",
  "Queue, no time yet": "कतार, हून बी समां नेईं ऐ",
- "Fill in the farmer and field first. Then you see the free times and prices.": "पैह्लें किसाना ते खेत भरो। फ्ही तुस खाली समें ते कीमतें गी दस्सो।"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "पैह्लें किसाना ते खेत भरो। फ्ही तुस खाली समें ते कीमतें गी दस्सो।",
+ "Pay online": "ऑनलाइन भुगतान करो",
+ "How much does the farmer pay online?": "किसान ऑनलाइन किन्ना भुगतान करदा ऐ?",
+ "This farmer has no account, so no approval is needed.": "इस किसाना दा कोई खाता नेईं ऐ, इस करियै कुसै मंजूरी दी लोड़ नेईं ऐ।",
+ "Make bill": "बिल बनाओ",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "संचालकें आसेआ दर्ज कीता गेआ कम्म। एह् बिल उसलै लाया जंदा ऐ जिसलै किसान इसगी मंजूर करी लैंदा ऐ, जां फौरन जिसलै किसान दा कोई खाता नेईं होंदा ऐ।",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "इस किसाना दा कोई खाता नेईं ऐ। बिल उसलै लाया जंदा ऐ जिसलै कम्म खत्म होई जंदा ऐ, बगैर मंजूरी दे, ते ओह् तुंʼदी मदद कन्नै नगद जां ऑनलाइन भुगतान करदे न।",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "इस किसाना दा कोई खाता नेईं ऐ, इस करियै मंजूरी दी लोड़ नेईं ऐ। उʼनें गी नंबर दस्सो, की जे बिल फौरन बनाई दित्ता जंदा ऐ।",
+ "Finish and make the bill": "खत्म करो ते बिल बनाओ",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "जेह्ड़ा भुगतान नेईं कीता जंदा ओह् हून किसाना दे बिल पर होंदा ऐ, ते दफतर वाट्सऐप पर चेता दुआंदा ऐ।",
+ "This job is finished and billed.": "एह् कम्म पूरा होई जंदा ऐ ते बिल लाया जंदा ऐ।",
+ "Billed without an account": "बगैर खाते दे बिल कीता गेआ",
+ "Took an online payment": "ऑनलाइन भुगतान कीता"
 }

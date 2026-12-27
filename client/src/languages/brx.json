@@ -640,7 +640,6 @@
  "{0} acres of a {1} acre field": "{1} एकड़ फामुनि {0} एकड़",
  "Machine and operator": "मेसिन आरो अपारेटर",
  "Settle the dispute": "गुलाय-गुजायखौ फोजोब",
- "Work the operators recorded. Only approved work can be billed.": "अपारेटरफोरजों रेबगान्थिनाय खामानि। मोनसे बिलआ गनायथि होजानाय खामानिनि थाखायल 'बानायनो हायो।",
  "Ready to bill": "बिल बानायनायनि थाखाय थियारि",
  "Nothing here now.": "दा बेयाव जेबो गैया।",
  "Planned": "थांखि लाजानाय सम",
@@ -1682,5 +1681,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "आबादारिफोरनो नांगौ जानाय मोनफ्रोमबो मेसिनखौ ज 'खालामनानै {0} सिम टेप खालाम।",
  "How to book?": "बोरै बुक खालामनांगौ?",
  "Queue, no time yet": "सिरि, दाबो सम गैया",
- "Fill in the farmer and field first. Then you see the free times and prices.": "गिबियाव आबादारि आरो फामुखौ आबुं खालाम। बेनि उनाव नोंथाङा बेसेन आरो बेसेनफोरखौ नुगोन।"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "गिबियाव आबादारि आरो फामुखौ आबुं खालाम। बेनि उनाव नोंथाङा बेसेन आरो बेसेनफोरखौ नुगोन।",
+ "Pay online": "अनलाइन रां हर",
+ "How much does the farmer pay online?": "आबादारिफोरा अनलाइनाव बेसेबां रां होयो?",
+ "This farmer has no account, so no approval is needed.": "बे आबादारिहा जेबो एकाउन्ट गैया, बेनिखायनो जेबो गनायथिनि गोनांथि गैया।",
+ "Make bill": "बिल बानाय",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "अपारेटरफोरखौ रेबगान्थि खालाम। बेखौ अब्ला बिल होनाय जायो जेब्ला आबादारिफोरा बेखौ गनायथि होयो, एबा हरखाबै जेब्ला आबादारिनाव एकाउन्ट गैया।",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "बे आबादारिहा जेबो एकाउन्ट गैया। खामानिखौ फोजोबनायनि उनाव, गनायथि गैयालासेनो बिलखौ बानाय जायो आरो बिसोरो नोंथांनि हेफाजाबजों नगद एबा अनलाइन रां होयो।",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "बे आबादारिहा जेबो एकाउन्ट गैया, बेनिखायनो जेबो गनायथिनि गोनांथि गैया। बिसोरनो अनजिमाफोरखौ दिन्थि, मानोना बिलखौ हरखाबै बानायनाय जायो।",
+ "Finish and make the bill": "फोजोब आरो बिलखौ बानाय",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "जायखौ होजायाखै बेयो आबादारिफोरनि बिलाव थायो आरो मावख 'आ वाट्सआपआव मोनसे गोसोखांहोग्रा दैथायहरो।",
+ "This job is finished and billed.": "बे खामानिखौ फोजोबनाय जायो आरो बिल होनाय जायो।",
+ "Billed without an account": "एकाउन्ट गैयालासेनो बिल खालामनाय जादों",
+ "Took an online payment": "अनलाइन पेमेन्ट लायो"
 }

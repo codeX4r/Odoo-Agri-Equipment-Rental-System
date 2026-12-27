@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
+import { env } from "../env.js";
 import type { BookingStatus, Prisma } from "../generated/prisma/client.js";
 import { ApiError } from "../lib/errors.js";
 import { once } from "../lib/idempotency.js";
@@ -65,7 +66,7 @@ bookingsRouter.get("/:id/work", requireRole(...FIELD_WORK), async (req, res) => 
   const bill = found.job?.invoiceLines[0]?.invoice;
   const machine = meteredMachine(found);
   const broken = !!machine && (await isBroken(db, machine.code)); // the manager knows, and the work waits
-  res.json({ booking: bookingView(found), broken, job: found.job && jobView(found.job), bill: bill ? billSummary(bill) : null });
+  res.json({ booking: bookingView(found), broken, job: found.job && jobView(found.job), bill: bill ? billSummary(bill) : null, online_payment: env.TEST_PAYMENTS && !found.field.farmer.userId });
 });
 
 /** A machine is rarely moved a whole day without a job, so a bigger jump is usually a wrong digit. */

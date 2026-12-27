@@ -25,7 +25,7 @@
 
 1. The website form creates a request, or staff enter a call, missed call or WhatsApp message. A signed endpoint can add missed calls by itself once a provider is connected. Staff link it to a farmer and field.
 2. Dispatch reserves all required resources and saves the agreed rate. A Hindi confirmation becomes available after commit. A signed-in farmer can start this step by choosing hours, acres or whole days, under the same rules. After a hire of whole days each machine stays reserved for the days its kind needs to return and be maintained.
-3. The assigned operator records work, saving locally when offline and automatically uploading when connected. Farmer approval, or an audited Manager/Owner resolution of a dispute, locks the measurements used for billing after server validation.
+3. The assigned operator records work, saving locally when offline and automatically uploading when connected. Farmer approval, or an audited Manager/Owner resolution of a dispute, locks the measurements used for billing after server validation. For a farmer without an account the finish itself does this and makes the bill.
 4. Finance posts an invoice and applies receipts. Reports use its remaining balance.
 
 ## Reliability and access

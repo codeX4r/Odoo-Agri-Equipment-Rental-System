@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { formatMoney } from '../../rates'
 import { billMessage, reminderMessage } from '../farmerMessages'
+import { PayOnline } from '../farmer/PayOnline'
 import { InvoiceSheet } from '../InvoiceSheet'
 import { todayInIndia, useDates, useLoad, useSend } from '../live'
 import { Problem, Waiting } from '../liveUi'
@@ -81,6 +82,7 @@ export function InvoicePage() {
                   <PaymentFields label={t('Amount (₹)', 'रकम (₹)')} owed={invoice.balance} />
                 </StaffForm>
               </Panel>
+              {invoice.online_payment && <PayOnline key={`online ${invoice.balance}`} bill={invoice} isOpen path="/online-payments" onPaid={reload} />}
               <Panel index={3}>
                 <PanelTitle>{t('Pay later', 'बाद में देंगे')}</PanelTitle>
                 {invoice.promised_on && (

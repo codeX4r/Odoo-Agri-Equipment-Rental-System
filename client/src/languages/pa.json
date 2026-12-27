@@ -640,7 +640,6 @@
  "{0} acres of a {1} acre field": "{1} ਏਕੜ ਦੇ ਫਾਰਮ ਦੀ {0} ਏਕੜ ਜ਼ਮੀਨ",
  "Machine and operator": "ਮਸ਼ੀਨ ਅਤੇ ਸੰਚਾਲਕ",
  "Settle the dispute": "ਵਿਵਾਦ ਦਾ ਹੱਲ ਕਰੋ",
- "Work the operators recorded. Only approved work can be billed.": "ਅਪਰੇਟਰਾਂ ਦੁਆਰਾ ਰਿਕਾਰਡ ਕੀਤਾ ਗਿਆ ਕੰਮ। ਇੱਕ ਬਿੱਲ ਸਿਰਫ ਮਨਜ਼ੂਰਸ਼ੁਦਾ ਕੰਮ ਲਈ ਹੀ ਬਣਾਇਆ ਜਾ ਸਕਦਾ ਹੈ।",
  "Ready to bill": "ਬਿੱਲ ਬਣਾਉਣ ਲਈ ਤਿਆਰ",
  "Nothing here now.": "ਹੁਣ ਇੱਥੇ ਕੁੱਝ ਵੀ ਨਹੀਂ।",
  "Planned": "ਯੋਜਨਾਬੱਧ ਸਮਾਂ",
@@ -1682,5 +1681,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "ਕਿਸਾਨ ਨੂੰ ਲੋੜੀਂਦੀ ਹਰ ਮਸ਼ੀਨ ਨੂੰ ਇਕੱਠੇ {0} ਤੱਕ ਟੈਪ ਕਰੋ।",
  "How to book?": "ਕਿਵੇਂ ਬੁੱਕ ਕਰਨਾ ਹੈ?",
  "Queue, no time yet": "ਕਤਾਰ, ਅਜੇ ਸਮਾਂ ਨਹੀਂ",
- "Fill in the farmer and field first. Then you see the free times and prices.": "ਪਹਿਲਾਂ ਕਿਸਾਨ ਅਤੇ ਖੇਤ ਨੂੰ ਭਰੋ। ਫਿਰ ਤੁਸੀਂ ਖਾਲੀ ਸਮਾਂ ਅਤੇ ਕੀਮਤਾਂ ਵੇਖੋਗੇ।"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "ਪਹਿਲਾਂ ਕਿਸਾਨ ਅਤੇ ਖੇਤ ਨੂੰ ਭਰੋ। ਫਿਰ ਤੁਸੀਂ ਖਾਲੀ ਸਮਾਂ ਅਤੇ ਕੀਮਤਾਂ ਵੇਖੋਗੇ।",
+ "Pay online": "ਆਨਲਾਈਨ ਭੁਗਤਾਨ ਕਰੋ",
+ "How much does the farmer pay online?": "ਕਿਸਾਨ ਆਨਲਾਈਨ ਕਿੰਨਾ ਭੁਗਤਾਨ ਕਰਦਾ ਹੈ?",
+ "This farmer has no account, so no approval is needed.": "ਇਸ ਕਿਸਾਨ ਦਾ ਕੋਈ ਖਾਤਾ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਕਿਸੇ ਪ੍ਰਵਾਨਗੀ ਦੀ ਜ਼ਰੂਰਤ ਨਹੀਂ ਹੈ।",
+ "Make bill": "ਬਿੱਲ ਬਣਾਓ",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "ਅਪਰੇਟਰਾਂ ਵੱਲੋਂ ਕੰਮ ਰਿਕਾਰਡ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਇਸ ਦਾ ਬਿੱਲ ਉਦੋਂ ਲਗਾਇਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਕਿਸਾਨ ਇਸ ਨੂੰ ਮਨਜ਼ੂਰੀ ਦਿੰਦਾ ਹੈ, ਜਾਂ ਤੁਰੰਤ ਜਦੋਂ ਕਿਸਾਨ ਕੋਲ ਕੋਈ ਖਾਤਾ ਨਹੀਂ ਹੁੰਦਾ।",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "ਇਸ ਕਿਸਾਨ ਦਾ ਕੋਈ ਖਾਤਾ ਨਹੀਂ ਹੈ। ਬਿੱਲ ਉਦੋਂ ਬਣਾਇਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਕੰਮ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ, ਬਿਨਾਂ ਕਿਸੇ ਪ੍ਰਵਾਨਗੀ ਦੇ, ਅਤੇ ਉਹ ਤੁਹਾਡੀ ਮਦਦ ਨਾਲ ਨਕਦ ਜਾਂ ਔਨਲਾਈਨ ਭੁਗਤਾਨ ਕਰਦੇ ਹਨ।",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "ਇਸ ਕਿਸਾਨ ਕੋਲ ਕੋਈ ਖਾਤਾ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਕਿਸੇ ਪ੍ਰਵਾਨਗੀ ਦੀ ਜ਼ਰੂਰਤ ਨਹੀਂ ਹੈ। ਉਹਨਾਂ ਨੂੰ ਨੰਬਰ ਦਿਖਾਓ, ਕਿਉਂਕਿ ਬਿੱਲ ਤੁਰੰਤ ਬਣਾਇਆ ਜਾਂਦਾ ਹੈ।",
+ "Finish and make the bill": "ਪੂਰਾ ਕਰੋ ਅਤੇ ਬਿੱਲ ਬਣਾਓ",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "ਜੋ ਭੁਗਤਾਨ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਉਹ ਹੁਣ ਕਿਸਾਨ ਦੇ ਬਿੱਲ ਉੱਤੇ ਰਹਿ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਦਫ਼ਤਰ ਵਟਸਐਪ ਉੱਤੇ ਇੱਕ ਰੀਮਾਈਂਡਰ ਭੇਜਦਾ ਹੈ।",
+ "This job is finished and billed.": "ਇਹ ਕੰਮ ਪੂਰਾ ਹੋ ਗਿਆ ਹੈ ਅਤੇ ਬਿੱਲ ਦਿੱਤਾ ਗਿਆ ਹੈ।",
+ "Billed without an account": "ਬਿਨਾਂ ਖਾਤੇ ਦੇ ਬਿੱਲ ਕੀਤਾ ਗਿਆ",
+ "Took an online payment": "ਆਨਲਾਈਨ ਭੁਗਤਾਨ ਕੀਤਾ"
 }

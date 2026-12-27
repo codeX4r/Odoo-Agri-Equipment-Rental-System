@@ -641,7 +641,6 @@
  "{0} acres of a {1} acre field": "{1} एकड़ खेतक {0} एकड़",
  "Machine and operator": "मशीन आ प्रचालक",
  "Settle the dispute": "विवादक समाधान करू",
- "Work the operators recorded. Only approved work can be billed.": "प्रचालक द्वारा अभिलेखित काज। बिल मात्र स्वीकृत काजक लेल बनाओल जा सकैत अछि।",
  "Ready to bill": "बिल बनेबाक लेल तैयार रहू",
  "Nothing here now.": "आब एतऽ किछु नहि।",
  "Planned": "नियोजित समय",
@@ -1683,5 +1682,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "किसान के जरूरत के हर मशीन पर एक संग {0} तक टैप करू।",
  "How to book?": "कोना बुक करब?",
  "Queue, no time yet": "कतार, एखन धरि समय नहि आयल अछि",
- "Fill in the farmer and field first. Then you see the free times and prices.": "पहिने किसान आ खेत भरू। तखन अहाँ खाली समय आ दाम देखू।"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "पहिने किसान आ खेत भरू। तखन अहाँ खाली समय आ दाम देखू।",
+ "Pay online": "ऑनलाइन भुगतान करू",
+ "How much does the farmer pay online?": "किसान ऑनलाइन कतेक भुगतान करैत अछि?",
+ "This farmer has no account, so no approval is needed.": "एहि किसान लग कोनो खाता नहि अछि, तेँ कोनो अनुमतिक आवश्यकता नहि अछि।",
+ "Make bill": "बिल बनाउ",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "संचालक द्वारा काजकेँ रिकॉर्ड कयल जाइत अछि। एकर बिल तखन देल जाइत अछि जखन किसान एकर स्वीकृति दैत अछि, अथवा तत्काल जखन किसान लग कोनो खाता नहि रहैत अछि।",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "एहि किसान लग कोनो खाता नहि अछि। काज समाप्त भेलाक बाद बिल बिना अनुमतिक बनाओल जाइत अछि, आ ओ अहाँक सहायतासँ नकद वा ऑनलाइन भुगतान करैत छथि।",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "एहि किसान लग कोनो खाता नहि अछि, तेँ कोनो मंजूरीक आवश्यकता नहि अछि। हुनका संख्या देखाउ, किएक तँ बिल तत्काल बनाओल जाइत अछि।",
+ "Finish and make the bill": "समाप्त करू आ बिल बनाउ",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "आब जे भुगतान नहि कयल जाइत अछि से किसानक बिल पर रहैत अछि, आ कार्यालय वॉट्सऐप पर अनुस्मारक पठा दैत अछि।",
+ "This job is finished and billed.": "ई काज समाप्त भऽ गेल अछि आ बिल देल गेल अछि।",
+ "Billed without an account": "बिना खाताक बिल देल गेल",
+ "Took an online payment": "ऑनलाइन भुगतान लेल गेल"
 }

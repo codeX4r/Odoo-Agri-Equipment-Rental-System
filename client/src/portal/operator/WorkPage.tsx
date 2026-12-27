@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react'
 import { useParams } from 'react-router'
 import { formatMoney, formatRupees } from '../../rates'
 import { fieldText } from '../farmer/farmer'
+import { PayOnline } from '../farmer/PayOnline'
 import { named, useDates, useLoad, useRefresh, useSend } from '../live'
 import { ApiError } from '../../api'
 import { Problem, Waiting } from '../liveUi'
@@ -152,7 +153,8 @@ export function WorkPage() {
       {job?.status === 'running' && photo && !isWaiting && (
         <Panel index={2}>
           <PanelTitle>{t('Finish work', 'काम पूरा करें')}</PanelTitle>
-          <StaffForm submit={t('Send to farmer for approval', 'मंज़ूरी के लिए किसान को भेजें')} busy={busy} onSubmit={(values) => finish(job, values)}>
+          {!farmer.has_account && <p className="mb-4 text-sm">{t('This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.', 'इस किसान का खाता नहीं है, इसलिए मंज़ूरी नहीं चाहिए। उन्हें अंक दिखा दें, क्योंकि बिल तुरंत बनता है।')}</p>}
+          <StaffForm submit={farmer.has_account ? t('Send to farmer for approval', 'मंज़ूरी के लिए किसान को भेजें') : t('Finish and make the bill', 'काम पूरा करें और बिल बनाएँ')} busy={busy} onSubmit={(values) => finish(job, values)}>
             <Input name="meter_end" type="number" label={t('Hours on the meter now', 'अब मीटर पर घंटे')} value={meterEnd} onChange={setMeterEnd} hint={t(`Started at ${job.meter_start}`, `शुरू में ${job.meter_start}`) + (worked > 0 ? t(`. That is ${worked} hours of work.`, `। यानी ${worked} घंटे काम।`) : '')} min={Number(job.meter_start)} max={9999999} step={0.01} />
             <Input name="actual_acres" type="number" label={t('Acres done', 'कितने एकड़ हुए')} value={acres ?? field.area_acres} onChange={setAcres} hint={t(`The field is ${field.area_acres} acres.`, `खेत ${field.area_acres} एकड़ का है।`)} min={0} max={999999} step={0.01} />
             {partDone && (
@@ -230,13 +232,17 @@ export function WorkPage() {
           {Number(bill.balance) === 0 ? (
             <Note>{t('This work is fully paid.', 'इस काम का पूरा पैसा मिल गया।')}</Note>
           ) : (
-            <CollectCash jobId={job.id} balance={bill.balance} onSaved={reload} />
+            <>
+              <CollectCash jobId={job.id} balance={bill.balance} onSaved={reload} />
+              {!farmer.has_account && <p className="mt-4 text-sm text-muted">{t('What is not paid now stays on the farmer\'s bill, and the office sends a reminder on WhatsApp.', 'जो अभी नहीं मिला वह किसान के बिल में बाकी रहेगा, और दफ़्तर WhatsApp पर याद दिलाएगा।')}</p>}
+            </>
           )}
         </Panel>
       )}
+      {bill && data.online_payment && Number(bill.balance) > 0 && <PayOnline key={bill.balance} bill={bill} isOpen path="/online-payments" onPaid={reload} />}
       {(job?.status === 'approved' || job?.status === 'invoiced') && (
         <Note>
-          {t('This job is approved and finished.', 'यह काम मंज़ूर और पूरा हो गया है।')} <TextLink to="/portal/operator">{t('My jobs', 'मेरे काम')}</TextLink>
+          {job.approval_basis === 'no_account' ? t('This job is finished and billed.', 'यह काम पूरा हो गया है और बिल बन गया है।') : t('This job is approved and finished.', 'यह काम मंज़ूर और पूरा हो गया है।')} <TextLink to="/portal/operator">{t('My jobs', 'मेरे काम')}</TextLink>
         </Note>
       )}
       {job && <DieselForm target={{ job_id: job.id }} title={t('Diesel for this job', 'इस काम का डीज़ल')} />}

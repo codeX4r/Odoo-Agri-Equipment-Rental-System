@@ -17,7 +17,7 @@ export type Booking = {
   discount_percent: number // already taken off the rate
   return_until: string | null
   ready_at: string | null // when the machines of a hire can go out again
-  farmer: { id: number; name: string; phone: string; village: string }
+  farmer: { id: number; name: string; phone: string; village: string; has_account: boolean }
   field: { id: number; name: string | null; crop: string; area_acres: string }
   group: { id: number; name: string } | null
   request_id: number | null
@@ -45,10 +45,11 @@ export type Job = {
   photo_id: number | null
   photos: { id: number; filename: string }[]
   dispute_reason: string | null
+  approval_basis: 'farmer' | 'dispute_resolution' | 'no_account' | null
   billing: { basis: Basis; quantity: string; rate: string; amount: string } | null
 }
 export type Bill = { id: number; total: string; paid: string; balance: string }
-export type Work = { booking: Booking; broken: boolean; job: Job | null; bill: Bill | null }
+export type Work = { booking: Booking; broken: boolean; job: Job | null; bill: Bill | null; online_payment: boolean }
 export type Page<Item> = { items: Item[]; next_cursor: number | null }
 
 export const pauseNames = {

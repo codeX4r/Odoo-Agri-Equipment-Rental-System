@@ -634,7 +634,6 @@
  "{0} acres of a {1} acre field": "{0} ایکڑ {1} ایکڑ فارم",
  "Machine and operator": "آٹومیشن تہٕ روزگار",
  "Settle the dispute": "تنازٕ کریو حل",
- "Work the operators recorded. Only approved work can be billed.": "آپریٹرن ہنٛد طرفہٕ ریکارڈ کرنہٕ آمت کٲم۔ اکھ بل ہیٚکہ صرف منظور شدٕ کامہ خٲطرٕ بناونہٕ یتھ۔",
  "Ready to bill": "بل بناونہٕ خٲطرٕ تیار",
  "Nothing here now.": "وینکینس چھ نہٕ کینٛہہ۔",
  "Planned": "منصوبہ بند وقت",
@@ -1661,5 +1660,17 @@
  "Tap every machine the farmer needs, up to {0} together.": "پرٛٮ۪تھ مشینس کٔرو ٹیپ یس کٔملس ضروٗرت چھ، یتھیہ ملتھ {0} تام۔",
  "How to book?": "کتھ کٔنۍ چھ بک کرٕنۍ؟",
  "Queue, no time yet": "لٲنہ، وۄنۍ چھنہٕ ٹایم",
- "Fill in the farmer and field first. Then you see the free times and prices.": "گۄڈٕ کٔرو کاشتکار تہٕ فارم پوٗرٕ۔ پتہٕ وچھو تۄہہ مفت وقت تہٕ قۭمت۔"
+ "Fill in the farmer and field first. Then you see the free times and prices.": "گۄڈٕ کٔرو کاشتکار تہٕ فارم پوٗرٕ۔ پتہٕ وچھو تۄہہ مفت وقت تہٕ قۭمت۔",
+ "Pay online": "آن لائن ادائیگی کریں",
+ "How much does the farmer pay online?": "کاشتکار چھ آن لائن کۭتیہ ادا کران؟",
+ "This farmer has no account, so no approval is needed.": "امہ کٔملس چھ نہٕ کانٛہہ کھاتہ، امہ کنہ چھنہٕ منظوٗری ہنٛز ضروٗرت۔",
+ "Make bill": "بل بنائیں",
+ "Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.": "آپریٹرن ہنٛد رکارڈ کرمت کٲم۔ یہ چھ بل یوان دنہٕ ییٚلہ کٔملۍ اتھ منظوٗری دوان چھ، یا ییلہٕ کٔملکہٕ سنٛد کانٛہہ اکاؤنٹ چھ نہٕ آسان۔",
+ "This farmer has no account. The bill is made when the work is finished, without an approval, and they pay in cash or online with your help.": "امہ کٔملس چھ نہٕ کانٛہہ اکاؤنٹ۔ یہ بل چھ تمہ وز یوان بناونہٕ ییٚلہ کٲم پوٗرٕ گژھ، منظوٗری بغٲر، تہٕ تم چھ تہنٛد مدتہٕ سۭتۍ نقد یا آن لاین ادا کران۔",
+ "This farmer has no account, so no approval is needed. Show them the numbers, because the bill is made at once.": "امہ کٔملس چھ نہٕ کانٛہہ اکاؤنٹ، امہ کنہ چھنہٕ منظوٗری ہنٛز ضروٗرت۔ تمن ہاو نمبر، تکیاز بل چھ اکہ لٹہ یوان بناونہٕ۔",
+ "Finish and make the bill": "بل کریو ختم تہٕ بناو",
+ "What is not paid now stays on the farmer's bill, and the office sends a reminder on WhatsApp.": "یس نہٕ وۄنۍ ادا کرنہٕ یوان چھ سہ چھ کملین ہنٛدس بلس پٮ۪ٹھ روزان، تہٕ دفتر چھ وٹس ایپس پٮ۪ٹھ ریمنانڑر سوزان۔",
+ "This job is finished and billed.": "یہ کٲم چھےٚ پوٗرٕ گٔمٕژ تہٕ بل چھ یوان دنہٕ۔",
+ "Billed without an account": "اکاونٹہٕ بغٲر آو بل کرنہٕ",
+ "Took an online payment": "آن لاین پیمنٹ تل"
 }

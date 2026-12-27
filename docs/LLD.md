@@ -111,6 +111,7 @@ Booking   queued -> scheduled -> in_progress -> completed
           scheduled -> queued (rain or breakdown)
           queued or scheduled -> cancelled
 Job       running -> awaiting_approval -> approved -> invoiced
+          running -> invoiced  (the farmer has no account)
           awaiting_approval -> disputed -> approved (manager or owner)
 Leave     pending -> approved | rejected
 Invoice   unpaid -> partial -> paid  (full payment may skip partial)
@@ -145,7 +146,7 @@ Each trip to Neon took about 0.14 seconds when measured from the development com
 ## Work and billing rules
 
 - Convert bigha using the configured district factor. Reject unknown factors. Use decimal quantities and round invoice lines to paise.
-- Require nondecreasing meter readings and a completion photo. Only the farmer can approve or dispute finished work from the farmer portal (`POST /jobs/{id}/approve` and `/dispute` require `FARMER` and check record ownership). Approving marks the booking complete, records the farmer's consent and creates the invoice in the same transaction (`job.status = INVOICED`) so the farmer can enter the payment amount immediately. A manager's dispute resolution records final idle hours, actual actor, reason and server timestamp, never fabricates farmer consent, marks the booking complete and leaves the job `APPROVED` for review/billing. A second invoice for the job is blocked.
+- Require nondecreasing meter readings and a completion photo. A farmer without an account (`farmers.user_id` is null) cannot approve, so the finish stores `approval_basis = NO_ACCOUNT` with `farmer_confirmed = false`, completes the booking and makes the bill in the same transaction. With an account, only the farmer can approve or dispute finished work from the farmer portal (`POST /jobs/{id}/approve` and `/dispute` require `FARMER` and check record ownership). Approving marks the booking complete, records the farmer's consent and creates the invoice in the same transaction (`job.status = INVOICED`) so the farmer can enter the payment amount immediately. A manager's dispute resolution records final idle hours, actual actor, reason and server timestamp, never fabricates farmer consent, marks the booking complete and leaves the job `APPROVED` for review/billing. A second invoice for the job is blocked.
 - Hourly quantity = meter end − meter start + hours on a replaced machine − approved idle hours. Reject idle time outside the meter difference. Acreage jobs use verified acres. A hire uses its agreed units, whatever the meter shows, and has no rest to do later.
 - Time a running job stands still is kept in `job_pauses`, apart from idle hours. The engine is off, so the meter never counted it and it is not taken off the bill again. It earns the operator no meter hours either. After a short stop the operator reports the lost hours and goes on alone. A breakdown report opens a pause that ends only when the ticket is fixed or the job has another machine ([pauses.ts](../server/src/lib/pauses.ts)).
 - Finishing a hire early moves `return_until` and `ready_at` forward, counted from the real last day. They never move later, because the next work may already be booked.
@@ -160,7 +161,7 @@ Each trip to Neon took about 0.14 seconds when measured from the development com
 - The hours on the meter of a job cannot be more than the hours since it started. Up to 24 are always accepted, because work may be entered later the same day.
 - A job that moved to another machine gives each machine its own hours, and income by its share of the hours.
 - Online payment runs in test mode only ([gateway.ts](../server/src/lib/gateway.ts)). A payment counts when Razorpay's signature over the order made here is right, and once for each order. Without Razorpay keys the test page of the website confirms the order. Live keys are refused.
-- Operators cannot approve or dispute jobs. They record only cash the farmer hands them for their own approved jobs. It stays on their name until the office counts it. UPI and other payments are recorded by the office or made by the farmer.
+- Operators cannot approve or dispute jobs. They record only cash the farmer hands them for their own billed or approved jobs. It stays on their name until the office counts it. UPI is recorded by the office. Online payments are made by the farmer, or on the test page opened by staff when the farmer has no account ([online-payments.ts](../server/src/routes/online-payments.ts)). The gateway confirms those, so an operator does not carry them as cash.
 - An instalment is due on the same day each month, or the last day of a shorter month. Only the last one can be taken back.
 - Money collected in the field goes on the bill that holds the job. Without one, the server bills that job alone, so other approved work of the farmer gets its own bill.
 - When the operator finishes a harvest, a follow-up is added in the same transaction, once ([follow-ups.ts](../server/src/lib/follow-ups.ts)). It does not wait for the approval, because stubble is burnt within days.

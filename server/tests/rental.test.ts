@@ -55,7 +55,6 @@ async function approved(s: Awaited<ReturnType<typeof setup>>, field_id: number, 
   const job = (await post(s.operator, `/bookings/${b.id}/jobs`, { meter_start: meter })).body;
   const photo = await db.jobPhoto.create({ data: { jobId: job.id, filename: "f.jpg", contentType: "image/jpeg", storageKey: randomUUID(), uploadedById: s.operator.id } });
   const done = { checked: true, meter_end: String(Number(meter) + 3), idle_hours: "0", actual_acres: acres, photo_id: photo.id };
-  expect((await post(s.operator, `/jobs/${job.id}/finish`, done, { "If-Match": '"1"' })).status).toBe(200);
   const farmerUser = async () => {
     const field = await db.field.findUniqueOrThrow({ where: { id: field_id }, include: { farmer: true } });
     if (field.farmer.userId) {
@@ -69,6 +68,8 @@ async function approved(s: Awaited<ReturnType<typeof setup>>, field_id: number, 
     await db.farmer.update({ where: { id: field.farmerId }, data: { userId: account.id } });
     return account;
   };
+  await farmerUser(); // without an account the finish would bill the work at once
+  expect((await post(s.operator, `/jobs/${job.id}/finish`, done, { "If-Match": '"1"' })).status).toBe(200);
   return {
     id: job.id as number,
     booking_id: b.id as number,
@@ -952,13 +953,13 @@ describe("when the day goes wrong", () => {
     expect((await post(s.manager, `/bookings/${b.id}/swap`, swap)).body).toMatchObject({ status: "in_progress", meter: { equipment: "T-02" } });
     expect((await post(s.manager, `/bookings/${b.id}/swap`, { ...swap, resource_id: t2 })).status).toBe(422); // already on it
 
+    const bookingRow = await db.booking.findUniqueOrThrow({ where: { id: b.id }, include: { field: true } });
+    const farmerAcc = await signedIn("FARMER", "swap-farmer@x.example");
+    await db.farmer.update({ where: { id: bookingRow.field.farmerId }, data: { userId: farmerAcc.id } });
     // 2 hours on T-01 and 1 on T-02, half an hour lost.
     const photo = await db.jobPhoto.create({ data: { jobId: job.id, filename: "f.jpg", contentType: "image/jpeg", storageKey: randomUUID(), uploadedById: s.operator.id } });
     const done = await post(s.operator, `/jobs/${job.id}/finish`, { meter_end: "101", idle_hours: "0.5", idle_reason: "Clutch", actual_acres: "3", photo_id: photo.id }, { "If-Match": '"3"' });
     expect(done.body).toMatchObject({ earlier_hours: "2.00", billing: { quantity: "2.50", amount: "2500.00" } });
-    const bookingRow = await db.booking.findUniqueOrThrow({ where: { id: b.id }, include: { field: true } });
-    const farmerAcc = await signedIn("FARMER", "swap-farmer@x.example");
-    await db.farmer.update({ where: { id: bookingRow.field.farmerId }, data: { userId: farmerAcc.id } });
     const approvedSwap = (await post(farmerAcc, `/jobs/${job.id}/approve`, { farmer_confirmed: true }, { "If-Match": '"4"' })).body;
     expect(await get(s.manager, `/invoices/${approvedSwap.invoice_id}`)).toMatchObject({ total: "2500.00", lines: [{ earlier_hours: "2.00" }] });
     expect((await get(s.owner, "/pay")).items[0]).toMatchObject({ hours: "3.00", amount: "360.00" });

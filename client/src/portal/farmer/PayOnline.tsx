@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { formatMoney } from '../../rates'
 import { useSend } from '../live'
 import { Problem } from '../liveUi'
-import type { Invoice } from '../manager/office'
 import { AmountInput } from '../PaymentFields'
 import { useStaff } from '../staff'
 import { Button, Chip, Panel, PanelTitle, StaffForm } from '../ui'
@@ -10,40 +9,42 @@ import { payWithRazorpay, type Proof } from './razorpay'
 
 type Order = { order_id: string; amount: string; razorpay_key: string | null }
 
-/** Pays all or a part of one bill, in test mode. With a Razorpay key its page opens, otherwise our own test page. */
-export function PayOnline({
-  invoice,
+/** Pays all or a part of one bill, in test mode. With a Razorpay key its page opens, otherwise our own test page. Staff open it for a farmer without an account. */
+export function PayOnline<Bill extends { id: number; balance: string }>({
+  bill,
+  isOpen,
+  path = '/me/payments',
   defaultOpen = false,
   onPaid,
 }: {
-  invoice: Invoice
+  bill: Bill
+  isOpen: boolean // something is left to pay
+  path?: '/me/payments' | '/online-payments'
   defaultOpen?: boolean
-  onPaid: (updated: Invoice, paymentId: number) => void
+  onPaid: (updated: Bill) => void
 }) {
   const { t } = useStaff()
+  const forStaff = path === '/online-payments'
   const { send, busy, failure } = useSend()
-  const isOpen = invoice.status === 'unpaid' || invoice.status === 'partial'
   const [step, setStep] = useState<'closed' | 'amount' | 'test' | 'confirm'>(defaultOpen && isOpen ? 'amount' : 'closed')
   const [order, setOrder] = useState<Order>()
   const [proof, setProof] = useState<Proof>()
   const [message, setMessage] = useState('')
-  const name = `INV-${invoice.id}`
+  const name = `INV-${bill.id}`
 
   async function confirm(made: Order, paid?: Proof) {
-    const before = new Set(invoice.payments.map((p) => p.id))
-    const updated = await send<Invoice>(`/me/payments/${made.order_id}/confirm`, paid ?? {})
+    const updated = await send<Bill>(`${path}/${made.order_id}/confirm`, paid ?? {})
     if (!updated) return
-    const added = updated.payments.find((p) => !before.has(p.id)) ?? updated.payments.at(-1)
     setMessage('')
     setStep('closed')
-    if (added) onPaid(updated, added.id)
+    onPaid(updated)
   }
   function stop() {
     setMessage(t('Nothing was paid.', 'कोई भुगतान नहीं हुआ।'))
     setStep('closed')
   }
   async function start(amount: string) {
-    const made = await send<Order>('/me/payments', { invoice_id: invoice.id, amount })
+    const made = await send<Order>(path, { invoice_id: bill.id, amount })
     if (!made) return
     setOrder(made)
     if (!made.razorpay_key) return setStep('test')
@@ -69,7 +70,7 @@ export function PayOnline({
             <span className="block text-sm text-muted">
               {name} · {t('Left to pay', 'देना बाकी')}
             </span>
-            <strong className="text-2xl font-semibold tabular-nums">{formatMoney(invoice.balance)}</strong>
+            <strong className="text-2xl font-semibold tabular-nums">{formatMoney(bill.balance)}</strong>
           </p>
           <Button
             onClick={() => {
@@ -77,7 +78,7 @@ export function PayOnline({
               setStep('amount')
             }}
           >
-            {t('Pay now', 'अभी भुगतान करें')}
+            {forStaff ? t('Pay online', 'ऑनलाइन भुगतान') : t('Pay now', 'अभी भुगतान करें')}
           </Button>
         </div>
       )}
@@ -85,7 +86,7 @@ export function PayOnline({
         <>
           <PanelTitle action={<Chip color="bg-orange">{t('Test mode, no real money', 'टेस्ट मोड, असली पैसा नहीं')}</Chip>}>{t(`Pay ${name}`, `${name} का भुगतान`)}</PanelTitle>
           <StaffForm submit={t('Go to payment', 'भुगतान पर जाएँ')} busy={busy} onSubmit={({ amount }) => start(amount)} onCancel={() => setStep('closed')}>
-            <AmountInput label={t('How much do you want to pay?', 'कितना देना है?')} owed={invoice.balance} min={Math.min(1, Number(invoice.balance))} />
+            <AmountInput label={forStaff ? t('How much does the farmer pay online?', 'किसान ऑनलाइन कितना दे रहे हैं?') : t('How much do you want to pay?', 'कितना देना है?')} owed={bill.balance} min={Math.min(1, Number(bill.balance))} />
           </StaffForm>
         </>
       )}

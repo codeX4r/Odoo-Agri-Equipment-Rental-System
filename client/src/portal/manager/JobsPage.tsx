@@ -69,10 +69,18 @@ function ReadyToBill({ jobs, onChanged }: { jobs: OfficeJob[]; onChanged: () => 
   )
 }
 
-/** Only the farmer approves or disputes finished work from the farmer portal. */
-function WaitingJob({ item }: { item: OfficeJob }) {
+/** Only the farmer approves or disputes finished work from the farmer portal. Without an account there is nothing to wait for. */
+function WaitingJob({ item, onChanged }: { item: OfficeJob; onChanged: () => void }) {
   const { t, label } = useStaff()
+  const navigate = useNavigate()
+  const { send, busy, failure } = useSend()
   const { booking, job } = item
+
+  async function bill() {
+    const done = await send<{ invoice_id: number }>(`/jobs/${job.id}/bill`, {}, { version: job.version })
+    if (done) navigate(managerPath(`invoices/${done.invoice_id}`))
+    else onChanged()
+  }
 
   return (
     <Panel index={1}>
@@ -94,6 +102,14 @@ function WaitingJob({ item }: { item: OfficeJob }) {
         <p className="mt-3 text-sm">
           “{job.dispute_reason}” <TextLink to={managerPath('approvals')}>{t('Settle the dispute', 'विवाद सुलझाएँ')}</TextLink>
         </p>
+      ) : !booking.farmer.has_account ? (
+        <div className="mt-4 grid justify-items-start gap-4 [&>:first-child]:w-full">
+          <Note>{t('This farmer has no account, so no approval is needed.', 'इस किसान का खाता नहीं है, इसलिए मंज़ूरी नहीं चाहिए।')}</Note>
+          <Button disabled={busy} onClick={bill}>
+            {t('Make bill', 'बिल बनाएँ')}
+          </Button>
+          <Problem error={failure} />
+        </div>
       ) : (
         <div className="mt-4">
           <Note>{t('Waiting for the farmer to approve this work from the farmer portal.', 'किसान के पोर्टल से इस काम की मंज़ूरी का इंतज़ार है।')}</Note>
@@ -115,7 +131,7 @@ export function JobsPage() {
 
   return (
     <>
-      <PageHead title={t('Jobs', 'काम')} body={t('Work the operators recorded. Only approved work can be billed.', 'ऑपरेटरों का दर्ज काम। बिल सिर्फ़ मंज़ूर काम का बनता है।')} />
+      <PageHead title={t('Jobs', 'काम')} body={t('Work the operators recorded. It is billed when the farmer approves it, or at once when the farmer has no account.', 'ऑपरेटरों का दर्ज काम। किसान की मंज़ूरी पर बिल बनता है, और खाता न हो तो तुरंत।')} />
       <Tabs value={tab} onChange={setTab} options={tabs.map((value) => ({ value, label: value === 'approved' ? t('Ready to bill', 'बिल के लिए तैयार') : label(named(value)), count: data && (data.counts[value] ?? 0) }))} />
       {!data ? (
         <Waiting error={error} reload={reload} />
@@ -124,7 +140,7 @@ export function JobsPage() {
       ) : tab === 'approved' ? (
         farmers.map((id) => <ReadyToBill key={id} jobs={jobs.filter(({ booking }) => booking.farmer.id === id)} onChanged={reload} />)
       ) : tab === 'awaiting_approval' || tab === 'disputed' ? (
-        jobs.map((item) => <WaitingJob key={item.id} item={item} />)
+        jobs.map((item) => <WaitingJob key={item.id} item={item} onChanged={reload} />)
       ) : (
         <Panel key={tab} index={1}>
           <DataTable
