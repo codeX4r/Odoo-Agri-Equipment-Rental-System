@@ -1046,6 +1046,17 @@ describe("a farmer chooses the time", () => {
     expect(statusAt(await sunita.times(2), 2, "10:00")).toBe("free");
   });
 
+  test("a farmer holds up to 30 upcoming machines, and work whose time is over does not count", async () => {
+    const { ramesh } = await people();
+    const old = (ahead: number, count: number) => db.booking.createMany({
+      data: Array.from({ length: count }, () => ({ fieldId: ramesh.field_id, service: "SEED_DRILL" as const, basis: "ACRE" as const, rate: 900, status: "SCHEDULED" as const, requestedDate: new Date(day(ahead)), receivedAt: new Date(), startAt: new Date(at(ahead, "06:00")), endAt: new Date(at(ahead, "09:00")) })),
+    });
+    await old(-2, 40); // nobody started them
+    await old(20, 29);
+    expect((await ramesh.take(2, "09:00")).status).toBe(201);
+    expect((await ramesh.take(3, "09:00")).code).toBe("TOO_MANY_BOOKINGS");
+  });
+
   test("two farmers pressing at once get one booking", async () => {
     const { ramesh, sunita } = await people();
     const both = await Promise.all([ramesh.take(2, "08:00"), sunita.take(2, "09:00")]);

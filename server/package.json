@@ -19,6 +19,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:seed:season": "tsx prisma/seed-season.ts",
+    "db:seed:sample": "tsx prisma/seed-sample.ts",
     "owner:create": "tsx scripts/create-owner.ts",
     "push:keys": "tsx scripts/push-keys.ts",
     "db:studio": "prisma studio"

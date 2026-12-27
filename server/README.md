@@ -49,6 +49,8 @@ Farmers can pay bills online in test mode, without real money. It works without 
 
 The seed starts with an empty season. For a demo with history, run `npm run db:seed:season` once after it. It adds finished jobs, bills, payments, diesel, repairs and pay since the season began.
 
+For a smaller set, run `npm run db:seed:sample` once. It adds 144 connected rows under 20 new demo farmers (9000000201 to 9000000220): fields, requests, a queue, 8 finished jobs with bills and payments, diesel, 4 tools given out and 7 old dues. It changes no other record. Its photo is a [credited](../client/public/photo-credits.html) one from the website.
+
 ## First owner of a live site
 
 Demo accounts are refused in production. After `npm run db:deploy`, make the first owner:

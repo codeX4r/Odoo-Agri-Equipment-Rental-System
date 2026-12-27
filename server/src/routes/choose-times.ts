@@ -24,7 +24,8 @@ const DAYS_LISTED = 35;
 const DAYS_AHEAD = 90;
 /** How far to look for the next free days of a hire. */
 const DAYS_TO_LOOK = 60;
-const MAX_BOOKED = 10;
+/** Upcoming machines one farmer can hold online, so a single account cannot keep the whole fleet. */
+const MAX_BOOKED = 30;
 /** Machines in one booking. */
 const MAX_TOGETHER = 5;
 const recordNumber = z.coerce.number().int().positive().max(2147483647);
@@ -171,7 +172,7 @@ export function chooseTimes(router: Router, whose: Whose, isOffice = false) {
       const field = await tx.field.findFirst({ where: { id: b.field_id, farmerId: farmer.id } });
       if (!field) throw new ApiError(404, "NOT_FOUND", "Field not found.");
       const called = b.request_id ? await usableRequest(tx, b.request_id, farmer.id) : null;
-      if (!isOffice && (await tx.booking.count({ where: { status: "SCHEDULED", field: { farmerId: farmer.id } } })) + b.services.length > MAX_BOOKED) {
+      if (!isOffice && (await tx.booking.count({ where: { status: "SCHEDULED", endAt: { gt: new Date() }, field: { farmerId: farmer.id } } })) + b.services.length > MAX_BOOKED) {
         throw new ApiError(409, "TOO_MANY_BOOKINGS", `You can have ${MAX_BOOKED} booked machines. Please call us for more.`);
       }
       const found = await tx.booking.findMany({ where: { fieldId: field.id, service: { in: b.services }, status: "QUEUED" }, orderBy: { id: "asc" } });

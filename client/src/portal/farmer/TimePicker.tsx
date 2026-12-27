@@ -32,7 +32,6 @@ const looks = {
   taken: 'border-ink/15 bg-sand text-muted',
   chosen: 'border-leaf bg-leaf text-white',
 }
-const lookOf = ({ status, free }: Time) => (status !== 'free' ? 'taken' : free === 1 ? 'few' : 'free')
 /** The hour in India, 0 to 23. */
 const hourOf = (time: string) => new Date(Date.parse(time) + 5.5 * 3_600_000).getUTCHours()
 const arrow = 'grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-ink/40 bg-white transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40'
@@ -64,6 +63,7 @@ export function TimePicker({ type, machines, field, office, onBooked }: TimePick
   const { data, error, reload } = useLoad<Times>(`${rentalsOf(office)}/times?${new URLSearchParams({ type, field_id: String(field.id), service: machines.join(), from, ...amount })}`)
   const { send, busy, failure } = useSend()
 
+  const isLastOne = ({ status, free }: Time) => machines.length === 1 && status === 'free' && free === 1 // for several machines a time is free for all of them or not
   const isTyping = typed !== undefined && typed !== acres
   const howMuch = (note?: ReactNode) => (
     <Panel index={1}>
@@ -195,7 +195,7 @@ export function TimePicker({ type, machines, field, office, onBooked }: TimePick
                         type="button"
                         aria-pressed={time === picked}
                         onClick={() => setStart(time.start_at)}
-                        className={`min-h-14 cursor-pointer rounded-lg border px-1 py-2 text-center text-xs transition-colors aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-ink ${looks[time === chosen ? 'chosen' : lookOf(time)]}`}
+                        className={`min-h-14 cursor-pointer rounded-lg border px-1 py-2 text-center text-xs transition-colors aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-ink ${looks[time === chosen ? 'chosen' : isLastOne(time) ? 'few' : time.status === 'free' ? 'free' : 'taken']}`}
                       >
                         <span className={`block text-sm font-semibold whitespace-nowrap ${time.status === 'free' ? '' : 'line-through'}`}>{clock(time.start_at)}</span>
                         {time.status === 'free' ? (machines.length > 1 ? t('All free', 'सब खाली') : t(`${time.free} left`, `${time.free} बाकी`)) : t('Booked', 'बुक है')}
@@ -211,7 +211,7 @@ export function TimePicker({ type, machines, field, office, onBooked }: TimePick
             {(
               [
                 ['free', t('Free', 'खाली')],
-                ['few', t('Last one', 'आख़िरी')],
+                ...(machines.length === 1 ? [['few', t('Last one', 'आख़िरी')] as const] : []),
                 ['taken', t('Booked', 'बुक है')],
                 ['chosen', t('Chosen', 'चुना हुआ')],
               ] as const

@@ -41,7 +41,7 @@ const problems: Record<string, Words> = {
   BAD_ACRES: ['This is more than the acres of the field.', 'यह खेत के एकड़ से ज़्यादा है।'],
   BAD_PERIOD: ['The last day cannot be before the first day.', 'आख़िरी दिन पहले दिन से पहले नहीं हो सकता।'],
   PERIOD_TOO_LONG: ['A machine can be hired for up to 92 days.', 'मशीन ज़्यादा से ज़्यादा 92 दिन के लिए मिल सकती है।'],
-  TOO_MANY_BOOKINGS: ['You can have 10 booked machines. Please call us for more.', 'आप 10 मशीनें बुक रख सकते हैं। और चाहिए तो हमें फ़ोन करें।'],
+  TOO_MANY_BOOKINGS: ['You can have 30 booked machines. Please call us for more.', 'आप 30 मशीनें बुक रख सकते हैं। और चाहिए तो हमें फ़ोन करें।'],
   WRONG_STATUS: ['This has already changed. The latest details are shown now.', 'इसमें बदलाव हो चुका है। अब नई जानकारी दिख रही है।'],
   BILL_HAS_PAYMENTS: ['Money was received for this bill. Cancel the payments first.', 'इस बिल पर पैसे मिल चुके हैं। पहले भुगतान रद्द करें।'],
   BILL_CANCELLED: ['This bill is cancelled.', 'यह बिल रद्द है।'],
