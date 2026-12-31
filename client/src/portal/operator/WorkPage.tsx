@@ -1,8 +1,11 @@
+import { useField, useFieldSend } from '../../offline/useField'
+import { ended, snapshot } from '../../offline/database'
+import { LocalPhoto } from '../../offline/SyncStatus'
 import { useState, type ChangeEvent } from 'react'
 import { useParams } from 'react-router'
 import { formatMoney, formatRupees } from '../../rates'
 import { fieldText } from '../farmer/farmer'
-import { named, useDates, useLoad, useRefresh, useSend } from '../live'
+import { named, useDates, useLoad, useRefresh } from '../live'
 import { ApiError } from '../../api'
 import { Problem, Waiting } from '../liveUi'
 import { PauseList } from '../PauseList'
@@ -18,39 +21,52 @@ export function WorkPage() {
   const { id } = useParams()
   const { t, label } = useStaff()
   const { when } = useDates()
-  const { data, error, reload } = useLoad<Work>(`/bookings/${id}/work`)
-  useRefresh(reload) // notices a repaired machine
-  const { send, busy, failure } = useSend()
+  const sync = useField()
+  const entries = sync?.rows.filter(e => e.booking === Number(id)) ?? []
+  const cached = sync?.list.find(w => w.booking.id === Number(id))
+  const online = !sync || (sync.connection === 'online' && !entries.length)
+  const live = useLoad<Work>(`/bookings/${id}/work`, undefined, online)
+  const reload = live.reload
+  useRefresh(() => { if (online) reload() })
+  const denied = live.error instanceof ApiError && [403,404].includes(live.error.status)
+  const same = cached && live.data && snapshot(cached) === snapshot(live.data)
+  const serverIsNewer = live.data && (live.data.job?.version ?? 0) > (cached?.job?.version ?? 0)
+  const data = !online ? cached : denied ? undefined : same || serverIsNewer ? live.data : cached ?? live.data
+  const error = online ? live.error : sync?.connection === 'checking' || cached ? undefined : new ApiError('UNREACHABLE')
+  const { send, busy, failure } = useFieldSend(data)
   const [meterEnd, setMeterEnd] = useState('')
   const [acres, setAcres] = useState<string | null>(null)
   const [last, setLast] = useState<{ path: string; body: object } | null>(null) // to send again after a second look
+  const [compressing, setCompressing] = useState(false)
   const [badPhoto, setBadPhoto] = useState(false)
-  if (!data) return <Waiting error={error} reload={reload} />
+  if (!data) return <Waiting error={error} reload={online ? reload : () => sync?.wake(true)} />
 
   const { booking, job, bill, broken } = data
   const { farmer, field, meter } = booking
   const worked = job && meterEnd ? Math.round((Number(meterEnd) - Number(job.meter_start)) * 100) / 100 : 0
   const pause = openPause(job)
-  const isWaiting = !!pause && !broken // everything else comes after starting again
+  const isWaiting = !!pause || (broken && job?.status === 'running') // everything else comes after starting again
   const photo = job && (job.photo_id ?? job.photos.at(-1)?.id)
 
-  /** Loads the job again afterwards. After a failure too, because it may have changed on another phone. */
-  async function act(path: string, body: object) {
-    setLast({ path, body })
-    await send(path, body, { version: job?.version })
-    reload()
+  async function act(path: string, body: object, blob?: Blob) {
+    if (!sync) setLast({ path, body })
+    const saved = await send(path, body, blob)
+    if (!sync) reload()
+    return !!saved
   }
 
   async function addPhoto(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target
     const file = input.files?.[0]
     if (!file || !job) return
+    setCompressing(true)
     setBadPhoto(false)
     try {
-      await act(`/jobs/${job.id}/photos`, { filename: 'field.jpg', content_base64: await smallJpeg(file) })
+      await act(`/jobs/${job.id}/photos`, { filename: 'field.jpg' }, await smallJpeg(file))
     } catch {
       setBadPhoto(true)
     }
+    setCompressing(false)
     input.value = '' // so the same photo can be chosen again
   }
 
@@ -71,9 +87,12 @@ export function WorkPage() {
   return (
     <>
       <PageHead title={t(`Job for ${farmer.name}`, `${farmer.name} का काम`)} body={`${label(booking.service)} · ${farmer.village}`}>
-        <Status value={pause ? 'Paused' : named(job?.status ?? booking.status)} />
+        {entries.length ? <span>{t('Saved on this device · pending', 'इस डिवाइस पर सहेजा गया · बाकी')}</span> : <Status value={pause ? 'Paused' : named(job?.status ?? booking.status)} />}
       </PageHead>
       <Problem error={failure ?? error} />
+      {ended(entries) && <Note>{entries.some(e => e.action === 'breakdowns')
+        ? t('Report pending. Call the manager now. Do not use this machine.', 'रिपोर्ट बाकी है। अभी मैनेजर को फ़ोन करें। मशीन न चलाएँ।')
+        : t('Waiting for server confirmation. Do not submit again.', 'सर्वर से पुष्टि बाकी है। दोबारा न भेजें।')}</Note>}
       {needsLook && last && (
         <Button look="plain" disabled={busy} onClick={() => act(last.path, { ...last.body, checked: true })}>
           {needsLook === 'METER_JUMP' ? t('I looked again. The meter really shows this.', 'मैंने फिर देखा। मीटर पर यही है।') : t('I checked again. The acres are right.', 'मैंने फिर देखा। एकड़ सही हैं।')}
@@ -83,7 +102,7 @@ export function WorkPage() {
       <Panel>
         <PanelTitle
           action={
-            <a href={`tel:+91${farmer.phone}`} className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4">
+            farmer.phone && <a href={`tel:+91${farmer.phone}`} className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4">
               {t('Call farmer', 'किसान को फ़ोन करें')}
             </a>
           }
@@ -101,7 +120,8 @@ export function WorkPage() {
         />
       </Panel>
 
-      {!job && booking.status === 'scheduled' && (
+      {!ended(entries) && !entries.some(e => e.state === 'conflict') && <>
+      {!job && !broken && booking.status === 'scheduled' && (
         <Panel index={1}>
           <PanelTitle>{t('Start work', 'काम शुरू करें')}</PanelTitle>
           <StaffForm submit={t('Start work', 'काम शुरू करें')} busy={busy} onSubmit={({ meter_start }) => act(`/bookings/${booking.id}/jobs`, { meter_start })}>
@@ -130,7 +150,7 @@ export function WorkPage() {
       {job && !isWaiting && (
         <Panel index={1}>
           <PanelTitle>{t('Photo of the finished field', 'पूरे हुए खेत की फ़ोटो')}</PanelTitle>
-          {photo ? (
+          {photo && photo < 0 && sync ? <LocalPhoto db={sync.db} photoKey={entries.find(e => e.seq === -photo)?.key} /> : photo && !online ? <p>{t('Photo already uploaded', 'फ़ोटो पहले भेजी गई')}</p> : photo ? (
             <img src={photoUrl(job, photo)} alt={t('The finished field', 'पूरा हुआ खेत')} className="max-h-80 rounded-lg border border-ink" />
           ) : (
             <p className="text-sm">{t('Needed before you can finish.', 'काम पूरा करने से पहले ज़रूरी है।')}</p>
@@ -138,7 +158,7 @@ export function WorkPage() {
           {job.status === 'running' && (
             <label className="mt-4 block text-sm font-semibold">
               {busy ? t('Please wait…', 'कृपया रुकें…') : photo ? t('Take another photo', 'दूसरी फ़ोटो लें') : t('Take a photo', 'फ़ोटो लें')}
-              <input type="file" accept="image/*" capture="environment" disabled={busy} onChange={addPhoto} className="mt-2 block min-h-11 w-full text-sm" />
+              <input type="file" accept="image/*" capture="environment" disabled={busy || compressing} onChange={addPhoto} className="mt-2 block min-h-11 w-full text-sm" />
             </label>
           )}
           {badPhoto && (
@@ -149,7 +169,7 @@ export function WorkPage() {
         </Panel>
       )}
 
-      {job?.status === 'running' && photo && !isWaiting && (
+      {job?.status === 'running' && photo && !isWaiting && !compressing && (
         <Panel index={2}>
           <PanelTitle>{t('Finish work', 'काम पूरा करें')}</PanelTitle>
           <StaffForm submit={t('Send to farmer for approval', 'मंज़ूरी के लिए किसान को भेजें')} busy={busy} onSubmit={(values) => finish(job, values)}>
@@ -239,7 +259,8 @@ export function WorkPage() {
           {t('This job is approved and finished.', 'यह काम मंज़ूर और पूरा हो गया है।')} <TextLink to="/portal/operator">{t('My jobs', 'मेरे काम')}</TextLink>
         </Note>
       )}
-      {job && <DieselForm target={{ job_id: job.id }} title={t('Diesel for this job', 'इस काम का डीज़ल')} />}
+      {job && <DieselForm work={data} target={{ job_id: job.id }} title={t('Diesel for this job', 'इस काम का डीज़ल')} />}
+      </>}
     </>
   )
 }

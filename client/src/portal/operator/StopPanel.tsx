@@ -5,7 +5,7 @@ import { Button, Input, Note, Panel, PanelTitle, StaffForm, TextButton } from '.
 import { BreakdownForm } from './BreakdownForm'
 import { hoursSince, openPause, pauseNames, shortStops, type Booking, type Job } from './work'
 
-type Props = { booking: Booking; job: Job | null; broken: boolean; busy: boolean; act: (path: string, body: object) => void; reload: () => void }
+type Props = { booking: Booking; job: Job | null; broken: boolean; busy: boolean; act: (path: string, body: object) => Promise<boolean>; reload: () => void }
 
 /** Work stands still. After a short stop the operator goes on alone. A long problem goes to the manager, who sends a mechanic. */
 export function StopPanel({ booking, job, broken, busy, act, reload }: Props) {
@@ -60,7 +60,9 @@ export function StopPanel({ booking, job, broken, busy, act, reload }: Props) {
       {choice === 'long' ? (
         report
       ) : choice === 'short' && job ? (
-        <StaffForm submit={t('Pause the work', 'काम रोकें')} busy={busy} onCancel={close} onSubmit={({ reason, note }) => (close(), act(`/jobs/${job.id}/pause`, { reason, ...(note && { note }) }))}>
+        <StaffForm submit={t('Pause the work', 'काम रोकें')} busy={busy} onCancel={close} onSubmit={async ({ reason, note }) => {
+          if (await act(`/jobs/${job.id}/pause`, { reason, ...(note && { note }) })) close()
+        }}>
           <Input name="reason" label={t('Why did it stop?', 'काम क्यों रुका?')} value={reason} onChange={setReason} options={shortStops.map((value) => ({ value, label: t(...pauseNames[value]) }))} />
           <Input name="note" label={reason === 'other' ? t('What happened?', 'क्या हुआ?') : t('Note (optional)', 'नोट (ज़रूरी नहीं)')} maxLength={500} optional={reason !== 'other'} />
         </StaffForm>

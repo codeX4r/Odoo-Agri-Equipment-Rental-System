@@ -4,6 +4,7 @@ import { db } from "../db.js";
 import type { FuelFill, Prisma } from "../generated/prisma/client.js";
 import { ApiError } from "../lib/errors.js";
 import { once, writeOnce } from "../lib/idempotency.js";
+import { checkSnapshot } from "../lib/offline.js";
 import { quantity, pageQuery, paged, id as recordId, text } from "../lib/input.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 import { FIELD_WORK, OFFICE, visibleTo } from "../lib/work.js";
@@ -56,10 +57,12 @@ fuelRouter.post("/", requireRole(...FIELD_WORK), async (req, res) => {
   const reply = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`; // copies of this request wait for each other
     let equipmentId: number;
+    let jobBookingId: number | undefined;
     if (body.job_id) {
       const job = await tx.job.findFirst({ where: { id: body.job_id, booking: visibleTo(user) } });
       if (!job) throw new ApiError(404, "NOT_FOUND", "Job not found.");
       equipmentId = job.equipmentId;
+      jobBookingId = job.bookingId;
     } else {
       const machine = await tx.equipment.findFirst({
         where: {
@@ -75,6 +78,10 @@ fuelRouter.post("/", requireRole(...FIELD_WORK), async (req, res) => {
       equipmentId = machine.id;
     }
     return once(tx, req, "fuel", body, 201, async () => {
+      if (req.get("X-Work-Snapshot") !== undefined) {
+        const bookingId = jobBookingId ?? recordId.parse(req.get("X-Booking-Id"));
+        await checkSnapshot(tx, req, bookingId, equipmentId);
+      }
       const filledAt = body.filled_at ? new Date(body.filled_at) : new Date();
       if (filledAt.getTime() > Date.now() + 5 * 60 * 1000) { // phone clocks can be a little ahead
         throw new ApiError(422, "FUTURE_TIME", "The fill time cannot be in the future.");

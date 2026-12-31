@@ -433,3 +433,82 @@ test("the database itself refuses approved work without a photo or an approval",
   await expect(db.job.update({ where: { id }, data: { status: "APPROVED" } })).rejects.toThrow();
   await expect(db.job.update({ where: { id }, data: { photoId: null } })).rejects.toThrow();
 });
+describe("offline field work", () => {
+  test("checks the locked assignment after checking for receipts and before applying each mutation", async () => {
+    const op = await signedIn("OPERATOR");
+    const b = await booking(op.id);
+    const path = `/bookings/${b.id}/jobs`;
+    const getSnapshot = async () => {
+      const { booking: row, job } = (await op.get("/bookings?field_work=1")).body.items[0];
+      return JSON.stringify([row.id, row.start_at, row.end_at, row.resource_ids, row.field.id, row.field.area_acres,
+        row.status, job?.id ?? null, job?.version ?? null, row.meter.last_reading]);
+    };
+    const headers = { "X-Operator-Id": String(op.id), "X-Work-Snapshot": await getSnapshot(), "Idempotency-Key": "offline" };
+    const body = { meter_start: "3106" };
+    expect((await op.post(path, body, undefined, { ...headers, "X-Operator-Id": "0" })).code).toBe("ACCOUNT_CHANGED");
+    await db.booking.update({ where: { id: b.id }, data: { endAt: new Date("2027-06-15T10:00:00+05:30") } });
+    expect((await op.post(path, body, undefined, headers)).code).toBe("WORK_CHANGED");
+    headers["X-Work-Snapshot"] = await getSnapshot();
+    const first = await op.post(path, body, undefined, headers);
+    expect(first.status).toBe(201);
+    expect(await op.post(path, body, undefined, headers)).toEqual(first);
+    const job = first.body.id;
+    const url = `/jobs/${job}/photos`;
+    expect((await op.post(url, photo, 1, headers)).code).toBe("WORK_CHANGED");
+    headers["X-Work-Snapshot"] = await getSnapshot();
+    const uploaded = await op.post(url, photo, 1, headers);
+    expect(uploaded.status).toBe(201);
+    expect(await op.post(url, photo, 1, headers)).toEqual(uploaded);
+    expect(await db.jobPhoto.count()).toBe(1);
+    const fill = { job_id: job, litres: "2", cost: "200" };
+    expect((await op.post("/fuel", fill, undefined, headers)).code).toBe("WORK_CHANGED");
+    headers["X-Work-Snapshot"] = await getSnapshot();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect((await op.post("/fuel", fill, undefined, headers)).status).toBe(201);
+      expect((await op.post(`/jobs/${job}/finish`, done(uploaded.body.id), 2, headers)).status).toBe(200);
+    }
+    expect(await db.fuelFill.count()).toBe(1);
+  });
+
+  test("a reassigned machine, unavailable equipment and cancellation stop an offline start", async () => {
+    const op = await signedIn("OPERATOR");
+    const machine = await tractor();
+    const other = await tractor();
+    const b = await booking(op.id, { machineId: machine.id });
+    const row = (await op.get(`/bookings/${b.id}/work`)).body.booking;
+    const headers = { "X-Operator-Id": String(op.id), "X-Work-Snapshot": JSON.stringify([
+      row.id, row.start_at, row.end_at, row.resource_ids, row.field.id, row.field.area_acres, row.status, null, null, row.meter.last_reading,
+    ]) };
+    const attempt = () => op.post(`/bookings/${b.id}/jobs`, { meter_start: "3106" }, undefined, headers);
+    await db.equipment.update({ where: { id: machine.equipmentId! }, data: { inUse: false } });
+    expect((await attempt()).code).toBe("MACHINE_UNAVAILABLE");
+    await db.slot.updateMany({ where: { resourceId: machine.id }, data: { resourceId: other.id } });
+    expect((await attempt()).code).toBe("WORK_CHANGED");
+    await db.slot.updateMany({ where: { bookingId: b.id }, data: { active: false } });
+    await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED" } });
+    expect((await attempt()).code).toBe("NOT_FOUND");
+    expect(await db.job.count()).toBe(0);
+  });
+
+  test("pause, resume and breakdown receipts are replayable", async () => {
+    const op = await signedIn("OPERATOR");
+    const b = await booking(op.id);
+    const job = await started(op, b.id);
+    for (const [path, payload] of [
+      [job.path + "/pause", { reason: "rain" }],
+      [job.path + "/resume", { hours: "1" }],
+      ["/breakdowns", { booking_id: b.id, issue: "Flat tyre" }],
+    ] as const) {
+      const { booking: row, job: current } = (await op.get(`/bookings/${b.id}/work`)).body;
+      const headers = { "Idempotency-Key": "replay", "X-Operator-Id": String(op.id), "X-Work-Snapshot": JSON.stringify([
+        row.id, row.start_at, row.end_at, row.resource_ids, row.field.id, row.field.area_acres, row.status, current.id, current.version, row.meter.last_reading,
+      ]) };
+      const post = () => op.post(path, payload, current.version, headers);
+      const first = await post();
+      expect(first.status).toBe(path === "/breakdowns" ? 201 : 200);
+      expect(await post()).toEqual(first);
+    }
+    expect(await db.jobPause.count()).toBe(2);
+    expect(await db.maintenanceTicket.count()).toBe(1);
+  });
+});

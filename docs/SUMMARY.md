@@ -10,13 +10,13 @@ Farmers can save their details and fields in the farmer portal, with bigha conve
 
 Mechanics can use the mechanic portal and [workshop API](API_CONTRACT.md#mechanic-endpoints-built) to report breakdowns, track repairs, plan service by engine hours, manage spare parts and review machine history. Meter readings are entered manually.
 
-Operators can use the operator portal and [field work API](API_CONTRACT.md#operator-endpoints-built) to record their assigned work, photos and diesel, see their hours and ask for leave. This needs a connection for now. Managers and owners answer leave requests and disputes, and note diesel, on the website.
+Operators can use the operator portal and [field work API](API_CONTRACT.md#operator-endpoints-built) to record their assigned work, photos and diesel, see their hours and ask for leave. The [offline operator portal](OFFLINE.md) saves assigned field work, diesel and breakdowns on the device and sends them when connected. Hours, leave, cash and farmer decisions need a connection. Managers and owners answer leave requests and disputes, and note diesel, on the website.
 
 ## What we will build
 
 1. **Book** — Save farmers and fields once, convert local bigha to acres, automatically capture missed calls through a telephony integration and agree group rates.
 2. **Schedule** — Show a fair queue, reserve machines, attachments and operators together, and allow for travel, rain and breakdowns.
-3. **Verify work** — Save readings, acres, downtime, photos and farmer approval on the operator phone even offline, then automatically upload when connected. Manager resolves and approves downtime disputes. Add diesel logging in P1.
+3. **Verify work** — Save readings, acres, downtime, notes and photos offline. After synchronization, the farmer approves or disputes the work in their own portal. Managers resolve disputes.
 4. **Collect payment** — Bill verified work, record cash or UPI, and follow up on credit balances.
 5. **Manage the fleet** — Track tool returns, deposits, repairs, spare parts and straw reaper follow-ups. Farmers are asked to book a straw reaper as soon as their harvest is finished.
 6. **Review performance** — Report utilization, costs, income, wages, loans, subsidies and dues.
@@ -33,7 +33,7 @@ Mistakes are cancelled with a reason instead of deleted, and the owner can read 
 
 The owner records loan EMIs and follows the 40% subsidy claim step by step. A job can move to another machine after a breakdown, and cash an operator receives is followed until it reaches the office. Every page works with real records, in English and the 22 official languages of India.
 
-**Still to do** — Native speakers must check the 21 languages that were translated by a computer. Offline work for operators is not built. Automatic missed calls and messages are ready on our side and need a paid provider.
+**Still to do** — Native speakers must check the 21 languages that were translated by a computer. Verify offline work on the target Android devices before rollout. Automatic missed calls and messages are ready on our side and need a paid provider.
 
 ## Project documents
 

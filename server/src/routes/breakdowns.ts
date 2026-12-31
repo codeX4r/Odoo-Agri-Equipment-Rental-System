@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { ApiError } from "../lib/errors.js";
 import { once } from "../lib/idempotency.js";
+import { checkSnapshot } from "../lib/offline.js";
 import { phone, text } from "../lib/identity.js";
 import { typeName } from "../lib/machines.js";
 import { endPause } from "../lib/pauses.js";
@@ -20,6 +21,7 @@ breakdownsRouter.post("/", requireRole(...FIELD_WORK), async (req, res) => {
   const reply = await db.$transaction(async (tx) => {
     const booking = await lockBooking(tx, user, booking_id); // an operator only reaches assigned work
     return once(tx, req, "breakdowns", { booking_id, issue, location, phone }, 201, async () => {
+      await checkSnapshot(tx, req, booking_id);
       if (booking.status !== "SCHEDULED" && booking.status !== "IN_PROGRESS") throw new ApiError(409, "WRONG_STATUS", "This work is already finished.");
       const machine = meteredMachine(booking);
       if (!machine) throw new ApiError(409, "NO_MACHINE", "No machine with an hour meter is assigned. Call the manager.");
@@ -53,5 +55,5 @@ breakdownsRouter.post("/", requireRole(...FIELD_WORK), async (req, res) => {
   });
   res.status(reply.status).json(reply.body);
   const { equipment } = reply.body as { equipment: string };
-  void alert({ role: "MANAGER" }, { title: `${equipment} ख़राब हो गई · broke down`, body: issue, url: "/portal/manager/workshop" });
+  if (!reply.replayed) void alert({ role: "MANAGER" }, { title: `${equipment} ख़राब हो गई · broke down`, body: issue, url: "/portal/manager/workshop" });
 });

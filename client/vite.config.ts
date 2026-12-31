@@ -7,6 +7,6 @@ const proxy = { '/api': process.env.API_URL ?? 'http://localhost:4000' }
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { proxy },
+  server: { host: '127.0.0.1', port: 5173, strictPort: true, proxy },
   preview: { proxy },
 })

@@ -45,7 +45,11 @@ authRouter.post("/login", ...loginLimits, async (req, res) => {
 });
 
 authRouter.get("/me", requireSession, (req, res) => {
-  const { user, csrfToken } = currentAuth(req);
+  const { user, csrfToken, expiresAt } = currentAuth(req);
+  if (user.role === "OPERATOR") {
+    res.set("X-Session-Expires", expiresAt.toISOString());
+    res.set("X-Operator-Sync", "1");
+  }
   res.json({ user: publicUser(user), csrf_token: csrfToken });
 });
 

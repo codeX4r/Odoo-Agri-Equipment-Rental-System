@@ -1,22 +1,24 @@
+import { useAssigned, useField } from '../../offline/useField'
 import { formatMoney } from '../../rates'
 import { todayInIndia, named, useDates, useLoad } from '../live'
 import { Waiting } from '../liveUi'
 import type { Cash } from '../manager/CashPanel'
 import { acres, useStaff } from '../staff'
 import { DataTable, Facts, Note, PageHead, Panel, PanelTitle, Status, TextLink } from '../ui'
-import { machinesOf, type Booking, type Page } from './work'
+import { machinesOf } from './work'
 
 const dayOf = (time: string) => new Date(time).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 
 export function MyJobsPage() {
+  const field = useField()
   const { t, label } = useStaff()
   const { span, date } = useDates()
   // The two lists are separate, so finished work can never push open work off the page.
-  const running = useLoad<Page<Booking>>('/bookings?status=in_progress&limit=100')
-  const scheduled = useLoad<Page<Booking>>('/bookings?status=scheduled&limit=100')
+  const running = useAssigned('/bookings?status=in_progress&limit=100')
+  const scheduled = useAssigned('/bookings?status=scheduled&limit=100')
   // Work already finished and approved, shown for reference only.
-  const finished = useLoad<Page<Booking>>('/bookings?status=completed&newest=true&limit=10')
-  const cash = useLoad<Cash>('/cash')
+  const finished = useAssigned('/bookings?status=completed&newest=true&limit=10')
+  const cash = useLoad<Cash>('/cash', undefined, !field || field.connection === 'online')
   if (!running.data || !scheduled.data || !finished.data) {
     return (
       <Waiting
@@ -37,11 +39,12 @@ export function MyJobsPage() {
     <>
       <PageHead title={t('My jobs', 'मेरे काम')} body={t('Work assigned to you', 'आपको दिया गया काम')} />
       {cash.data?.items[0] && <Note>{t(`You carry ${formatMoney(cash.data.items[0].amount)} in cash. Give it to the office.`, `आपके पास ${formatMoney(cash.data.items[0].amount)} नकद है। इसे दफ़्तर में दें।`)}</Note>}
-      {jobs.length === 0 && <Panel>{t('No work is assigned to you now.', 'अभी आपको कोई काम नहीं दिया गया है।')}</Panel>}
+      {jobs.length === 0 && field && field.connection !== 'online' ? <Panel>{t('No saved assignments available. Connect to refresh.', 'काम सहेजा नहीं है। इंटरनेट से जुड़कर फिर देखें।')}</Panel> : jobs.length === 0 && <Panel>{t('No work is assigned to you now.', 'अभी आपको कोई काम नहीं दिया गया है।')}</Panel>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {jobs.map((booking, index) => (
           <Panel key={booking.id} index={index}>
-            <PanelTitle action={<Status value={named(booking.status)} />}>
+            <PanelTitle action={field?.rows.some(e => e.booking === booking.id)
+              ? <span>{t('Pending sync', 'भेजना बाकी है')}</span> : <Status value={named(booking.status)} />}>
               {booking.start_at && booking.end_at ? span(booking.start_at, booking.end_at) : label(booking.service)}
             </PanelTitle>
             <Facts

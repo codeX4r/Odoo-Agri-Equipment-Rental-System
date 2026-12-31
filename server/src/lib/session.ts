@@ -14,7 +14,7 @@ const cookieOptions = { httpOnly: true, sameSite: "lax", secure: production, pat
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const csrfFor = (token: string) => sha256(`csrf:${token}`);
 
-export type Auth = { user: User; tokenHash: string; csrfToken: string };
+export type Auth = { user: User; tokenHash: string; csrfToken: string; expiresAt: Date };
 declare global {
   namespace Express {
     interface Request {
@@ -64,7 +64,11 @@ async function authenticate(req: Request) {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !sameText(req.get("X-CSRF-Token") ?? "", csrfToken)) {
     throw new ApiError(403, "BAD_CSRF_TOKEN", "Please reload the page and try again.");
   }
-  req.auth = { user: session.user, tokenHash: session.tokenHash, csrfToken };
+  const operator = req.get("X-Operator-Id");
+  if (operator !== undefined && (session.user.role !== "OPERATOR" || operator !== String(session.user.id))) {
+    throw new ApiError(403, "ACCOUNT_CHANGED", "Sign in as the operator who saved this work.");
+  }
+  req.auth = { user: session.user, tokenHash: session.tokenHash, csrfToken, expiresAt: session.expiresAt };
   return req.auth;
 }
 

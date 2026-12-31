@@ -6,7 +6,7 @@ import { detailOf, logActivity } from "./activity.js";
 import { ApiError } from "./errors.js";
 import { currentAuth } from "./session.js";
 
-export type Reply = { status: number; body: Prisma.JsonObject };
+export type Reply = { status: number; body: Prisma.JsonObject; replayed?: boolean };
 
 /**
  * Runs `work` once per user, route and Idempotency-Key, and gives later retries the first answer.
@@ -22,13 +22,14 @@ export async function once(
     throw new ApiError(422, "IDEMPOTENCY_KEY_REQUIRED", "Send a unique Idempotency-Key header of 1 to 200 characters.");
   }
   const userId = currentAuth(req).user.id;
-  const requestHash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+  const snapshot = req.get("X-Work-Snapshot");
+  const requestHash = createHash("sha256").update(JSON.stringify(snapshot ? [input, snapshot] : input)).digest("hex");
   const saved = await tx.idempotencyKey.findUnique({ where: { userId_route_key: { userId, route, key } } });
   if (saved) {
     if (saved.requestHash !== requestHash) {
       throw new ApiError(409, "IDEMPOTENCY_KEY_REUSED", "This Idempotency-Key was already used with different data.");
     }
-    return { status: saved.status, body: saved.response as Prisma.JsonObject };
+    return { status: saved.status, body: saved.response as Prisma.JsonObject, replayed: true };
   }
   const body = await work();
   const inRoute = /\/(\d+)(?:\/|$)/.exec(route)?.[1];

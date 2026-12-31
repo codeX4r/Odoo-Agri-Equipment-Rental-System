@@ -6,6 +6,8 @@ export type Session = { user: SessionUser; csrf_token: string }
 /** `code` is the server's error code, or UNREACHABLE when there was no usable answer. */
 export class ApiError extends Error {
   readonly code: string
+  status = 0
+  retryAt = 0
   /** For a list, what is wrong in each row. Rows count from 1. */
   readonly rows: { row: number; message: string }[]
   constructor(code: string, message = code, rows: { row: number; message: string }[] = []) {
@@ -19,6 +21,7 @@ export class ApiError extends Error {
 let csrfToken = ''
 export const setCsrfToken = (token: string) => (csrfToken = token)
 
+export const endSession = () => signedOut()
 let signedOut = () => {}
 /** Runs when the server says the session has ended, whatever page asked. */
 export const onSignedOut = (run: () => void) => (signedOut = run)
@@ -45,17 +48,26 @@ export async function loadAndKeep<Result>(key: string, load: () => Promise<Resul
 }
 
 /** Calls the server. Pages and API share one address, so the browser sends the session cookie by itself. */
-export async function api<Result>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<Result> {
+export async function api<Result>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}, inspect?: true | ((response: Response) => void)): Promise<Result> {
   const response = await fetch(`/api/v1${path}`, {
     method,
+    cache: inspect ? 'no-store' : undefined,
+    signal: inspect ? AbortSignal.timeout(path.endsWith('/photos') ? 90000 : 25000) : undefined,
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken, ...extraHeaders },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => null)
   const answer = await response?.json().catch(() => null)
   if (method !== 'GET' || response?.status === 401) forgetAnswers()
 
-  if (response?.ok) return answer
+  if (response?.ok && (!inspect || answer !== null)) {
+    if (typeof inspect === 'function') inspect(response)
+    return answer
+  }
   const problem = answer?.error
   if (problem?.code === 'NOT_SIGNED_IN') signedOut()
-  throw new ApiError(problem?.code ?? 'UNREACHABLE', problem?.fields?.[0] ? `${problem.message} ${problem.fields[0].message}` : problem?.message, problem?.problems)
+  const error = new ApiError(problem?.code ?? 'UNREACHABLE', problem?.fields?.[0] ? `${problem.message} ${problem.fields[0].message}` : problem?.message, problem?.problems)
+  error.status = response?.status ?? 0
+  const wait = response?.headers.get('Retry-After')
+  if (wait) error.retryAt = (/^\d+$/.test(wait) ? Date.now() + Number(wait) * 1000 : Date.parse(wait)) || 0
+  throw error
 }

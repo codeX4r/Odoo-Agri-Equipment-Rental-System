@@ -1,5 +1,5 @@
 import { useSession } from '../../session'
-import { useSend } from '../live'
+import { useFieldSend } from '../../offline/useField'
 import { Problem } from '../liveUi'
 import { useStaff } from '../staff'
 import { Input, StaffForm } from '../ui'
@@ -10,7 +10,7 @@ type Props = { bookingId: number; machine: string; onCancel: () => void; onSaved
 export function BreakdownForm({ bookingId, machine, onCancel, onSaved }: Props) {
   const { t } = useStaff()
   const { user } = useSession()
-  const { send, busy, failure } = useSend()
+  const { send, busy, failure } = useFieldSend()
 
   return (
     <>

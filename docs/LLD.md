@@ -176,13 +176,13 @@ Apply the [PRD permission hierarchy](PRD.md#role-permissions) in shared server m
 
 ## Offline work and replay
 
-The server side (replay, versions and access checks) is built. The phone side is planned.
+[Operator field work](OFFLINE.md) uses database version 1 in IndexedDB per operator. The bookings and details stores hold assigned work without farmer phone numbers or bills. The queue uses an auto-increment sequence, a unique operation key and indexes for booking and state. Failed, invalid and conflict rows stay in the queue. Photos are blobs keyed by operation and indexed by booking. The metadata store records the last refresh, successful upload and rate limit.
 
-- Cache only assigned work and required supporting records in user-scoped IndexedDB. A service worker caches the app shell. Persist actions and photo blobs before showing a local-save confirmation; report quota/storage failures without claiming success.
-- Queue start, photo upload, finish and approval evidence in dependency order. Use local references until server IDs arrive. Each queued POST keeps its original idempotency key and payload through retries. Persist replay results on the server for the lifetime of the job so delayed retries cannot duplicate work.
-- Automatically retry on network return and app resume; retry in the background where supported. Do not promise uploads while the browser is closed on platforms that prevent it. Remove pending actions only after server acknowledgement; show unsynced counts and failures.
-- Use a server job `version` and reject stale mutations with 409. Fetch the latest version after each successful action. Recheck authorization, current assignment, readings, photos and state on replay. Preserve conflicting work for Manager review; approved/invoiced data cannot be silently changed. Expired sessions require sign-in before retry.
-- Offline farmer evidence remains pending until server validation. Billing is server-only and waits for accepted approval or dispute resolution. Do not clear unsynced work on logout or expose it to another account; retain it behind the originating user's sign-in and warn before any explicit deletion. Browser storage loss or device loss cannot be recovered before synchronization.
+1. One local transaction stores an action, any attachment and the previous operation key for this booking. A local start uses a negative booking ID. A local photo uses its negative queue sequence. These references never go to the API.
+2. One Web Lock per account serializes the tabs. The next holder recovers interrupted sends with the persisted request, snapshot and key. Only the original account can send. Protected operations retain cookie, CSRF, role, assignment, meter, version and business checks.
+3. One acknowledgement transaction updates the cached work, removes the acknowledged row and releases the next operation with the confirmed version. A start supplies the job ID. A photo supplies the attachment ID. The final acknowledgement clears the booking's local attachments. Server timestamps still govern the work and schedule. Diesel uses its existing filled_at field.
+4. A definitive validation rejection can be corrected with a new key. A conflicting snapshot or lost access blocks that booking. Keep the original values and local submission for review on the operator device. Do not rebase onto another assignment. Current values may be unavailable after removal. Existing server disputes go to managers after the farmer submits them.
+5. Offline data survives logout and app upgrades. Sign-in expiry locks the local view. Data cleared by the user, browser eviction or device loss cannot be recovered before upload. Farmer decisions, billing, collections and leave remain server-only.
 
 ## Missed-call ingestion (planned)
 

@@ -4,6 +4,7 @@ import { db } from "../db.js";
 import type { BookingStatus, Prisma } from "../generated/prisma/client.js";
 import { ApiError } from "../lib/errors.js";
 import { once } from "../lib/idempotency.js";
+import { checkSnapshot } from "../lib/offline.js";
 import { day, dayEnd, dayStart, quantity, pageQuery, paged, id as recordId, text, toDate } from "../lib/input.js";
 import { billSummary } from "../lib/invoices.js";
 import { dropNotices } from "../lib/notices.js";
@@ -51,6 +52,18 @@ bookingsRouter.get("/", requireRole(...FIELD_WORK), async (req, res) => {
     take: limit + 1,
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
   });
+  if (req.query.field_work === "1" && currentAuth(req).user.role === "OPERATOR") {
+    const jobs = await db.job.findMany({ where: { bookingId: { in: rows.map((b) => b.id) }, booking: visibleTo(currentAuth(req).user) }, include: jobParts });
+    const broken = await db.maintenanceTicket.findMany({
+      where: { kind: "breakdown", status: { not: "fixed" }, machine_code: { in: rows.map((b) => meteredMachine(b)?.code ?? "") } },
+      select: { machine_code: true },
+    });
+    return res.json(paged(rows, limit, (b) => {
+      const job = jobs.find((j) => j.bookingId === b.id);
+      return { booking: bookingView(b), job: job ? jobView(job) : null, bill: null,
+        broken: broken.some((ticket) => ticket.machine_code === meteredMachine(b)?.code) };
+    }));
+  }
   res.json(paged(rows, limit, bookingView));
 });
 
@@ -79,6 +92,7 @@ bookingsRouter.post("/:id/jobs", requireRole(...FIELD_WORK), async (req, res) =>
   const reply = await db.$transaction(async (tx) => {
     const booking = await lockBooking(tx, user, id);
     return once(tx, req, `bookings/${id}/jobs`, body, 201, async () => {
+      await checkSnapshot(tx, req, id);
       if (booking.status !== "SCHEDULED") {
         throw new ApiError(409, "WRONG_STATUS", "Only scheduled work can be started.", { status: booking.status.toLowerCase() });
       }

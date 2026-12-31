@@ -4,7 +4,7 @@ import { directionOf, localesOf } from '../languages'
 import { useStaff } from './staff'
 
 /** Reads from the server when the page opens, with the answer of a moment ago on screen meanwhile. `reload` reads again. */
-export function useLoad<Result>(path: string, load: () => Promise<Result> = () => api<Result>('GET', path)) {
+export function useLoad<Result>(path: string, load: () => Promise<Result> = () => api<Result>('GET', path), enabled = true) {
   const [answer, setAnswer] = useState<{ path: string; data?: Result; error?: unknown }>(() => ({ path, data: lastAnswer<Result>(path) }))
   const [round, setRound] = useState(0)
   const latest = useRef(load)
@@ -13,6 +13,7 @@ export function useLoad<Result>(path: string, load: () => Promise<Result> = () =
   })
 
   useEffect(() => {
+    if (!enabled) return
     let current = true // an answer for a page that was left is ignored
     loadAndKeep(path, latest.current).then(
       (data) => current && setAnswer({ path, data }),
@@ -21,7 +22,7 @@ export function useLoad<Result>(path: string, load: () => Promise<Result> = () =
     return () => {
       current = false
     }
-  }, [path, round])
+  }, [path, round, enabled])
 
   const { data, error } = answer.path === path ? answer : { data: lastAnswer<Result>(path), error: undefined }
   return { data, error, reload: () => setRound((count) => count + 1) }

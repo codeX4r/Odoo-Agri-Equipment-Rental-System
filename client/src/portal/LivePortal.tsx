@@ -1,3 +1,4 @@
+import { OperatorSync } from '../offline/FieldSync'
 import { useContext } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import type { Language } from '../languages'
@@ -36,39 +37,41 @@ export default function LivePortal({ role, language, setLanguage }: Props) {
     <StaffContext value={words}>
       <StaffLayout role={role}>
         {role === 'mechanic' && <BreakdownAlert role="mechanic" />}
-        <Routes>
-          {role === 'mechanic' && (
-            <>
-              <Route index element={<MechanicHomePage />} />
-              <Route path="tickets" element={<TicketsPage />} />
-              <Route path="tickets/:id" element={<TicketPage />} />
-              <Route path="service" element={<ServicePage />} />
-              <Route path="parts" element={<PartsPage />} />
-              <Route path="history" element={<MachineHistoryPage />} />
-            </>
-          )}
-          {role === 'operator' && (
-            <>
-              <Route index element={<MyJobsPage />} />
-              <Route path="jobs/:id" element={<WorkPage />} />
-              <Route path="diesel" element={<DieselPage />} />
-              <Route path="hours" element={<HoursPage />} />
-              <Route path="leave" element={<LeavePage />} />
-            </>
-          )}
-          {role === 'farmer' && (
-            <>
-              <Route index element={<FarmerHomePage />} />
-              <Route path="request" element={<FarmerRequestPage key={search} />} />
-              <Route path="bookings" element={<FarmerBookingsPage />} />
-              <Route path="bills" element={<FarmerBillsPage />} />
-              <Route path="fields" element={<FarmerFieldsPage />} />
-              <Route path="schemes" element={<FarmerSchemesPage />} />
-              <Route path="profile" element={<FarmerProfilePage />} />
-            </>
-          )}
-          <Route path="*" element={<Navigate to={`/portal/${role}`} replace />} />
-        </Routes>
+        <OperatorSync>
+          <Routes>
+            {role === 'mechanic' && (
+              <>
+                <Route index element={<MechanicHomePage />} />
+                <Route path="tickets" element={<TicketsPage />} />
+                <Route path="tickets/:id" element={<TicketPage />} />
+                <Route path="service" element={<ServicePage />} />
+                <Route path="parts" element={<PartsPage />} />
+                <Route path="history" element={<MachineHistoryPage />} />
+              </>
+            )}
+            {role === 'operator' && (
+              <>
+                <Route index element={<MyJobsPage />} />
+                <Route path="jobs/:id" element={<WorkPage />} />
+                <Route path="diesel" element={<DieselPage />} />
+                <Route path="hours" element={<HoursPage />} />
+                <Route path="leave" element={<LeavePage />} />
+              </>
+            )}
+            {role === 'farmer' && (
+              <>
+                <Route index element={<FarmerHomePage />} />
+                <Route path="request" element={<FarmerRequestPage key={search} />} />
+                <Route path="bookings" element={<FarmerBookingsPage />} />
+                <Route path="bills" element={<FarmerBillsPage />} />
+                <Route path="fields" element={<FarmerFieldsPage />} />
+                <Route path="schemes" element={<FarmerSchemesPage />} />
+                <Route path="profile" element={<FarmerProfilePage />} />
+              </>
+            )}
+            <Route path="*" element={<Navigate to={`/portal/${role}`} replace />} />
+          </Routes>
+        </OperatorSync>
       </StaffLayout>
     </StaffContext>
   )

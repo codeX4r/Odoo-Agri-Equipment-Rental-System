@@ -8,6 +8,7 @@ import { ApiError } from "../lib/errors.js";
 import { followHarvest } from "../lib/follow-ups.js";
 import { isHire } from "../lib/hire.js";
 import { once } from "../lib/idempotency.js";
+import { checkSnapshot } from "../lib/offline.js";
 import { quantity, pageQuery, paged, id as recordId, text } from "../lib/input.js";
 import { endPause, isBroken } from "../lib/pauses.js";
 import { billSummary, money } from "../lib/invoices.js";
@@ -57,6 +58,7 @@ const jobAction = <S extends z.ZodType>(name: string, schema: S, change: Change<
     const reply = await db.$transaction(async (tx) => {
       const job = await lockJob(tx, user, id);
       return once(tx, req, `jobs/${id}/${name}`, body, 200, async () => {
+        await checkSnapshot(tx, req, job.bookingId);
         checkVersion(req, job);
         const data = await change(tx, job, body, user);
         return jobView(await tx.job.update({ where: { id }, data: { ...data, version: { increment: 1 } }, include: jobParts }));

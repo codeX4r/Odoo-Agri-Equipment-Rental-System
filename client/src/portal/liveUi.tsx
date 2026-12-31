@@ -16,6 +16,8 @@ const problems: Record<string, Words> = {
   IDLE_TOO_LONG: ['Time lost cannot be more than the hours on the meter.', 'खोया समय मीटर के घंटों से ज़्यादा नहीं हो सकता।'],
   PAUSE_TOO_LONG: ['The lost hours are more than the time since the work started. Check them again.', 'खोए घंटे काम शुरू होने के बाद के समय से ज़्यादा हैं। फिर देखें।'],
   MACHINE_BROKEN: ['The machine is not repaired yet. The manager can also send another one.', 'मशीन अभी ठीक नहीं हुई है। मैनेजर दूसरी मशीन भी भेज सकते हैं।'],
+  DUPLICATE_PHOTO: ['This photo is already pending.', 'यह फ़ोटो भेजना पहले से बाकी है।'],
+  DUPLICATE_FILL: ['This diesel entry was just saved. Check pending work.', 'यह डीज़ल अभी सहेजा गया है। बाकी काम देखें।'],
   TOO_MANY_HOURS: ['The meter reading is too high for this job. Look at the meter again.', 'मीटर की संख्या इस काम के लिए बहुत ज़्यादा है। मीटर फिर देखें।'],
   ACRES_REQUIRED: ['Enter the acres done.', 'कितने एकड़ काम हुआ, लिखें।'],
   LEAVE_OVERLAP: ['Leave is already requested for some of these days.', 'इनमें से कुछ दिनों की छुट्टी पहले ही माँगी गई है।'],

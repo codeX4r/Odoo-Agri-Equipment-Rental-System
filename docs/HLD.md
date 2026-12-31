@@ -15,7 +15,7 @@
 | Accounts (built) | Farmer registration, staff and farmer sign-in, sessions, password changes and owner control of existing staff accounts | PostgreSQL, Redis for attempt limits |
 | Intake (built, except automatic missed calls) | Farmers, fields, district conversions, request inbox, public form, groups, and planned missed-call ingestion | Staff accounts, telephony webhooks |
 | Dispatch (built) | Rates, availability, queue, travel buffers and reservations | Equipment and operator calendars, approved leave |
-| Field work (built, except offline synchronization) | Assigned work, measurements, downtime, photos, approval, Manager dispute resolution, offline synchronization, fuel, work hours and operator leave | Confirmed booking, later operator phone storage |
+| Field work (built) | Assigned work, measurements, downtime, photos, approval, Manager dispute resolution, offline synchronization, fuel, work hours and operator leave | Confirmed booking and operator phone storage |
 | Mechanic (built) | Repairs given out by the manager, service plans, spares and repair history | Equipment by machine code. An open ticket blocks booking. |
 | Fleet (built) | Equipment register, tool custody, deposits and operator breakdown reports | Jobs and maintenance tickets |
 | Finance | Bills, payments, online payment in test mode, balances, wages, loans and subsidies (built) | Approved jobs, Razorpay test page (optional) |
@@ -39,13 +39,13 @@
 
 ## Required P0 integrations
 
-Offline work is planned. Missed calls have a signed endpoint that waits for a provider. The API already supports safe retries and job versions for offline work.
+The [operator client](OFFLINE.md) supports offline field work. Missed calls have a signed endpoint that waits for a provider. The API already supports safe retries and job versions for offline work.
 
-**Offline operator client** — Use a service worker for the app shell and IndexedDB for assigned jobs, queued actions and photo blobs. Save locally before showing success. Retry automatically on reconnection and app resume; background sync is an enhancement where supported, not the only retry mechanism. Browser-closed uploads wait until the platform permits execution or the app reopens. Show pending, synced and needs-review states. Revalidate session, assignment and job state on the server; never silently overwrite a conflict or discard unsynced work. Local storage is scoped to the signed-in user and must not be exposed to a different account.
+**Offline operator client (built)** — Use a service worker for the app shell and IndexedDB for assigned jobs, queued actions and photo blobs. Save locally before showing success. Retry automatically on reconnection and app resume; background sync is an enhancement where supported, not the only retry mechanism. Browser-closed uploads wait until the platform permits execution or the app reopens. Show pending, synced and needs-review states. Revalidate session, assignment and job state on the server; never silently overwrite a conflict or discard unsynced work. Local storage is scoped to the signed-in user and must not be exposed to a different account.
 
 **Telephony** — A business-number provider sends signed missed-call webhooks to the API. Verify signatures and freshness using the provider's supported mechanism, deduplicate by provider/event ID and commit the open request before acknowledging success. Provider retries and reconciliation recover failed events; staff can see capture failures and add a callback manually. Select and configure the provider, number and credentials before deployment; no provider is implemented yet.
 
-**Repository layout** — The API lives in `server/`. The website lives in `client/`, a static React, Vite, Tailwind and Motion app. It has the public pages, sign-in and one portal per role. The browser calls `/api/v1` on its own address, so the session cookie stays on one site. In development Vite forwards `/api` to the server. A host must do the same. Queue order, conflicts and billing run on the server. Each language is one file that the browser fetches when it is chosen, so nobody downloads the others. See the [design decisions](DESIGN.md). The P0 offline support will be added to the operator portal.
+**Repository layout** — The API lives in `server/`. The website lives in `client/`, a static React, Vite, Tailwind and Motion app. It has the public pages, sign-in and one portal per role. The browser calls `/api/v1` on its own address, so the session cookie stays on one site. In development Vite forwards `/api` to the server. A host must do the same. Queue order, conflicts and billing run on the server. Each language is one file that the browser fetches when it is chosen, so nobody downloads the others. See the [design decisions](DESIGN.md). The operator portal uses Dexie, browser Web Locks and the existing push service worker. The worker caches public assets and signals open pages to sync. Only the portal sends mutations.
 
 [Requirements](PRD.md) · [Implementation details](LLD.md) · [API](API_CONTRACT.md)
 

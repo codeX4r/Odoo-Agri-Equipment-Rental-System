@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto";
 import express, { Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
 import { ApiError } from "../lib/errors.js";
 import { once } from "../lib/idempotency.js";
+import { checkSnapshot } from "../lib/offline.js";
 import { id as recordId } from "../lib/input.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 import { MAX_BYTES, imageType, readImage, saveImage } from "../lib/storage.js";
@@ -31,10 +33,13 @@ photosRouter.post("/:id/photos", requireRole(...FIELD_WORK), express.json({ limi
   const reply = await db.$transaction(async (tx) => {
     const job = await lockJob(tx, user, id);
     return once(tx, req, `jobs/${id}/photos`, body, 201, async () => {
+      await checkSnapshot(tx, req, job.bookingId);
       checkVersion(req, job);
       checkStatus(job, "RUNNING");
       if (job.photos.length >= MAX_PHOTOS) throw new ApiError(409, "TOO_MANY_PHOTOS", `A job can have ${MAX_PHOTOS} photos.`);
-      const storageKey = await saveImage("jobs", content); // a retry never gets here, so it uploads nothing
+      // If PUT succeeds but PostgreSQL rolls back, the same bytes retry at the same opaque key.
+      const objectId = createHash("sha256").update(JSON.stringify([user.id, id, req.get("Idempotency-Key")])).update(content).digest("hex");
+      const storageKey = await saveImage("jobs", content, objectId);
       const photo = await tx.jobPhoto.create({
         data: { jobId: id, filename: body.filename, contentType, storageKey, uploadedById: user.id },
       });

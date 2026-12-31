@@ -88,8 +88,9 @@ export const photoUrl = (job: Job, photo: number) => `/api/v1/jobs/${job.id}/pho
 
 const LONGEST_SIDE = 1600
 
-/** Phone photos are often over the server's 5 MB limit. This makes a smaller JPEG and returns it as base64. */
+/** Phone photos are often over the server's 5 MB limit. This makes a smaller JPEG for storage. */
 export async function smallJpeg(file: File) {
+  if (!file.type.startsWith('image/') || !file.size) throw new Error('BAD_PHOTO')
   const image = await createImageBitmap(file)
   const scale = Math.min(1, LONGEST_SIDE / Math.max(image.width, image.height))
   const canvas = document.createElement('canvas')
@@ -97,5 +98,7 @@ export async function smallJpeg(file: File) {
   canvas.height = Math.max(1, Math.round(image.height * scale))
   canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
   image.close()
-  return canvas.toDataURL('image/jpeg', 0.8).split(',')[1]
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob(
+    blob => blob && blob.size <= 5 * 1024 * 1024 ? resolve(blob) : reject(new Error('BAD_PHOTO')), 'image/jpeg', 0.85,
+  ))
 }

@@ -1,17 +1,26 @@
+import { useEffect, useEffectEvent } from 'react'
+import { useAssigned, useField } from '../../offline/useField'
 import { useDates, useLoad } from '../live'
 import { Waiting } from '../liveUi'
 import { useStaff } from '../staff'
 import { DataTable, Note, PageHead, Panel, PanelTitle } from '../ui'
 import { DieselForm, type Fill } from './DieselForm'
-import type { Booking, Page } from './work'
+import type { Page } from './work'
 
 export function DieselPage() {
+  const field = useField()
   const { t } = useStaff()
   const { when } = useDates()
-  const fills = useLoad<Page<Fill>>('/fuel?limit=50')
-  const running = useLoad<Page<Booking>>('/bookings?status=in_progress&limit=100')
-  const scheduled = useLoad<Page<Booking>>('/bookings?status=scheduled&limit=100')
-  if (!fills.data || !running.data || !scheduled.data) {
+  const fills = useLoad<Page<Fill>>('/fuel?limit=50', undefined, !field || field.connection === 'online')
+  const reload = useEffectEvent(fills.reload)
+  const lastUpload = field?.last
+  useEffect(() => {
+    if (lastUpload) reload()
+  }, [lastUpload])
+
+  const running = useAssigned('/bookings?status=in_progress&limit=100')
+  const scheduled = useAssigned('/bookings?status=scheduled&limit=100')
+  if ((!field && !fills.data) || !running.data || !scheduled.data) {
     return <Waiting error={fills.error ?? running.error ?? scheduled.error} reload={() => [fills, running, scheduled].forEach(({ reload }) => reload())} />
   }
 
@@ -26,7 +35,7 @@ export function DieselPage() {
       ) : (
         <Note>{t('You have no machine booked now.', 'अभी आपके नाम कोई मशीन बुक नहीं है।')}</Note>
       )}
-      <Panel index={1}>
+      {fills.data && <Panel index={1}>
         <PanelTitle>{t('My latest fills', 'मेरे पिछले डीज़ल')}</PanelTitle>
         <DataTable
           rows={fills.data.items}
@@ -39,7 +48,7 @@ export function DieselPage() {
             { label: t('Cost', 'रुपये'), value: (fill) => Number(fill.cost), look: 'money' },
           ]}
         />
-      </Panel>
+      </Panel>}
     </>
   )
 }

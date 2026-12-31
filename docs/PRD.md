@@ -20,7 +20,7 @@ People sign in on the website with a real account, and each person can open only
 |---|---|---|
 | Public site | Request form, farmer registration, sign-in and password change | None |
 | Farmer | Own details and fields, asking for a machine, place in the queue, approving work, bills and tools at home | Paying online |
-| Operator | Assigned work, photo, farmer's answer, diesel, breakdown reports, money collected in the field, hours, pay and leave | Offline work |
+| Operator | [Offline field work](OFFLINE.md), farmer status, diesel, breakdown reports, money collected in the field, hours, pay and leave | None |
 | Mechanic | Repairs given to them, service plan, spare parts and machine history | None |
 | Manager | Dashboard, requests, groups, bookings, queue, schedule, jobs, bills and payments, farmers and fields, diesel, diesel check, tool rentals, workshop progress, harvest follow-up, messages, farmer import, leave and disputes | Sending messages automatically needs a paid service. The connection is ready. |
 | Owner | Accounts: add staff, stop, allow again and temporary password. Activity log. Dashboard, machine profit, dues, operator pay, reports, machines, tools, rates, bigha sizes, diesel, loans and subsidy claims. | None |
@@ -39,7 +39,7 @@ On the “Farmers & fields” page, managers and owners can save and correct far
 
 ### Field work available today
 
-In the operator portal, operators can see their assigned bookings, record meter readings, time lost, acres and photos, log diesel, see their hours and ask for leave. Finishing a job sends it to the farmer portal for approval; operators do not record the farmer's approval or disputes. After the farmer approves, they can record cash handed over in the field. A manager or owner settles disputes and decides leave on the “Leave & disputes” page. Repeating a request after a lost connection does not record the work twice. Offline work is planned.
+In the operator portal, operators can see their assigned bookings, record meter readings, time lost, acres and photos, log diesel, see their hours and ask for leave. Finishing a job sends it to the farmer portal for approval; operators do not record the farmer's approval or disputes. After the farmer approves, they can record cash handed over in the field. A manager or owner settles disputes and decides leave on the “Leave & disputes” page. Repeating a request after a lost connection does not record the work twice. On supported devices, each submitted field action is saved locally before upload. An offline finish is pending until accepted. Cash, approval, disputes and leave remain online.
 
 ### Booking, dispatch and bills available today
 
@@ -126,7 +126,7 @@ Manager decides and approves disputed downtime, recording the final idle hours a
 | P0 · Dispatch | Equipment register, availability, queue order, group pricing, travel, operator leave and rain rescheduling | Two simultaneous requests for one tractor yield one reservation. Staff see the conflict and retain the other request in the queue. |
 | P0 · Confirmation | Prepare a simple Hindi message with service, date, time and agreed rate | Staff can share the message manually and regenerate it after a schedule change. |
 | P0 · Field work | Record meter start/end, excluded downtime, actual acres, completion photo, farmer approval and Manager dispute resolution | Work cannot be billed before farmer approval or an audited Manager/Owner dispute resolution. A 4-hour meter difference with 1 approved idle hour bills 3 hours. |
-| P0 · Offline work | Cache assigned jobs and automatically save readings, photos, notes and approval evidence on the operator phone; automatically upload when connected | Work survives closing and reopening the app. Reconnection syncs each action once in order. Conflicts and expired sessions retain local work for review or sign-in; billing waits for server approval. |
+| P0 · Offline work | Cache assigned jobs and save submitted readings, photos, notes, diesel, downtime and breakdowns on the operator phone. Upload automatically when connected. Show the latest known farmer decision. | Work survives closing and reopening the app. Reconnection syncs each action once in order. Conflicts and expired sessions retain local work for review or sign-in; billing waits for server approval. |
 | P0 · Collections | Itemized GST-exempt farm hire, cash, UPI, partial payments, credit and reminders | Three seed-drilled acres cost ₹2,700. Collecting ₹1,000 leaves ₹1,700 due. A retried payment counts once. |
 | P1 · Tools | Track custody, checkout and return condition, overdue days, damage and refunds | Three days late appear separately. ₹250 damage against ₹1,000 leaves ₹750 refundable. |
 | P1 · Fleet | Log diesel per job and machine, service by engine hours, stock spares and report breakdowns | A breakdown alerts the manager, who chooses the mechanic, blocks new assignments and identifies affected farmers for notification. |

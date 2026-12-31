@@ -83,4 +83,3 @@ export async function explain(wet: boolean, lang: "hi" | "en") {
   });
   return result ?? choices[0]!;
 }
-

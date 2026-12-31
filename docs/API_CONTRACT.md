@@ -161,6 +161,19 @@ Missing session returns 401, role or CSRF denial 403, missing records 404 and in
 
 ## Operator endpoints (built)
 
+### Optional offline replay (built)
+
+Existing online requests keep their payloads. The [operator client](OFFLINE.md) reads GET /auth/me with no caching. An operator response includes X-Session-Expires (ISO time) and X-Operator-Sync (1). The optional X-Operator-Id request header must match the authenticated operator. A mismatch returns 403 ACCOUNT_CHANGED. A missing or old capability header pauses replay.
+
+GET /bookings?field_work=1&status=scheduled&limit=100 returns the existing page shape for operators with each item containing booking, job, broken and a null bill. The same option works for in_progress and completed. The ordinary work endpoint still provides current bill information when authorized.
+
+For queued start, pause, resume, photo, finish, stop, fuel and breakdown POSTs, send X-Operator-Id and X-Work-Snapshot alongside the existing CSRF, Idempotency-Key and applicable If-Match headers. X-Booking-Id identifies the assigned booking for machine-only fuel. The snapshot is compact JSON in this order.
+
+`[booking.id,start_at,end_at,sorted_resource_ids,field.id,field.area_acres,booking.status,job.id,job.version,meter.last_reading]`
+
+Use the API strings for dates and decimals, ascending numeric resource IDs and null for absent job values or readings. The key binds the validated payload and snapshot. The API checks authorization and returns any matching receipt before comparing the locked work. A changed booking, machine, schedule, meter or job returns 409 WORK_CHANGED. An unavailable machine returns 409 MACHINE_UNAVAILABLE. Loss of visibility may return 404 NOT_FOUND. A retry can never authorize a different assignment. No new PostgreSQL objects are required.
+
+
 Owners and managers can use all of these for every record. Operators can use the ones marked **Operator**, only for bookings they are assigned to now. Farmers can use approve, dispute and the photo for their own work. Someone else's booking, job or photo returns 404. Other roles get 403.
 
 | Method and path | Operator | Input | Result |
@@ -326,7 +339,7 @@ Owners and managers only, unless the table says otherwise. Every POST except the
 | ROWS_TO_CORRECT | 422 | Nothing was saved. `problems` lists each `row`, counted from 1, with a `message`. |
 | MANY_FARMERS | 422 | The jobs belong to different farmers |
 
-`approve` requires an awaiting-approval job and actual farmer confirmation. It records who pressed the button and `approval_basis=farmer`. `resolve-dispute` may correct the acres and the idle hours. An offline local approval is not billable until the server accepts it.
+`approve` requires an awaiting-approval job and actual farmer confirmation. It records who pressed the button and `approval_basis=farmer`. `resolve-dispute` may correct the acres and the idle hours. The operator client only displays the decision returned by the server.
 
 ## Tools, pay and reports (built)
 

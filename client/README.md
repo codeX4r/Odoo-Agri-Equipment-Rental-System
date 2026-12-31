@@ -26,6 +26,7 @@ npm run languages # lists texts that still need a translation
 - `src/portal/ui.tsx` has the shared parts of staff pages, such as tables, forms and figures. `dashboard.tsx`, `art.tsx`, `pageArt.ts`, `MachinePhoto.tsx` and `icons.ts` have the dashboard parts, moving drawings, machine pictures and menu icons.
 - `src/sections/` has the shared header and footer and the landing page sections.
 - `src/requestForm.ts` and `src/signInForm.ts` hold the form rules.
+- The dev server listens on `127.0.0.1:5173` and stops if the port is busy. Use `http://localhost:5173/sign-in` consistently so the browser keeps the same session cookie.
 - Set `API_URL` when the server runs somewhere other than `http://localhost:4000`.
 - When hosting the build, forward `/api` to the server on the same address and send every other path to `index.html`.
 - `public/photo-credits.html` lists the source and licence of every photo. Update it when a photo changes.
