@@ -156,7 +156,7 @@ Each trip to Neon took about 0.14 seconds when measured from the development com
 - The drive between two jobs is 0 in the same village, the saved drive between two villages, or the way through the yard, whichever is shorter. Moving a booking gives its neighbours their drive back.
 - Work that cannot go on is `STOPPED` when nothing was done. Its booking is cancelled and a new one (`continues_id`) keeps the request time, price and group. Unfinished work gets the same kind of booking with the acres left in `bookings.acres`.
 - A request gives its early place only to the phone number that asked, and a group only to as many bookings as it has families.
-- Every hour the server prepares reminders for unpaid bills older than a week, except those reminded this week or promised for a later day.
+- At startup and every hour, the server prepares reminders for unpaid bills older than a week, except those reminded this week or promised for a later day. Automatic preparation waits up to 15 seconds to acquire a transaction while the hosted database wakes up. The execution timeout is unchanged.
 - The hours on the meter of a job cannot be more than the hours since it started. Up to 24 are always accepted, because work may be entered later the same day.
 - A job that moved to another machine gives each machine its own hours, and income by its share of the hours.
 - Online payment runs in test mode only ([gateway.ts](../server/src/lib/gateway.ts)). A payment counts when Razorpay's signature over the order made here is right, and once for each order. Without Razorpay keys the test page of the website confirms the order. Live keys are refused.

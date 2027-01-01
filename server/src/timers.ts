@@ -18,7 +18,9 @@ function repeat(name: string, every: number, work: () => Promise<unknown>) {
 /** Payment reminders are prepared by themselves every hour, and waiting messages go out every minute when a service is connected. */
 export function startTimers() {
   const timers = [
-    repeat("Preparing reminders", 60 * MINUTE, () => db.$transaction((tx) => prepareReminders(tx, true))),
+    // The first connection can take longer while the hosted database wakes up.
+    repeat("Preparing reminders", 60 * MINUTE, () =>
+      db.$transaction((tx) => prepareReminders(tx, true), { maxWait: 15_000 })),
     repeat("Sending messages", MINUTE, sendWaiting),
   ];
   return () => timers.forEach(clearInterval);
