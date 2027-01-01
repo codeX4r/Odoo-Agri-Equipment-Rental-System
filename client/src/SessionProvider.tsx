@@ -1,4 +1,4 @@
-import { enabled, localSession, logoutEvent, remember, restore, watchAccount } from './offline/access'
+import { enabled, supports, localSession, logoutEvent, remember, restore, watchAccount } from './offline/access'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { api, ApiError, forgetAnswers, onSignedOut, setCsrfToken, type Session, type SessionUser } from './api'
@@ -11,7 +11,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [left, setLeft] = useState(false)
 
   function start(session: Session) {
-    if (session.user.role !== 'operator' || session.user.must_change_password || localSession()?.owner !== session.user.id) remember()
+    if (localSession()?.role !== session.user.role || session.user.must_change_password || localSession()?.owner !== session.user.id) remember()
     forgetAnswers()
     setCsrfToken(session.csrf_token)
     setUser(session.user)
@@ -40,11 +40,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (user?.role === 'operator' && enabled) return watchAccount(user, () => { forgetAnswers(); setCsrfToken(''); setUser(null) })
+    if (user && supports(user.role) && enabled) return watchAccount(user, () => { forgetAnswers(); setCsrfToken(''); setUser(null) })
   }, [user])
 
   async function signOut() {
-    if (user?.role === 'operator' && !window.dispatchEvent(new Event(logoutEvent, { cancelable: true }))) return
+    if (user && supports(user.role) && !window.dispatchEvent(new Event(logoutEvent, { cancelable: true }))) return
     try {
       await api('POST', '/auth/logout')
     } catch (error) {

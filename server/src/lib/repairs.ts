@@ -1,5 +1,23 @@
 import type { Prisma } from "../generated/prisma/client.js";
 
+import { ApiError } from "./errors.js";
+
+export async function lockRepair(tx: Prisma.TransactionClient, id: number, mechanic: number) {
+  await tx.$queryRaw`SELECT id FROM maintenance_tickets WHERE id = ${id} FOR UPDATE`;
+  const ticket = await tx.maintenanceTicket.findFirst({
+    where: { id, assigned_to_id: mechanic }, include: { _count: { select: { events: true } } },
+  });
+  if (!ticket) throw new ApiError(404, "NOT_FOUND", "Repair is no longer assigned to you.");
+  return JSON.stringify([ticket.id, ticket.assigned_at, ticket.status, ticket._count.events]);
+}
+
+export function checkRepair(expected: string | undefined, current: string) {
+  if (expected !== current || JSON.parse(current)[2] === "fixed")
+    throw new ApiError(409, "STALE_VERSION", "Ticket changed. Review its assignment and history.");
+}
+
+export const repairRoute = (id: number) => "mechanic/tickets/" + id + "/photos";
+
 /** What a mechanic needs to find a broken machine. */
 export const repairParts = {
   plan: { select: { machine_type: true } },

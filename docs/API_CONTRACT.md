@@ -163,6 +163,12 @@ Missing session returns 401, role or CSRF denial 403, missing records 404 and in
 
 ### Optional offline replay (built)
 
+For Farmer and Mechanic, GET /auth/me includes X-Session-Expires and X-Portal-Sync (1). The optional X-Portal-Account header must match the session role and ID, for example `farmer:7`. A mismatch returns 403 ACCOUNT_CHANGED. All normal role, cookie and CSRF checks apply.
+
+- POST /me/rentals/requests accepts optional `expected_field` with crop and area_acres strings from GET /me/farmer. A changed crop or size returns 409 STALE_VERSION. Decisions keep the existing job If-Match and Idempotency-Key.
+- GET /mechanic/dashboard?offline=1 adds inventory, plan and event details for open assigned tickets. POST /mechanic/tickets/{id}/status accepts optional X-Ticket-Snapshot, a compact JSON array of ticket ID, assigned_at (ISO timestamp or null), status and event count. A stale snapshot returns 409 STALE_VERSION. A matching receipt replays after assignment verification.
+- POST /mechanic/tickets/{id}/photos requires this snapshot, UUID Idempotency-Key and the existing filename and content_base64 photo format (JPEG or PNG, up to 5 MiB, ten per mechanic per ticket). Returns 201 with id and photo_id. GET /mechanic/tickets/{id} includes the caller's photo_ids. GET /mechanic/tickets/{id}/photos/{photo_id} requires current assignment and the uploader's session. Keep the receipt rows for image retrieval.
+
 Existing online requests keep their payloads. The [operator client](OFFLINE.md) reads GET /auth/me with no caching. An operator response includes X-Session-Expires (ISO time) and X-Operator-Sync (1). The optional X-Operator-Id request header must match the authenticated operator. A mismatch returns 403 ACCOUNT_CHANGED. A missing or old capability header pauses replay.
 
 GET /bookings?field_work=1&status=scheduled&limit=100 returns the existing page shape for operators with each item containing booking, job, broken and a null bill. The same option works for in_progress and completed. The ordinary work endpoint still provides current bill information when authorized.

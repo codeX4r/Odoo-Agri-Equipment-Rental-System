@@ -1,16 +1,18 @@
+import type { OfflineRole } from './access'
+import { portalVersion, type Portal, type PortalAction } from './portal'
 import Dexie, { type Table } from 'dexie'
 import type { Booking, Job, Pause, Work } from '../portal/operator/work'
 import { ApiError } from '../api'
 
 export const actions = ['jobs', 'photos', 'pause', 'resume', 'finish', 'stop', 'fuel', 'breakdowns'] as const
 export type Action = typeof actions[number]
-type Payload = Record<string, string | number | boolean>
+type Payload = Record<string, string | number | boolean | { part_id: number; quantity: number }[]>
 export type Entry = {
   seq?: number
   key: string
   owner: number
   booking: number
-  action: Action
+  action: Action | PortalAction
   body: Payload
   original: string
   expected?: string
@@ -26,6 +28,9 @@ export type Entry = {
   wire?: string
   current?: string
 }
+export const unsent = (entry: Entry) =>
+  entry.state === 'pending' && !entry.wire && !entry.attempts && !entry.attempted
+
 type Attachment = { key: string; booking: number; blob: Blob }
 export class FieldDB extends Dexie {
   bookings!: Table<Booking, number>
@@ -34,10 +39,15 @@ export class FieldDB extends Dexie {
   photos!: Table<Attachment, string>
   meta!: Table<number, string>
   readonly owner: number
-  constructor(owner: number) {
-    super('dharti-field-' + owner)
+  readonly receipts = new EventTarget()
+  readonly role: OfflineRole
+  portal!: Table<Portal, string>
+  constructor(owner: number, role: OfflineRole = 'operator') {
+    super('dharti-' + (role === 'operator' ? 'field' : role) + '-' + owner)
+    this.role = role
     this.owner = owner
     this.version(1).stores({
+      ...(role !== 'operator' && { portal: '' }),
       bookings: 'id, status', details: 'id', queue: '++seq, &key, booking, state', photos: 'key, booking', meta: '',
     })
   }
@@ -76,8 +86,8 @@ export class FieldDB extends Dexie {
       if (action === 'finish' && !view.job?.photos.some(photo => photo.id === body.photo_id)) throw new ApiError('STALE_VERSION')
       if (action === 'pause' && view.job?.pauses.some(p => !p.ended_at)) throw new ApiError('ALREADY_PAUSED')
       if (action === 'resume' && !view.job?.pauses.some(p => !p.ended_at)) throw new ApiError('NOT_PAUSED')
-      if (action === 'fuel' && chain.some((e) => e.action === action && e.body.litres === body.litres &&
-          e.body.cost === body.cost && e.body.equipment_id === body.equipment_id && created - e.created < 5000)) throw new ApiError('DUPLICATE_FILL')
+      if (action === 'fuel' && chain.some((e) => e.action === action && Number(e.body.litres) === Number(body.litres) &&
+          Number(e.body.cost) === Number(body.cost) && e.body.equipment_id === body.equipment_id)) throw new ApiError('DUPLICATE_FILL')
       if (action === 'photos') {
         if ((view.job?.photos.length ?? 0) >= 10) throw new ApiError('TOO_MANY_PHOTOS')
         if (!photo || !photo.size || photo.type !== 'image/jpeg' || photo.size > 5 * 1024 * 1024) throw new ApiError('BAD_PHOTO')
@@ -89,19 +99,53 @@ export class FieldDB extends Dexie {
     })
   }
 
-  // Replace only a definitively rejected payload. Ambiguous outcomes must replay byte for byte.
-  async correct(entry: Entry, fields: Payload, photo?: Blob) {
+  async savePortal(booking: number, action: PortalAction, payload: object, seen: string, photo?: Blob) {
+    const key = crypto.randomUUID()
+    const evidence = photo && await fingerprint(photo)
+    const body: Payload = { ...payload }
+    await this.transaction('rw', this.tables, async () => {
+      const cache = await this.portal.get('cache')
+      const chain = await this.chain(booking)
+      const original = cache && portalVersion(cache, booking, chain)
+      if (!original || original !== seen || chain.some(e => e.state === 'conflict' || e.body.status === 'fixed'))
+        throw new ApiError('STALE_VERSION')
+      if (this.role === 'farmer' && chain.some(e => action !== 'request' || body.machine === e.body.machine))
+        throw new ApiError('DUPLICATE_REQUEST')
+      if (action === 'evidence') {
+        if (!photo?.size || photo.type !== 'image/jpeg' || photo.size > 5 * 1024 * 1024) throw new ApiError('BAD_PHOTO')
+        if (chain.some(e => e.evidence === evidence)) throw new ApiError('DUPLICATE_PHOTO')
+        await this.photos.add({ key, booking, blob: photo })
+      }
+      await this.queue.add({ key, owner: this.owner, booking, action, body, original, evidence,
+        after: chain.at(-1)?.key, state: 'pending', created: Date.now(), next: 0, attempts: 0 })
+    })
+    return key
+  }
+
+  // A claimed operation must replay byte for byte until its outcome is certain.
+  async correct(entry: Entry, fields: Payload, photo?: Blob, decision?: 'approve' | 'dispute') {
     const evidence = photo && await fingerprint(photo)
     await this.transaction('rw', this.queue, this.photos, async () => {
       const current = await this.queue.get(entry.seq!)
-      if (current?.key !== entry.key || current.state !== 'invalid') throw new ApiError('STALE_VERSION')
+      if (current?.key !== entry.key || current.owner !== this.owner || (!unsent(current) && current.state !== 'invalid')) throw new ApiError('STALE_VERSION')
       const key = crypto.randomUUID()
-      const body = { ...entry.body, ...fields }
-      if (entry.action === 'photos' && !photo) throw new ApiError('BAD_PHOTO')
-      if (photo) await this.photos.add({ key, booking: entry.booking, blob: photo })
-      await this.queue.put({ key, seq: entry.seq, booking: entry.booking, action: entry.action, owner: this.owner,
-        original: entry.original, expected: entry.expected, body, evidence, state: 'pending', attempts: 0, next: 0, created: Date.now() })
-      for (const child of await this.chain(entry.booking)) {
+      const action = decision ?? current.action
+      if (decision && (this.role !== 'farmer' || !['approve','dispute'].includes(current.action))) throw new ApiError('INVALID_INPUT')
+      const body: Payload = decision === 'approve' ? { farmer_confirmed: true } :
+        decision === 'dispute' ? { reason: String(fields.reason ?? '').trim() } : { ...current.body, ...fields }
+      if (decision === 'dispute' && !body.reason) throw new ApiError('INVALID_INPUT')
+      const chain = await this.chain(current.booking)
+      if (chain.some(e => e.key !== current.key && ((evidence && e.evidence === evidence) ||
+          (action === 'fuel' && e.action === action && e.body.equipment_id === body.equipment_id && Number(e.body.litres) === Number(body.litres) && Number(e.body.cost) === Number(body.cost)))))
+        throw new ApiError('DUPLICATE_REQUEST')
+      if (['photos', 'evidence'].includes(entry.action) && !photo) throw new ApiError('BAD_PHOTO')
+      if (photo) {
+        if (photo.type !== 'image/jpeg' || !photo.size || photo.size > 5 * 1024 * 1024) throw new ApiError('BAD_PHOTO')
+        await this.photos.add({ key, booking: entry.booking, blob: photo })
+      }
+      await this.queue.put({ key, seq: current.seq, booking: current.booking, action, owner: this.owner, after: current.after,
+        original: current.original, expected: current.expected, body, evidence, state: 'pending', attempts: 0, next: 0, created: current.created })
+      for (const child of chain) {
         if (child.after === entry.key) await this.queue.update(child.seq!, { after: key })
       }
     })
@@ -128,7 +172,7 @@ export function project(base: Work, entries: Entry[]) {
     if (!Number.isFinite(new Date(e.created).getTime())) continue
     const when = new Date(e.created).toISOString()
     const body = e.body
-    if (!e.body || !actions.includes(e.action)) continue
+    if (!e.body || !actions.includes(e.action as Action)) continue
     if (e.action === 'jobs') {
       work.job = {
         id: -work.booking.id, booking_id: work.booking.id, status: 'running', version: 0,

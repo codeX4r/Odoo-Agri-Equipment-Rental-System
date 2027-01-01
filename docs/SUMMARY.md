@@ -10,7 +10,7 @@ Farmers can save their details and fields in the farmer portal, with bigha conve
 
 Mechanics can use the mechanic portal and [workshop API](API_CONTRACT.md#mechanic-endpoints-built) to report breakdowns, track repairs, plan service by engine hours, manage spare parts and review machine history. Meter readings are entered manually.
 
-Operators can use the operator portal and [field work API](API_CONTRACT.md#operator-endpoints-built) to record their assigned work, photos and diesel, see their hours and ask for leave. The [offline operator portal](OFFLINE.md) saves assigned field work, diesel and breakdowns on the device and sends them when connected. Hours, leave, cash and farmer decisions need a connection. Managers and owners answer leave requests and disputes, and note diesel, on the website.
+Operators can use the operator portal and [field work API](API_CONTRACT.md#operator-endpoints-built) to record their assigned work, photos and diesel, see their hours and ask for leave. The [offline operator portal](OFFLINE.md) saves assigned field work, diesel and breakdowns on the device and sends them when connected. Hours, leave and cash need a connection. Farmers can review cached fields, bookings, bills and payments and queue requests, approvals and disputes. Mechanics can review assigned open tickets and queue repair steps, photos, notes and parts used. Both portals use the [offline guide](OFFLINE.md). Managers and owners answer leave requests and disputes, and note diesel, on the website.
 
 ## What we will build
 

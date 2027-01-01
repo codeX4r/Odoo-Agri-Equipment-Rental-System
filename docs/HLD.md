@@ -41,6 +41,8 @@
 
 The [operator client](OFFLINE.md) supports offline field work. Missed calls have a signed endpoint that waits for a provider. The API already supports safe retries and job versions for offline work.
 
+**Farmer and Mechanic offline clients (built)** — The [shared synchronization engine](LLD.md#offline-work-and-replay) partitions IndexedDB by role and user. The push worker serves the public shell on all three portal paths. Farmer decisions use job versions. Repair submissions use assignment and event history. Only an active page can upload. The server owns scheduling, billing, inventory and dispute handling.
+
 **Offline operator client (built)** — Use a service worker for the app shell and IndexedDB for assigned jobs, queued actions and photo blobs. Save locally before showing success. Retry automatically on reconnection and app resume; background sync is an enhancement where supported, not the only retry mechanism. Browser-closed uploads wait until the platform permits execution or the app reopens. Show pending, synced and needs-review states. Revalidate session, assignment and job state on the server; never silently overwrite a conflict or discard unsynced work. Local storage is scoped to the signed-in user and must not be exposed to a different account.
 
 **Telephony** — A business-number provider sends signed missed-call webhooks to the API. Verify signatures and freshness using the provider's supported mechanism, deduplicate by provider/event ID and commit the open request before acknowledging success. Provider retries and reconciliation recover failed events; staff can see capture failures and add a callback manually. Select and configure the provider, number and credentials before deployment; no provider is implemented yet.

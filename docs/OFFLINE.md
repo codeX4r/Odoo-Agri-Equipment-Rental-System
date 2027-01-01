@@ -1,4 +1,20 @@
-# Operator field work
+# Offline work in the Operator, Farmer and Mechanic portals
+
+## Check a saved entry
+
+While offline, saved values appear below the sync indicator. Open it, choose **Change details**, change the values and select **Save changes**. Confirm once to replace the queued record or cancel to keep the original. Changes keep their place in the queue. Photos can be replaced and a farmer can change a pending answer before upload. Entries with an uncertain upload outcome stay locked to their original contents. A definitive validation error allows a confirmed correction.
+
+## Farmer and mechanic
+
+Sign in online first and wait for the green indicator. Set the browser network to **Offline** and reload the same portal.
+
+- Farmer — Check fields, bookings and bill history. Submit a rental request, approve a finished job or send a dispute. The office receives a request only after sync. Scheduling, payment, profile edits and viewing the finished field photo need a connection. Approving can create a bill automatically when the connection returns.
+- Mechanic — Open an assigned ticket, start repair, add a photo and save completion with notes, hours and parts. Reload and check pending records. Reconnect and check the ticket history and one stock deduction. Only open assigned tickets are available offline. New reports, stock purchases and service planning need a connection.
+- Test with disposable accounts. Reassign a ticket or change a job on another device before reconnecting. Check that a conflict stays local and other work syncs. Ask the manager to review the device if needed. A pending dispute becomes visible remotely only after acceptance.
+
+The farmer cache contains personal profile information and financial history. The mechanic cache includes repair locations and inventory. Use separate locked device profiles on shared devices. Sign out online. Clearing site data, storage eviction or losing the device can destroy unsent records. Reopen the same browser to resume uploads.
+
+## Operator
 
 Open **My jobs** online before leaving the yard. Wait for the assigned bookings and the green sync indicator. On a new phone, check that the page reloads offline before relying on it. Use the same website address, browser profile and operator account when returning.
 
@@ -23,9 +39,9 @@ Persistent storage is a browser request. Eviction, clearing site data, losing th
 ## Deployment and rollback
 
 1. Release the [compatible API](API_CONTRACT.md#optional-offline-replay-built) to every instance first. Preserve the custom request and response headers through the same-origin proxy. Keep the existing PostgreSQL, Redis and R2 setup. No migration or new server secret is needed.
-2. In `client`, run `npm ci` and `npm run build`. Serve the entire `dist` over HTTPS, or localhost for testing. Route operator deep links to the SPA and serve `/sw.js` directly as JavaScript with revalidation. Keep hashed files available while older tabs are open. The development server does not build the offline shell.
+2. In `client`, run `npm ci` and `npm run build`. Serve the entire `dist` over HTTPS, or localhost for testing. Route operator, farmer and mechanic deep links to the SPA and serve `/sw.js` directly as JavaScript with revalidation. Keep hashed files available while older tabs are open. The development server does not build the offline shell.
 3. Use a current browser with IndexedDB, Web Locks, secure-context UUIDs, request timeouts, Cache Storage and service workers. Background Sync is optional. The existing push worker shares the registration. Only public shell files are precached. The worker never writes to the API. The [storage and replay design](LLD.md#offline-work-and-replay) describes the transaction boundaries.
-4. To disable, drain pending records first where possible. Set `VITE_OPERATOR_OFFLINE=false` at client build time, rebuild, release and reopen all tabs online. The online forms remain available. Pending IndexedDB entries are retained but will not sync while disabled. Re-enable on the same origin and sign back in to resume. Avoid repeating unsent actions in the online forms. Keep the compatible API until all clients and pending work have been accounted for.
+4. To disable, drain pending records first where possible. Set `VITE_PORTAL_OFFLINE=false` for Farmer and Mechanic or `VITE_OPERATOR_OFFLINE=false` for Operator at client build time, rebuild, release and reopen all tabs online. The online forms remain available. Pending IndexedDB entries are retained but will not sync while disabled. Re-enable on the same origin and sign back in to resume. Avoid repeating unsent actions in the online forms. Keep the compatible API until all clients and pending work have been accounted for.
 
 ## Isolated checks
 

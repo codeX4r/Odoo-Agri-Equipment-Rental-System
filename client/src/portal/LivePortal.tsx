@@ -1,4 +1,4 @@
-import { OperatorSync } from '../offline/FieldSync'
+import { PortalSync } from '../offline/FieldSync'
 import { useContext } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import type { Language } from '../languages'
@@ -37,7 +37,7 @@ export default function LivePortal({ role, language, setLanguage }: Props) {
     <StaffContext value={words}>
       <StaffLayout role={role}>
         {role === 'mechanic' && <BreakdownAlert role="mechanic" />}
-        <OperatorSync>
+        <PortalSync>
           <Routes>
             {role === 'mechanic' && (
               <>
@@ -71,7 +71,7 @@ export default function LivePortal({ role, language, setLanguage }: Props) {
             )}
             <Route path="*" element={<Navigate to={`/portal/${role}`} replace />} />
           </Routes>
-        </OperatorSync>
+        </PortalSync>
       </StaffLayout>
     </StaffContext>
   )

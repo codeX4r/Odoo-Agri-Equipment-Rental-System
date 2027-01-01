@@ -7,6 +7,7 @@ import { encodePhoto } from './sync'
 
 type Connection = 'checking' | 'online' | 'offline' | 'down' | 'storage' | 'full' | 'login'
 export type FieldState = {
+  cache?: import('./portal').Portal
   db: FieldDB
   connection: Connection
   rows: Entry[]
@@ -31,6 +32,15 @@ export function useAssigned(path: string) {
     error: undefined, reload: () => field.wake(true) }
 }
 
+export function notifySaved(field: FieldState) {
+  field.wake()
+  void navigator.storage?.persist?.().catch(() => {})
+  void navigator.serviceWorker?.getRegistration().then(reg => {
+    const sync = (reg as (ServiceWorkerRegistration & { sync?: { register: (tag: string) => Promise<void> } }) | undefined)?.sync
+    return sync?.register('field-sync')
+  }).catch(() => {})
+}
+
 export function useFieldSend(seen?: Work) {
   const field = useField()
   const live = useSend()
@@ -49,12 +59,7 @@ export function useFieldSend(seen?: Work) {
         ['scheduled','in_progress'].includes(w.booking.status) && w.booking.meter?.equipment_id === target.equipment_id)
       if (!work) throw new ApiError('NOT_FOUND')
       await field.db.enqueue(work.booking.id, path.split('/').at(-1) as Action, payload, work, photo)
-      field.wake()
-      void navigator.storage?.persist?.().catch(() => {})
-      void navigator.serviceWorker?.getRegistration().then(reg => {
-        const sync = (reg as (ServiceWorkerRegistration & { sync?: { register: (tag: string) => Promise<void> } }) | undefined)?.sync
-        return sync?.register('field-sync')
-      }).catch(() => {})
+      notifySaved(field)
       return true
     } catch (error) {
       if (!(error instanceof ApiError)) field?.failed(error)

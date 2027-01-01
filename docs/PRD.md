@@ -39,7 +39,13 @@ On the “Farmers & fields” page, managers and owners can save and correct far
 
 ### Field work available today
 
-In the operator portal, operators can see their assigned bookings, record meter readings, time lost, acres and photos, log diesel, see their hours and ask for leave. Finishing a job sends it to the farmer portal for approval; operators do not record the farmer's approval or disputes. After the farmer approves, they can record cash handed over in the field. A manager or owner settles disputes and decides leave on the “Leave & disputes” page. Repeating a request after a lost connection does not record the work twice. On supported devices, each submitted field action is saved locally before upload. An offline finish is pending until accepted. Cash, approval, disputes and leave remain online.
+In the operator portal, operators can see their assigned bookings, record meter readings, time lost, acres and photos, log diesel, see their hours and ask for leave. Finishing a job sends it to the farmer portal for approval; operators do not record the farmer's approval or disputes. After the farmer approves, they can record cash handed over in the field. A manager or owner settles disputes and decides leave on the “Leave & disputes” page. Repeating a request after a lost connection does not record the work twice. On supported devices, each submitted field action is saved locally before upload. An offline finish is pending until accepted. Cash and leave remain online.
+
+All three offline portals show pending values after reload. Users can replace unsent values only after confirming the change. Cancelling keeps the original, and updates preserve the number and order of queued records. Entries with uncertain server outcomes remain locked until reconciled.
+
+Farmers can read their cached profile, fields, bookings, bills and payment history. They can queue a rental request, approve completed work or raise a dispute against the version they reviewed. Confirmation, billing, payment and manager review require the server. A pending approval may generate a bill automatically on reconnection.
+
+Mechanics can open cached assigned tickets and submit repair progress, required parts, photos and completion with notes, hours and parts used. Stock and machine availability change only after server acceptance. Stale assignments and changed tickets require review. See the [offline guide](OFFLINE.md).
 
 ### Booking, dispatch and bills available today
 

@@ -1,3 +1,8 @@
+import { api, ApiError } from '../../api'
+import { useDisconnected, usePortalSend } from '../../offline/usePortal'
+import { useField } from '../../offline/useField'
+import { progressRepair, repairVersion, inventoryOf, type Repair } from '../../offline/portal'
+import { LocalPhoto } from '../../offline/SyncStatus'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { formatRupees } from '../../rates'
@@ -6,23 +11,44 @@ import { Problem, Waiting } from '../liveUi'
 import { useStaff } from '../staff'
 import { Button, Facts, Input, Note, PageHead, Panel, PanelTitle, StaffForm, Status, TextLink } from '../ui'
 import { issueFacts, machineName } from './issueFacts'
-import { hoursLeft, type List, type Part, type Plan, type Ticket, type TicketEvent } from './workshop'
-
-type Details = Ticket & { plan: Plan; events: TicketEvent[]; parts: { part_id: number; quantity: number; unit_price: string; part: Part }[] }
+import { hoursLeft, type List, type Part } from './workshop'
 
 export function TicketPage() {
   const { id } = useParams()
   const { t, label } = useStaff()
   const { when } = useDates()
-  const ticket = useLoad<Details>(`/mechanic/tickets/${id}`)
-  const parts = useLoad<List<Part>>('/mechanic/parts')
-  const { send, busy, failure } = useSend()
+  const offline = useDisconnected()
+  const field = useField()
+  const cached = field?.cache?.dashboard?.tickets.find(ticket => ticket.id === Number(id))
+  const chain = field?.rows.filter(row => row.booking === Number(id)) ?? []
+  const conflict = chain.some(row => row.state === 'conflict')
+  const projected = cached && (conflict ? cached : chain.reduce(progressRepair, cached))
+  const queue = usePortalSend(Number(id), projected && repairVersion(projected))
+  const path = '/mechanic/tickets/' + id
+  const ticket = useLoad<Repair>(path, async () => {
+    const detail = await api<Repair>('GET', path)
+    if (field && !chain.length && detail.status !== 'fixed' && (!cached || repairVersion(cached) !== repairVersion(detail))) {
+      await field.db.meta.delete('refreshed')
+      field.wake()
+    }
+    return detail
+  }, !offline)
+  const parts = useLoad<List<Part>>('/mechanic/parts', undefined, !offline)
+  const live = useSend()
+  const busy = live.busy || queue.busy || conflict
+  const failure = live.failure ?? queue.failure
+  const current = ticket.data
+  const inaccessible = ticket.error instanceof ApiError && [403,404].includes(ticket.error.status)
+  const data = inaccessible ? undefined : projected && !chain.length && current && repairVersion(current) === repairVersion(projected)
+    ? current : projected ?? (!offline && (!field || current?.status === 'fixed') ? current : undefined)
+  const stock = inventoryOf(field?.cache) ?? parts.data
   const [extra, setExtra] = useState<number[]>([])
-  if (!ticket.data || !parts.data) {
+  if (!data || !stock) {
     return (
       <Waiting
-        error={ticket.error ?? parts.error}
+        error={ticket.error ?? parts.error ?? (field?.cache && !data ? new Error('Not assigned') : undefined)}
         reload={() => {
+          field?.wake(true)
           ticket.reload()
           parts.reload()
         }}
@@ -30,8 +56,7 @@ export function TicketPage() {
     )
   }
 
-  const { data } = ticket
-  const allParts = parts.data.items
+  const allParts = stock.items
   const partName = (partId: number) => allParts.find((part) => part.id === partId)?.name ?? `#${partId}`
   const stockOf = (partId: number) => allParts.find((part) => part.id === partId)?.stock ?? 0
   // The server refuses to close a repair without every part it waited for.
@@ -40,7 +65,12 @@ export function TicketPage() {
   const unused = allParts.filter((part) => !used.includes(part.id))
 
   async function move(body: Record<string, unknown>) {
-    if (await send(`/mechanic/tickets/${id}/status`, body)) setExtra([])
+    if (queue.enabled) return queue.save('repair', body, undefined, () => {
+      setExtra([])
+      ticket.reload()
+      parts.reload()
+    })
+    if (await live.send(`/mechanic/tickets/${id}/status`, body)) setExtra([])
     ticket.reload()
     parts.reload()
   }
@@ -49,9 +79,20 @@ export function TicketPage() {
   return (
     <>
       <PageHead title={`${machineName(data, label)} · ${label(named(data.kind))}`} body={`${data.issue}`}>
-        <Status value={named(data.status)} />
+        {conflict ? <Note>{t('Ticket changed. Review the sync panel.', 'टिकट बदल गया है। सिंक पैनल देखें।')}</Note> : chain.length ? <Note>{t('Saved on this device. Repair and stock changes await confirmation.', 'इस डिवाइस पर सहेजा है। मरम्मत और स्टॉक की पुष्टि बाकी है।')}</Note> : <Status value={named(data.status)} />}
       </PageHead>
       <Problem error={failure} />
+      {field && projected && data.status !== 'fixed' && <Panel>
+        <label className="block font-semibold">{t('Repair photo', 'मरम्मत की फ़ोटो')}
+          <input type="file" accept="image/*" disabled={busy} className="block min-h-11 w-full py-2" onChange={event => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (file) void queue.save('evidence', { filename: 'repair.jpg' }, file, ticket.reload)
+          }} />
+        </label>
+        {chain.filter(row => row.action === 'evidence').map(row => <LocalPhoto key={row.key} db={field.db} photoKey={row.key} />)}
+      </Panel>}
+      {!offline && ticket.data?.photo_ids?.map(key => <img key={key} className="max-h-56 rounded-lg" alt={t('Repair photo','मरम्मत की फ़ोटो')} src={'/api/v1/mechanic/tickets/' + id + '/photos/' + key} />)}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel>
           <PanelTitle action={<TextLink to={`/portal/mechanic/history?machine=${data.machine_code}`}>{t('Machine history', 'मशीन का इतिहास')}</TextLink>}>{t('Problem', 'समस्या')}</PanelTitle>
@@ -143,7 +184,7 @@ export function TicketPage() {
           </Panel>
         </>
       )}
-      {data.status === 'fixed' && (
+      {data.status === 'fixed' && !chain.length && (
         <Panel index={2}>
           <PanelTitle>{t('Repair', 'मरम्मत')}</PanelTitle>
           <Facts

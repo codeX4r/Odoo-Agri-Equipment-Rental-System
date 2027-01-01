@@ -1,5 +1,6 @@
 import { formatRupees } from '../../rates'
-import { named, useLoad, useRefresh } from '../live'
+import { useCached } from '../../offline/usePortal'
+import { named, useRefresh } from '../live'
 import { Waiting } from '../liveUi'
 import { useStaff } from '../staff'
 import { ButtonLink, DataTable, Facts, Figures, PageHead, Panel, PanelTitle, TextLink } from '../ui'
@@ -11,7 +12,7 @@ type Dashboard = { broken_down: number; overdue: number; due_soon: number; ticke
 
 export function MechanicHomePage() {
   const { t, label } = useStaff()
-  const { data, error, reload } = useLoad<Dashboard>('/mechanic/dashboard')
+  const { data, error, reload } = useCached<Dashboard>('/mechanic/dashboard', cache => cache.dashboard)
   useRefresh(reload)
   if (!data) return <Waiting error={error} reload={reload} />
 

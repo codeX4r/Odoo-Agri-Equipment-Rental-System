@@ -29,7 +29,7 @@ import { myPaymentsRouter } from "./my-payments.js";
 import { mySchemesRouter } from "./my-schemes.js";
 import { myRentalsRouter } from "./my-rentals.js";
 import { payRouter } from "./pay.js";
-import { photosRouter } from "./photos.js";
+import { photosRouter, repairPhotos } from "./photos.js";
 import { ratesRouter } from "./rates.js";
 import { repairsRouter } from "./repairs.js";
 import { reportsRouter } from "./reports.js";
@@ -44,6 +44,7 @@ import { voiceNotesRouter } from "./voice-notes.js";
 
 /** Everything under /api/v1. Add new routes here. A change that breaks existing clients belongs in a v2 router. */
 export const v1 = Router();
+v1.use("/mechanic/tickets", repairPhotos);
 v1.use("/jobs", photosRouter); // before the 100 KB limit, because it accepts larger bodies after checking the session
 v1.use("/requests", voiceNotesRouter); // the same
 v1.use("/integrations/telephony", telephonyRouter); // reads the exact bytes, because they are signed

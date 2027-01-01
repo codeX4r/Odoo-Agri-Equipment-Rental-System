@@ -1,3 +1,4 @@
+import { useDisconnected, usePortalSend } from '../../offline/usePortal'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { addDays, todayInIndia, useSend } from '../live'
@@ -18,16 +19,22 @@ function AskForm({ machines, note, field, onSent }: { machines: string[]; note?:
   const { t } = useStaff()
   const names = useMachineNames()
   const { send, busy, failure } = useSend()
+  const queue = usePortalSend(-field.id, JSON.stringify([field.id, field.crop, field.area_acres]))
+  if (queue.rows.some(row => row.body.machine === machines[0])) return (
+    <Note>{t('Request saved on this device. Waiting for the office to receive it.', 'अनुरोध इस डिवाइस पर सहेजा गया है। दफ़्तर तक पहुँचना बाकी है।')}</Note>
+  )
 
   return (
     <>
       <StaffForm
         submit={t('Send request', 'अनुरोध भेजें')}
         look="plain"
-        busy={busy}
+        busy={busy || queue.busy}
         onSubmit={async ({ wanted_date, note }) => {
           const text = [machines.length > 1 && names(machines as Service[]), note].filter(Boolean).join('. ').slice(0, 500) // the office needs the full list
-          const saved = await send<{ id: number }>('/me/rentals/requests', { field_id: field.id, machine: machines[0], wanted_date, ...(text && { note: text }) })
+          const body = { field_id: field.id, machine: machines[0], wanted_date, ...(text && { note: text }) }
+          if (queue.enabled) return queue.save('request', body, undefined, result => onSent(result.id))
+          const saved = await send<{ id: number }>('/me/rentals/requests', body)
           if (saved) onSent(saved.id)
         }}
       >
@@ -35,7 +42,7 @@ function AskForm({ machines, note, field, onSent }: { machines: string[]; note?:
         <Input name="note" label={t('Which time suits you, or anything else (optional)', 'कौन सा समय ठीक है, या और कुछ (ज़रूरी नहीं)')} defaultValue={note} maxLength={500} optional />
       </StaffForm>
       <div className="mt-4">
-        <Problem error={failure} />
+        <Problem error={failure ?? queue.failure} />
       </div>
     </>
   )
@@ -43,6 +50,7 @@ function AskForm({ machines, note, field, onSent }: { machines: string[]; note?:
 
 export function FarmerRequestPage() {
   const { t, label } = useStaff()
+  const offline = useDisconnected()
   const [params] = useSearchParams()
   const { farmer, isNew, error, reload } = useMyFarmer()
   const isPump = params.get('machine') === 'water_pump' // suggested with the weather, and asked for like any tool
@@ -109,7 +117,7 @@ export function FarmerRequestPage() {
             <div className="mt-4 sm:max-w-sm">
               <Input name="field" label={t('For which field?', 'किस खेत के लिए?')} value={String(field.id)} onChange={setFieldId} options={farmer.fields.map((item) => ({ value: String(item.id), label: `${fieldText(item, label)}, ${item.input_area} ${label(item.unit)}` }))} />
             </div>
-            {canChoose && (
+            {!offline && canChoose && (
               <div className="mt-5">
                 <p className="mb-2 text-sm font-semibold">{t('How do you want to book?', 'कैसे बुक करना है?')}</p>
                 <Tabs
@@ -124,10 +132,10 @@ export function FarmerRequestPage() {
               </div>
             )}
           </Panel>
-          {canChoose && type === 'hire' && <HirePicker key={field.id} machines={chosen} field={field} onBooked={setBooked} />}
-          {canChoose && type !== 'hire' && <TimePicker key={`${type} ${field.id}`} type={type} machines={chosen} field={field} onBooked={setBooked} />}
+          {!offline && canChoose && type === 'hire' && <HirePicker key={field.id} machines={chosen} field={field} onBooked={setBooked} />}
+          {!offline && canChoose && type !== 'hire' && <TimePicker key={`${type} ${field.id}`} type={type} machines={chosen} field={field} onBooked={setBooked} />}
           <Panel index={3}>
-            {canChoose && !asking ? (
+            {!offline && canChoose && !asking ? (
               <p className="text-sm">
                 {t('No time suits you?', 'कोई समय ठीक नहीं?')} <TextButton onClick={() => setAsking(true)}>{t('Send a request and we will call you', 'अनुरोध भेजें, हम फ़ोन करेंगे')}</TextButton>
               </p>

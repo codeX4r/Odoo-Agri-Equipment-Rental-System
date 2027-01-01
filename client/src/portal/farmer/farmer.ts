@@ -1,5 +1,6 @@
 import { api } from '../../api'
-import { isCode, useLoad } from '../live'
+import { useCached } from '../../offline/usePortal'
+import { isCode } from '../live'
 import type { Page } from '../operator/work'
 
 export type District = { id: number; state: string; name: string; acres_per_bigha: string | null; bigha_size_id: number | null }
@@ -9,7 +10,7 @@ export type FarmerProfile = FarmerSummary & { fields: FarmerField[] }
 
 /** The signed-in farmer's record. `isNew` means the account has no record yet. */
 export function useMyFarmer() {
-  const { data, error, reload } = useLoad<FarmerProfile>('/me/farmer')
+  const { data, error, reload } = useCached<FarmerProfile>('/me/farmer', cache => cache.farmer)
   return { farmer: data, isNew: isCode(error, 'PROFILE_MISSING'), error, reload }
 }
 

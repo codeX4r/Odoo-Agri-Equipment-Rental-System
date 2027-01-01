@@ -41,7 +41,7 @@ if (operatorBuild) {
     const request = event.request
     const url = new URL(request.url)
     if (url.origin !== self.location.origin || request.method !== 'GET') return
-    if (request.mode === 'navigate' && /^\/portal\/operator(\/|$)/.test(url.pathname)) {
+    if (request.mode === 'navigate' && /^\/portal\/(operator|farmer|mechanic)(\/|$)/.test(url.pathname)) {
       event.respondWith((async () => {
         try {
           const response = await fetch(request)

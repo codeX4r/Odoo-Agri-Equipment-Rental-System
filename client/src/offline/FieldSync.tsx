@@ -4,21 +4,21 @@ import { ApiError, endSession } from '../api'
 import { useSession } from '../session'
 import { useStaff } from '../portal/staff'
 import type { Work } from '../portal/operator/work'
-import { enabled, localSession, remember, logoutEvent, restore } from './access'
+import { supports, type OfflineRole, localSession, remember, logoutEvent, restore } from './access'
 import { FieldDB, project, type Entry } from './database'
 import { authenticate, delay, drain, needsLogin, refresh } from './sync'
 import { SyncStatus } from './SyncStatus'
 import { Field, type FieldState } from './useField'
 
-export function OperatorSync({ children }: { children: ReactNode }) {
+export function PortalSync({ children }: { children: ReactNode }) {
   const { user } = useSession()
-  return enabled && user?.role === 'operator'
-    ? <Connected key={user.id} owner={user.id}>{children}</Connected>
+  return user && supports(user.role)
+    ? <Connected key={user.role + user.id} role={user.role} owner={user.id}>{children}</Connected>
     : children
 }
 
-function Connected({ owner, children }: { owner: number; children: ReactNode }) {
-  const [db] = useState(() => new FieldDB(owner))
+function Connected({ owner, role, children }: { role: OfflineRole; owner: number; children: ReactNode }) {
+  const [db] = useState(() => new FieldDB(owner, role))
   const [connection, setConnection] = useState<FieldState['connection']>(() => !navigator.onLine && restore() ? 'offline' : 'checking')
   const [data, setData] = useState<{ rows: Entry[]; list: Work[]; last: number }>({ rows: [], list: [], last: 0 })
   const [progress, setProgress] = useState<[number, number]>()
@@ -52,7 +52,7 @@ function Connected({ owner, children }: { owner: number; children: ReactNode }) 
     let requested = false
     let timer = 0
     const saved = localSession()
-    let expiresAt = saved?.owner === owner ? saved.expires : 0
+    let expiresAt = saved?.owner === owner && saved.role === db.role ? saved.expires : 0
     let expiry = expiresAt ? window.setTimeout(endSession, expiresAt - Date.now()) : 0
     let misses = 0
     let retryAt = 0
@@ -71,7 +71,7 @@ function Connected({ owner, children }: { owner: number; children: ReactNode }) 
         if (detail?.job && (!Array.isArray(detail.job.pauses) || !Array.isArray(detail.job.photos))) throw new Error('Invalid job')
         if (detail && !rows.some(e => e.booking === booking.id && ['NOT_FOUND','NOT_ALLOWED'].includes(e.code ?? ''))) list.push(project({ booking, ...detail }, rows.filter(e => e.booking === booking.id)))
       }
-      return { rows, list, last: await db.meta.get('uploaded') ?? 0 }
+      return { rows, list, cache: db.role === 'operator' ? undefined : await db.portal.get('cache'), last: await db.meta.get('uploaded') ?? 0 }
     })).subscribe({
       next: value => {
         setData(value)
@@ -93,7 +93,7 @@ function Connected({ owner, children }: { owner: number; children: ReactNode }) 
       }
       expiresAt = await authenticate(db)
       if (!active) return
-      remember(owner, expiresAt)
+      remember(owner, expiresAt, db.role)
       clearTimeout(expiry)
       expiry = window.setTimeout(endSession, expiresAt - Date.now())
       if (manual) {
@@ -151,7 +151,8 @@ function Connected({ owner, children }: { owner: number; children: ReactNode }) 
     const reconnect = () => {
       if (expiresAt && expiresAt <= Date.now()) return endSession()
       retryAt = 0
-      void run()
+      if (db.role !== 'operator' && navigator.onLine) void db.meta.delete('refreshed').then(() => run()).catch(failed)
+      else void run()
     }
     const foreground = () => {
       if (document.visibilityState === 'visible') reconnect()
@@ -172,7 +173,7 @@ function Connected({ owner, children }: { owner: number; children: ReactNode }) 
         })
       }).catch(() => setShellFailed(true))
     }
-    void run()
+    reconnect()
     return () => {
       active = false
       clearTimeout(timer)

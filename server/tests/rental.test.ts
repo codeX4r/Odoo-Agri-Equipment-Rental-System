@@ -595,7 +595,10 @@ describe("the farmer's own pages", () => {
     const [ramesh, sunita] = [await link("Ramesh", "r@x.example"), await link("Sunita", "s@x.example")];
     const ask = { field_id: ramesh.field_id, machine: "seed_drill", wanted_date: day(1) };
     expect((await post(sunita.account, "/me/rentals/requests", ask)).status).toBe(404); // not their field
-    const asked = (await post(ramesh.account, "/me/rentals/requests", ask)).body;
+    const { crop, areaAcres } = await db.field.findUniqueOrThrow({ where: { id: ask.field_id } });
+    const expected_field = { crop, area_acres: areaAcres.toFixed(2) };
+    expect((await post(ramesh.account, "/me/rentals/requests", { ...ask, expected_field: { ...expected_field, crop: "old crop" } })).status).toBe(409);
+    const asked = (await post(ramesh.account, "/me/rentals/requests", { ...ask, expected_field })).body;
     const extra = (await post(ramesh.account, "/me/rentals/requests", { ...ask, machine: "tool" })).body;
     expect((await post(sunita.account, `/me/rentals/requests/${extra.id}/cancel`)).status).toBe(404);
     expect((await post(ramesh.account, `/me/rentals/requests/${extra.id}/cancel`)).status).toBe(200);

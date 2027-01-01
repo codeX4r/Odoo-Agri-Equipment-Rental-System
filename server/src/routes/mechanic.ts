@@ -5,7 +5,7 @@ import { Prisma, TicketStatus, type ServicePlan, type SparePart } from "../gener
 import { detailOf, logActivity } from "../lib/activity.js";
 import { ApiError } from "../lib/errors.js";
 import { listMachine } from "../lib/machines.js";
-import { placeOf, repairParts } from "../lib/repairs.js";
+import { checkRepair, lockRepair, placeOf, repairParts, repairRoute } from "../lib/repairs.js";
 import { currentAuth, requireRole } from "../lib/session.js";
 
 export const mechanicRouter = Router();
@@ -30,15 +30,18 @@ function post(path: string, status: number, write: (tx: Tx, req: Request, mechan
     const key = label.parse(req.get("Idempotency-Key"));
     const scope = { mechanic_id, route: req.path, key };
     const where = { mechanic_id_route_key: scope };
-    const payload = JSON.stringify(req.body ?? null);
+    const expected = path === "/tickets/:id/status" ? req.get("X-Ticket-Snapshot") : undefined;
+    const payload = JSON.stringify(expected === undefined ? req.body ?? null : [expected, req.body]);
     try {
       const result = await db.$transaction(async tx => {
+        const current = path === "/tickets/:id/status" ? await lockRepair(tx, pathId.parse(req.params.id), mechanic_id) : undefined;
         const claim = await tx.mechanicRequest.createMany({ data: [{ ...scope, payload }], skipDuplicates: true });
         if (!claim.count) {
           const saved = await tx.mechanicRequest.findUniqueOrThrow({ where });
           if (saved.payload !== payload) throw conflict("Key already used for another request.");
           return saved.response;
         }
+        if (current && expected !== undefined) checkRepair(expected, current);
         const response = JSON.parse(JSON.stringify(await write(tx, req, mechanic_id)));
         await tx.mechanicRequest.update({ where, data: { response } });
         await logActivity(tx, mechanic_id, `mechanic${path}`, typeof response?.id === "number" ? response.id : null, [response?.machine_code ?? response?.name, detailOf(req.body)].filter(Boolean).join(". "));
@@ -213,7 +216,10 @@ mechanicRouter.get("/tickets/:id", async (req, res) => {
   });
   if (!ticket) throw missing();
   const { booking: _, ...rest } = ticket;
-  res.json({ ...rest, ...placeOf(ticket), plan: due(ticket.plan) });
+  const photos = await db.idempotencyKey.findMany({
+    where: { userId: currentAuth(req).user.id, route: repairRoute(ticket.id) }, select: { key: true }, orderBy: { createdAt: "asc" },
+  });
+  res.json({ ...rest, ...placeOf(ticket), plan: due(ticket.plan), photo_ids: photos.map(p => p.key) });
 });
 
 mechanicRouter.get("/tickets", async (req, res) => {
@@ -253,8 +259,10 @@ mechanicRouter.get("/history/:code", async (req, res) => {
 });
 
 mechanicRouter.get("/dashboard", async (req, res) => {
+  const offline = req.query.offline === "1";
   const [tickets, schedule, inventory] = await Promise.all([
-    db.maintenanceTicket.findMany({ where: { assigned_to_id: currentAuth(req).user.id, status: { not: "fixed" } }, orderBy: [{ kind: "asc" }, { id: "asc" }], include: repairParts }),
+    db.maintenanceTicket.findMany({ where: { assigned_to_id: currentAuth(req).user.id, status: { not: "fixed" } }, orderBy: [{ kind: "asc" }, { id: "asc" }],
+      include: offline ? { ...repairParts, plan: true, events: { orderBy: { id: "asc" }, include: repairParts.events.include } } : repairParts }),
     plans(), parts(),
   ]);
   const to_buy = inventory.filter(p => p.to_buy > 0);
@@ -262,7 +270,11 @@ mechanicRouter.get("/dashboard", async (req, res) => {
     broken_down: tickets.filter(t => t.kind === "breakdown").length,
     overdue: schedule.filter(p => p.due === "overdue").length,
     due_soon: schedule.filter(p => p.due === "due_soon").length,
-    tickets: tickets.map(withPlace), service: schedule.slice(0, 5), to_buy,
+    tickets: tickets.map(t => offline ? {
+      ...withPlace(t), phone: null, contact_phone: null, plan: due(t.plan as ServicePlan), parts: [],
+      events: t.events.map(({ id, status, needed_part_id, created_at }) => ({ id, status, needed_part_id, created_at })),
+    } : withPlace(t)),
+    ...(offline && { inventory }), service: schedule.slice(0, 5), to_buy,
     purchase_total: to_buy.reduce((sum, p) => sum.plus(p.purchase_cost), new Prisma.Decimal(0)),
   });
 });

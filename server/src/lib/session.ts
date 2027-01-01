@@ -64,6 +64,10 @@ async function authenticate(req: Request) {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !sameText(req.get("X-CSRF-Token") ?? "", csrfToken)) {
     throw new ApiError(403, "BAD_CSRF_TOKEN", "Please reload the page and try again.");
   }
+  const account = req.get("X-Portal-Account");
+  if (account !== undefined && account !== session.user.role.toLowerCase() + ":" + session.user.id) {
+    throw new ApiError(403, "ACCOUNT_CHANGED", "Sign in with the original account.");
+  }
   const operator = req.get("X-Operator-Id");
   if (operator !== undefined && (session.user.role !== "OPERATOR" || operator !== String(session.user.id))) {
     throw new ApiError(403, "ACCOUNT_CHANGED", "Sign in as the operator who saved this work.");

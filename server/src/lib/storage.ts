@@ -41,7 +41,7 @@ async function send(method: "GET" | "PUT" | "DELETE", key: string, init: { body?
 }
 
 /** Saves a JPEG or PNG. Keep the returned key in the database. */
-export async function saveImage(folder: "jobs", bytes: Uint8Array<ArrayBuffer>, objectId: string = randomUUID()) {
+export async function saveImage(folder: "jobs" | "repairs", bytes: Uint8Array<ArrayBuffer>, objectId: string = randomUUID()) {
   if (bytes.length > MAX_BYTES) throw new ApiError(413, "TOO_LARGE", "The photo must be 5 MB or smaller.");
   const type = imageType(bytes);
   if (!type) throw new ApiError(422, "NOT_AN_IMAGE", "Send a JPEG or PNG photo.");

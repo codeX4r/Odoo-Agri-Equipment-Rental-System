@@ -75,6 +75,7 @@ myRentalsRouter.get("/", async (req, res) => {
 });
 
 const body = z.strictObject({
+  expected_field: z.strictObject({ crop: z.string(), area_acres: z.string() }).optional(),
   field_id: z.int().positive().max(2147483647),
   machine: z.enum(["tractor", "rotavator", "seed_drill", "harvester", "straw_reaper", "tool"]),
   wanted_date: day,
@@ -85,8 +86,11 @@ myRentalsRouter.post("/requests", async (req, res) => {
   const farmer = await me(req);
   const reply = await writeOnce(req, "me/requests", b, 201, async (tx) => {
     if (b.wanted_date < today()) throw new ApiError(422, "PAST_DATE", "Choose today or a later date.");
+    if (b.expected_field) await tx.$queryRaw`SELECT id FROM fields WHERE id = ${b.field_id} FOR SHARE`;
     const field = await tx.field.findFirst({ where: { id: b.field_id, farmerId: farmer.id } });
     if (!field) throw new ApiError(404, "NOT_FOUND", "Field not found.");
+    if (b.expected_field && (field.crop !== b.expected_field.crop || field.areaAcres.toFixed(2) !== b.expected_field.area_acres))
+      throw new ApiError(409, "STALE_VERSION", "Field size or crop changed. Review your request.");
     if ((await tx.request.count({ where: { ...isOpen, field: { farmerId: farmer.id } } })) >= 10) {
       throw new ApiError(409, "TOO_MANY_REQUESTS", "You already have 10 open requests. We will call you soon.");
     }

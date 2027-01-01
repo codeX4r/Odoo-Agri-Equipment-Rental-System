@@ -1,4 +1,4 @@
-import { useLoad } from '../live'
+import { useCached, useDisconnected } from '../../offline/usePortal'
 import type { Invoice } from '../manager/office'
 import type { Loan } from '../manager/tools'
 import type { Booking, Job } from '../operator/work'
@@ -9,4 +9,8 @@ export type Harvest = { id: number; field: { id: number; name: string | null; cr
 export type Rentals = { requests: { id: number; machine: string; wanted_date: string; received_at: string }[]; bookings: Rental[]; invoices: Invoice[]; tools: Loan[]; harvests: Harvest[]; online_payment: boolean }
 
 /** Everything the signed-in farmer has with Dharti. */
-export const useRentals = () => useLoad<Rentals>('/me/rentals')
+export const useRentals = () => {
+  const offline = useDisconnected()
+  const result = useCached<Rentals>('/me/rentals', cache => cache.rentals)
+  return offline && result.data ? { ...result, data: { ...result.data, online_payment: false } } : result
+}

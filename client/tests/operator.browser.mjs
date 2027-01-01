@@ -15,6 +15,18 @@ const fixture = id => ({
 })
 const records = [fixture(1), fixture(2), fixture(3)]
 let owner = 7
+let role = 'operator'
+const repair = {
+  id: 11, status: 'reported', machine_code: 'T1', machine_type: 'tractor', kind: 'breakdown', issue: 'Oil leak',
+  assigned_to_id: 7, assigned_at: null, reported_at: '2026-01-01T00:00:00Z', plan: { meter_hours: '15', hours_left: '50' },
+  events: [{ id: 1, status: 'reported', created_at: '2026-01-01T00:00:00Z' }], parts: [],
+}
+const inventory = [{ id: 9, name: 'Filter', stock: 10 }]
+const rentals = { bookings: [1,2].map(id => ({ ...fixture(id), ahead: [], job: {
+  id, booking_id: id, version: 2, status: 'awaiting_approval', pauses: [], meter_start: '10', meter_end: '11',
+  idle_hours: '0', earlier_hours: '0', billing: { amount: '700', quantity: '1', basis: 'hour', rate: '700' },
+} })), requests: [], invoices: [], harvests: [], tools: [] }
+const writes = []
 let unavailable = false
 let limited = false
 let drop = true
@@ -43,8 +55,15 @@ const server = createServer(async (req, res) => {
   if (path.endsWith('/auth/me')) {
     res.setHeader('X-Session-Expires', new Date(Date.now() + 3600000).toISOString())
     res.setHeader('X-Operator-Sync', '1')
-    return reply({ user: { id: owner, role: 'operator', name: 'Test', active: true }, csrf_token: 'test-memory-token' })
+    res.setHeader('X-Portal-Sync', '1')
+    return reply({ user: { id: owner, role, name: 'Test', active: true }, csrf_token: 'test-memory-token' })
   }
+  if (path.endsWith('/times')) return fail('DOWN', 503)
+  if (path.endsWith('/me/farmer')) return reply({ name: 'Test', fields: [{ ...fixture(1).booking.field, unit: 'acre', input_area: '3' }] })
+  if (path.endsWith('/me/rentals')) return reply(rentals)
+  if (path.endsWith('/mechanic/dashboard')) return reply({ tickets: repair.status === 'fixed' ? [] : [repair], inventory })
+  if (path.endsWith('/mechanic/parts')) return reply({ items: inventory })
+  if (path.endsWith('/tickets/11')) return reply(repair)
   if (path.endsWith('/bookings')) return reply({ items: owner === 7 ? records.filter(w => w.booking.status === url.searchParams.get('status')) : [] })
   if (owner !== 7 && path.endsWith('/work')) return fail('NOT_FOUND',404)
   if (path.endsWith('/work')) return reply(records[Number(path.split('/').at(-2)) - 1])
@@ -53,6 +72,35 @@ const server = createServer(async (req, res) => {
   for await (const chunk of req) raw += chunk
   const body = JSON.parse(raw)
   const key = req.headers['idempotency-key']
+  if (role !== 'operator') {
+    assert.equal(req.headers['x-portal-account'], role + ':7')
+    assert.ok(key)
+    writes.push(path.split('/').at(-1))
+    if (path.endsWith('/requests')) {
+      assert.equal(body.wanted_date,'2030-05-05')
+      assert.deepEqual(body.expected_field, { crop: 'wheat', area_acres: '3.00' })
+      const request = { ...body, id: 72 }
+      rentals.requests.push(request)
+      return reply(request)
+    }
+    if (role === 'farmer') {
+      assert.equal(req.headers['if-match'], '"2"')
+      if (path.endsWith('/dispute')) return fail('STALE_VERSION',409)
+      return reply(rentals.bookings[0].job = { ...rentals.bookings[0].job, version: 3, status: 'approved' })
+    }
+    assert.deepEqual(JSON.parse(req.headers['x-ticket-snapshot']), [11, null, repair.status, repair.events.length])
+    if (path.endsWith('/photos')) {
+      assert.ok(body.content_base64.startsWith('/9j/'))
+      return reply({ id: 11, photo_id: key })
+    }
+    if (body.status === 'fixed') {
+      assert.deepEqual(body.parts, [{ part_id: 9, quantity: 2 }])
+      assert.equal(body.work_done, 'Replaced two filters')
+    }
+    repair.status = body.status
+    repair.events.push({ id: repair.events.length + 1, status: body.status, created_at: new Date().toISOString() })
+    return reply({ ...repair, ...body })
+  }
   const snapshot = req.headers['x-work-snapshot']
   const id = JSON.parse(snapshot)[0]
   const w = records[id - 1]
@@ -85,6 +133,7 @@ const server = createServer(async (req, res) => {
     w.booking.meter.last_reading = '10.00'
     result = w.job = { id: 42, booking_id: id, version: 1, status: 'running', meter_start: '10.00', photos: [], pauses: [], earlier_hours: '0' }
   } else if (action === 'fuel') {
+    assert.equal(body.litres, '6')
     assert.equal(body.job_id, 42)
     result = { id: 87 }
   } else if (action === 'photos') {
@@ -135,7 +184,85 @@ const start = async (id, value = '10') => {
 const file = { name: 'field.png', mimeType: 'image/png', buffer: Buffer.alloc(0) }
 try {
   await launch()
+  role = 'farmer'
+  const farmer = root.replace('operator','farmer')
+  await page.goto(farmer + '/bookings')
+  await page.locator('select').first().selectOption('en')
+  await wait('Online')
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await context.setOffline(true)
+  await page.reload()
+  await wait('Offline')
+  await page.getByRole('button', { name: 'Yes, it is right' }).first().click()
+  await wait('1 pending')
+  await fill('reason', 'Wrong meter')
+  await click('No, it is wrong')
+  await wait('2 pending')
+  await page.goto(farmer + '/request?machine=tractor')
+  await click('Send request')
+  await wait('3 pending')
+  await page.reload()
+  await wait('Request saved')
+  const pending = page.locator('main button[aria-expanded]').first()
+  await pending.click()
+  const requestRow = page.locator('li').filter({ hasText: 'Request a machine' }).filter({ hasText: 'Change details' }).last()
+  await requestRow.getByRole('button', { name: 'Change details' }).click()
+  const wanted = page.locator('input[name=wanted_date]').first()
+  const previous = await wanted.inputValue()
+  await wanted.fill('2030-05-05')
+  page.once('dialog', dialog => dialog.dismiss())
+  await click('Save changes')
+  await page.reload()
+  await wait(previous)
+  await pending.click()
+  await requestRow.getByRole('button', { name: 'Change details' }).click()
+  await wanted.fill('2030-05-05')
+  page.once('dialog', dialog => dialog.accept())
+  await click('Save changes')
+  await wait('2030-05-05')
+  await page.reload()
+  await wait('2030-05-05')
+  await wait('3 pending')
+  assert.deepEqual(writes, [])
+  await context.setOffline(false)
+  await wait('Conflict')
+  assert.deepEqual(writes, ['approve','dispute','requests'])
+  console.log('Farmer offline decisions, rental request, stale job and independent sync passed')
+  role = 'mechanic'
+  await page.goto(root.replace('operator','mechanic') + '/tickets/11')
+  await page.locator('select').first().selectOption('en')
+  await wait('Online')
+  await context.setOffline(true)
+  await page.reload()
+  await click('Start repair')
+  await wait('1 pending')
+  await page.locator('input[type=file]').setInputFiles({ name: 'repair.png', mimeType: 'image/png',
+    buffer: await page.locator('main').screenshot() })
+  await wait('2 pending')
+  await page.locator('[name=extra]').selectOption('9')
+  await fill('work_done','Replaced filter')
+  await fill('hours_spent','2')
+  await fill('next_service_hours','100')
+  await click('Mark as fixed')
+  await wait('3 pending')
+  await wait('Replaced filter')
+  await pending.click()
+  const completion = page.locator('li').filter({ hasText: 'Replaced filter' }).last()
+  await completion.getByRole('button', { name: 'Change details' }).click()
+  await fill('work_done','Replaced two filters')
+  await fill('part-9','2')
+  page.once('dialog', dialog => dialog.accept())
+  await click('Save changes')
+  await wait('Replaced two filters')
+  await page.reload()
+  await wait('3 pending')
+  await context.setOffline(false)
+  await wait('Online')
+  assert.deepEqual(writes.slice(3), ['status','photos','status'])
+  console.log('Mechanic offline status, photo, notes, parts and completion passed')
+  role = 'operator'
   await page.goto(root)
+
   await wait('Online · all work synchronized')
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
   await page.evaluate(() => localStorage.setItem('staff-language','en'))
@@ -167,6 +294,13 @@ try {
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('test-memory-token')),false)
   const status = page.getByRole('button', { name: /Offline.*5 pending/ })
   await status.press('Enter')
+  const diesel = page.locator('li').filter({ hasText: 'Litres' }).last()
+  await diesel.getByRole('button', { name: 'Change details' }).click()
+  await fill('litres','6')
+  page.once('dialog', dialog => dialog.accept())
+  await click('Save changes')
+  await wait('5 pending')
+  await diesel.getByRole('button', { name: 'Change details' }).waitFor()
   assert.equal(await status.getAttribute('aria-expanded'), 'true')
   await status.press('Space')
   assert.equal(await status.getAttribute('aria-expanded'), 'false')
@@ -234,6 +368,7 @@ try {
   await fill('meter_start', '10')
   limited = true
   const before = Date.now()
+  page.once('dialog', dialog => dialog.accept())
   await click('Save correction')
   await wait('RATE_LIMITED')
   await page.waitForFunction(() => document.body.innerText.includes('2 pending'), undefined, { timeout: 14000 })
@@ -249,6 +384,7 @@ try {
   photoError = 0
   csrf = true
   await page.locator('input[name=photo]').setInputFiles(file)
+  page.once('dialog', dialog => dialog.accept())
   await click('Save correction')
   await wait('2 pending')
   assert.equal(records[3].job.photos.length, 1)
